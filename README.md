@@ -7,7 +7,7 @@
 **Find out why your Mac is slow, and safely take the memory back.**<br>
 Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway tasks: seen, explained, swept.
 
-**macOS** · **Linux** (command line + web panel) · Windows (planned)
+**macOS** · **Linux** and **Windows** (command line + web panel)
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -93,6 +93,19 @@ ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # a remo
 It listens on 127.0.0.1 only, and every call needs the token from the address it prints (new on each start), so
 other programs and web pages can't use it.
 
+**On Windows (x64):** download `mopsy-<version>-windows-x86_64.zip` from
+[Releases](https://github.com/BradZhone/mopsy/releases/latest) (check it against the `.sha256` next to it), put
+`mopsy.exe` in a folder on your `PATH`, then in PowerShell or Windows Terminal:
+
+```powershell
+mopsy panel          # the panel in your browser
+mopsy sweep          # dry run, the same as on a Mac
+mopsy mcp config     # connect Claude Code, Codex or Cursor
+```
+
+Settings live in `%APPDATA%\Mopsy`, the journal in `%LOCALAPPDATA%\Mopsy\Logs`. Windows shows less about each process
+than macOS or Linux, so some checks work differently; see [Windows](docs/ARCHITECTURE.md#windows).
+
 ## Safety
 
 | | |
@@ -140,7 +153,7 @@ mopsy                             # in a terminal: a small menu of the above
 
 ## Roadmap
 
-- **Windows**: the kernel (no signals or reparenting there; pausing via job objects), then the same web panel.
+- **Windows**: Docker Desktop (it uses a named pipe), cleaning disk caches into the Recycle Bin, and a tray icon.
 - **A native Linux tray icon**, if there is demand (the web panel, app menu entry and notifications cover it today).
 - **Signed and notarized builds** once there is an Apple Developer account, then in-place updates.
 

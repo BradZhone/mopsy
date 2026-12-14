@@ -7,7 +7,7 @@
 **看清 Mac 为什么卡，安全地把内存要回来。**<br>
 没人用的 dev server、孤儿 MCP 服务、AI agent 丢在后台的任务、跑飞的进程：看得见、说得清、清得掉。
 
-**macOS** · **Linux**（命令行 + 网页面板）· Windows（计划中）
+**macOS** · **Linux** 和 **Windows**（命令行 + 网页面板）
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -80,6 +80,18 @@ ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # 远程
 ```
 
 面板只监听 127.0.0.1。每次启动都会生成新的令牌，每个请求都要带上它打印出来的地址里的令牌，所以其他程序和网页用不了它。
+
+**在 Windows（x64）上：** 从 [Releases](https://github.com/BradZhone/mopsy/releases/latest) 下载
+`mopsy-<版本>-windows-x86_64.zip`（可以用旁边的 `.sha256` 校验），把 `mopsy.exe` 放进 `PATH` 里的某个文件夹，然后在
+PowerShell 或 Windows Terminal 里运行：
+
+```powershell
+mopsy panel          # 在浏览器里打开面板
+mopsy sweep          # 预演，和 Mac 上一样
+mopsy mcp config     # 接入 Claude Code、Codex 或 Cursor
+```
+
+设置在 `%APPDATA%\Mopsy`，清理记录在 `%LOCALAPPDATA%\Mopsy\Logs`。Windows 能读到的进程信息比 macOS 和 Linux 少，有些判断方式不同，见 [Windows](docs/ARCHITECTURE.md#windows)。
 
 **看不到菜单栏图标？** 在有刘海的 MacBook 上，菜单栏图标太多时 macOS 会把放不下的藏起来。这时打开 Mopsy（⌘ 空格搜索，或在访达里双击）会弹出一个独立窗口，里面有同样的面板和腾位置的办法。图标出现后按住 ⌘ 往右拖，它会记住位置。
 
@@ -211,7 +223,7 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 ## 后续计划
 
-- **Windows**：先做内核（Windows 没有信号和进程收养，暂停用 Job Object），再复用同一个网页面板。
+- **Windows**：支持 Docker Desktop（它走命名管道）、把磁盘缓存清理到回收站、托盘图标。
 - **Linux 原生托盘图标**：看需求再做。现在网页面板、应用菜单和桌面通知已经能覆盖。
 - **签名和公证**：有了 Apple 开发者账号之后做，再加上原地自动更新。
 

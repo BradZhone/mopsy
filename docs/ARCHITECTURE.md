@@ -51,6 +51,7 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 
 | Path | What |
 | --- | --- |
+| `Sources/MopsyCore/Windows.swift`, `WindowsShim.swift` | the Windows kernel: Toolhelp, GetProcessTimes, private bytes and the token's user for `ProcTable`; GlobalMemoryStatusEx and the commit charge for `SystemStats`; GetExtendedTcpTable for `SocketMap`; and `kill`/`getuid` over Win32 so the shared code stays the same |
 | `Sources/MopsyCore/Linux.swift` | the Linux kernel: the same `ProcTable`, `SystemStats`, `SocketMap`, `startTime(of:)` and `systemUptime()` read from /proc, PSI and /proc/net/tcp |
 | `Sources/MopsyCore` | kernel: `Agents` (AI agent recognition), `ProcTable`, `System`, `Sockets`, `Launchd`, `Rules`, `Scanner`, `Policy`, `Reaper`, `HeavyJobs`, `AppControl`, `Docker*`, `Journal`, `Settings`, `Present` |
 | `Sources/MopsyKit` | `Model` (resources, actions, outcomes), `Plugin` (manifest, capabilities, contexts), `Registry`, `Broker`, `Coordination` (tasks agents register, requests waiting for the user; small owner-only JSON files shared by the app, CLI and MCP server) |
@@ -63,3 +64,26 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 | `Tests/MopsyTests` | Swift Testing suites; `ReaperTests`, `HeavyJobTests` and `AppControlTests` start real throwaway processes |
 | `scripts/` | `build-app.sh`, `install.sh`, `install-release.sh`, `regression.sh` (end-to-end with real orphan processes), `update-tap.sh`, and generators for the icon, terminal GIFs and social preview |
 | `docs/releases/` | release notes, one file per version; the release workflow publishes `docs/releases/<version>.md` |
+
+## Windows
+
+The CLI, the MCP server, the assistant and `mopsy panel` run on Windows x64; the menu bar app is macOS-only.
+The same safety rules hold, with these differences:
+
+- **Signals.** `kill(pid, 0)` checks that the process exists; SIGTERM sends WM_CLOSE to its visible windows, or ends
+  it with TerminateProcess when it has none; SIGKILL is TerminateProcess; SIGSTOP and SIGCONT are NtSuspendProcess
+  and NtResumeProcess. Each is still preceded by the pid + start-time check.
+- **Owners.** A process is the user's when its token's user SID is the user's. SYSTEM, the service accounts, other
+  users and anything whose token can't be read (protected or elevated processes) are display-only.
+- **No environment or working directory.** Windows doesn't let one process read another's, so leftovers can't be
+  traced to the agent session that started them, and rows show no project folder. The command line is read for the
+  user's own processes only.
+- **Leftovers.** Windows never reparents: a child keeps its dead parent's pid, which may later belong to a newer
+  process. Mopsy files a process as an orphan when its parent is gone or started after it, then judges it as
+  elsewhere, from its name and command line, listening ports and connections, and CPU. A process with a window on
+  screen, or with one in its tree, and anything under `%SystemRoot%` are never leftovers.
+- **Memory.** Per process: private bytes. Swap: the commit charge beyond physical memory, against the commit limit.
+  Pressure comes from the memory load percentage; there is no paging rate or load average.
+- **Not yet.** Docker Desktop (it uses the named pipe `\\.\pipe\docker_engine`), VMs and dev services, the
+  Recycle Bin for disk caches (only caches with their own clean command are listed), and Linux-style desktop
+  integration (`mopsy panel --install` isn't needed).
