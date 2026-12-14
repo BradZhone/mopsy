@@ -26,6 +26,9 @@ struct PanelView: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 0) {
                     let risk = model.memoryRisk
+                    if model.settings.assistantEnabled {
+                        AskBox(model: model).padding([.horizontal, .top], 12)
+                    }
                     if !model.agentRequests.isEmpty {
                         AgentRequestsSection(requests: model.agentRequests, approve: { model.approve($0) }, deny: { model.deny($0) })
                             .padding([.horizontal, .top], 12)
@@ -361,6 +364,27 @@ struct PluginSection: View {
 }
 
 // MARK: - Agents
+
+/// "Ask Mopsy": one question to the built-in assistant, and its answer.
+private struct AskBox: View {
+    @ObservedObject var model: AppModel
+    @State private var question = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles").foregroundStyle(.tint)
+                TextField(tr("问 Mopsy：为什么卡？能腾出多少内存？", "Ask Mopsy: why is it slow? what can I free?"), text: $question)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit { model.askAssistant(question); question = "" }
+                if model.assistantBusy { ProgressView().controlSize(.small) }
+            }
+            if let reply = model.assistantReply {
+                Text(reply).font(.system(size: 12)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
 
 /// Actions agents asked for over MCP that need the user. Approving runs it as the user's own action.
 private struct AgentRequestsSection: View {

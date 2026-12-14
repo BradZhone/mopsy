@@ -17,9 +17,9 @@ enum Snapshot {
         DispatchQueue.main.asyncAfter(deadline: .now() + (demo ? 1 : 7)) {
             render(PanelView(model: model, openSettings: { _ in }, quit: {})
                 .background(Color(nsColor: .windowBackgroundColor)), width: 440, to: dir.appendingPathComponent("panel\(suffix).png"))
-            for (tab, name) in [(AppModel.SettingsTab.rules, "rules"), (.protect, "protect"), (.plugins, "plugins"), (.general, "general"), (.history, "history")] {
+            for (tab, name) in [(AppModel.SettingsTab.rules, "rules"), (.protect, "protect"), (.plugins, "plugins"), (.assistant, "assistant"), (.general, "general"), (.history, "history")] {
                 model.settingsTab = tab
-                render(SettingsView(model: model, notifier: Notifier(readOnly: true)), width: 720, height: tab == .general ? 1310 : tab == .rules ? 1350 : tab == .plugins ? 1060 : 600,
+                render(SettingsView(model: model, notifier: Notifier(readOnly: true)), width: 720, height: tab == .general ? 1310 : tab == .rules ? 1350 : tab == .plugins ? 1060 : tab == .assistant ? 1150 : 600,
                        to: dir.appendingPathComponent("settings-\(name)\(suffix).png"))
             }
             render(OnboardingView(model: model, notifier: Notifier(readOnly: true), done: {})

@@ -37,11 +37,12 @@ public final class MCPServer {
     let machine: Machine
     let version: String
     /// Who is calling, from `initialize`: used as the agent name in requests and registrations.
-    private(set) var client = "mcp-client"
+    public private(set) var client: String
 
     public init(registry: PluginRegistry = PluginRegistry(Builtins.plugins()), settings: @escaping () -> Settings = { Settings.load() },
                 journal: Journal? = Journal(), tasks: AgentTaskStore = AgentTaskStore(), pending: PendingActionStore = PendingActionStore(),
-                machine: Machine = .live, version: String = "dev") {
+                machine: Machine = .live, version: String = "dev", client: String = "mcp-client") {
+        self.client = client
         self.registry = registry
         self.broker = ActionBroker(registry: registry, settings: settings, journal: journal)
         self.tasks = tasks
@@ -118,11 +119,11 @@ public final class MCPServer {
         }
     }
 
-    struct ToolError: Error { let message: String }
+    public struct ToolError: Error { public let message: String }
 
     // MARK: Tools
 
-    static let tools: [[String: Any]] = [
+    public static let tools: [[String: Any]] = [
         tool("status", "Memory, swap, paging and the biggest users right now, with a plain-language risk summary.", [:], readOnly: true),
         tool("list_resources", "Everything Mopsy's plugins report: leftover processes, running tasks, apps, AI agent sessions, loaded local models, containers. Each has an id, cost, suggestion and the actions it supports with their risk tier.",
              ["plugin": ["type": "string", "description": "Only this plugin: leftovers, jobs, apps, ai-agents, local-models, containers"]], readOnly: true),
@@ -145,7 +146,7 @@ public final class MCPServer {
              ["request_id": ["type": "string"]], required: ["request_id"], readOnly: true),
     ]
 
-    static func tool(_ name: String, _ description: String, _ properties: [String: Any], required: [String] = [],
+    public static func tool(_ name: String, _ description: String, _ properties: [String: Any], required: [String] = [],
                      readOnly: Bool = false, destructive: Bool = false) -> [String: Any] {
         var schema: [String: Any] = ["type": "object", "properties": properties]
         if !required.isEmpty { schema["required"] = required }
@@ -153,7 +154,7 @@ public final class MCPServer {
                 "annotations": ["readOnlyHint": readOnly, "destructiveHint": destructive, "openWorldHint": false]]
     }
 
-    func call(_ name: String, _ a: [String: Any]) throws -> [String: Any] {
+    public func call(_ name: String, _ a: [String: Any]) throws -> [String: Any] {
         switch name {
         case "status": return status()
         case "list_resources":

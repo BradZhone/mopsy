@@ -59,6 +59,18 @@ public struct Settings: Codable, Equatable {
 
     /// Interface language: follow macOS, or force Chinese or English.
     public var language: Language = .system
+    /// The built-in assistant (off until the user connects a model). The API key lives in the Keychain, not here.
+    public var assistantEnabled = false
+    public var assistantFormat = "openai"
+    public var assistantBaseURL = "https://api.openai.com/v1"
+    public var assistantModel = ""
+    /// Tokens per day the assistant may use; it stops and says so when the budget is spent.
+    public var assistantDailyTokens = 50_000
+    /// When memory runs critically low, let the assistant decide what to do (within agentAutonomy) and report back.
+    public var assistantActsOnPressure = false
+    /// The user's standing instructions to the assistant, in their own words.
+    public var assistantNotes = ""
+
     /// The first-launch welcome has been shown. Settings files from before it existed count as shown.
     public var onboarded = false
 
@@ -129,6 +141,9 @@ public struct Settings: Codable, Equatable {
         get(.ignoredIdentities, &ignoredIdentities)
         get(.disabledPlugins, &disabledPlugins); get(.agentAutonomy, &agentAutonomy); get(.language, &language)
         onboarded = (try? c.decodeIfPresent(Bool.self, forKey: .onboarded)) ?? true
+        get(.assistantEnabled, &assistantEnabled); get(.assistantFormat, &assistantFormat); get(.assistantBaseURL, &assistantBaseURL)
+        get(.assistantModel, &assistantModel); get(.assistantDailyTokens, &assistantDailyTokens)
+        get(.assistantActsOnPressure, &assistantActsOnPressure); get(.assistantNotes, &assistantNotes)
     }
 
     /// Patterns that fail to compile are skipped rather than crashing the scanner.

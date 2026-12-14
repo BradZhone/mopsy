@@ -13,6 +13,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         case growth([GrowthAlert])
         case emulated([EmulatedContainer])
         case agentRequests([PendingAction])
+        case assistant(String)
     }
 
     private(set) var authorized = false
@@ -59,6 +60,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         case .autoCleaned(let fs, let freed, let failed):
             content.title = tr("已自动清理 \(fs.count - failed.count) 项，约 \(formatBytes(freed))", "Auto-cleaned \(fs.count - failed.count) \(fs.count - failed.count == 1 ? "item" : "items"), about \(formatBytes(freed))")
             content.body = (fs.prefix(4).map { "· \($0.displayName)" } + failed.map { "✗ \($0)" }).joined(separator: "\n")
+        case .assistant(let text):
+            content.title = tr("Mopsy 助手处理了内存不足", "Mopsy assistant handled low memory")
+            content.body = text
         case .agentRequests(let rs):
             let r = rs[0]
             content.title = rs.count == 1 ? tr("\(r.agent) 请求：\(r.actionTitle)「\(r.resourceTitle)」", "\(r.agent) asks to \(r.actionTitle.lowercased()) “\(r.resourceTitle)”")

@@ -39,6 +39,9 @@ Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway ta
 - **Talks to your agents (MCP).** `mopsy mcp` lets Claude Code, Codex or Cursor check memory headroom before heavy
   work, register what they run, and request cleanups. Anything beyond what you allow waits for your Approve in the
   menu bar; an agent can never confirm for you.
+- **An assistant with your own model (optional).** Connect any OpenAI- or Anthropic-format API (or a local Ollama /
+  LM Studio), then ask "why is my Mac slow?" in the panel or with `mopsy ask`. It acts within the same limits as
+  agents and keeps nothing secret in plain text.
 - **Built to extend.** Everything is a plugin behind one safety gate.
 
 ## Quick Start
@@ -121,7 +124,6 @@ mopsy                             # in a terminal: a small menu of the above
 
 ## Roadmap
 
-- **Steward:** an optional built-in agent that uses *your own* OpenAI- or Anthropic-format API.
 - **Linux, then Windows.**
 
 ## Contributing

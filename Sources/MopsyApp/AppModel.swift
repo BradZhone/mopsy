@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import MopsyKit
+import MopsySteward
 import SweepCore
 import SweepPlugins
 
@@ -8,7 +9,7 @@ import SweepPlugins
 final class AppModel: ObservableObject {
     struct Sample { let memory: Double; let swap: Double; let cpu: Double }
     enum Outcome { case cleaned(UInt64), gone, failed(String) }
-    enum SettingsTab: Hashable { case rules, protect, plugins, general, history }
+    enum SettingsTab: Hashable { case rules, protect, plugins, assistant, general, history }
 
     @Published private(set) var stats = SystemStats.read()
     @Published private(set) var cpu: Double = 0
@@ -35,6 +36,13 @@ final class AppModel: ObservableObject {
     @Published private(set) var diskResources: [Resource] = []
     private var diskSizing = false
     private var lastDiskRead = Date.distantPast
+    /// The built-in assistant's last answer, and whether it is thinking.
+    @Published private(set) var assistantReply: String?
+    @Published private(set) var assistantBusy = false
+    lazy var steward = Steward(settings: { [settingsBox] in settingsBox.value },
+                               memoryURL: readOnly ? nil : Paths.supportDir.appendingPathComponent("assistant-memory.json"),
+                               usageURL: readOnly ? nil : Paths.supportDir.appendingPathComponent("assistant-usage.json"))
+
     /// Actions agents asked for over MCP that wait for the user, and the work they registered.
     @Published private(set) var agentRequests: [PendingAction] = []
     @Published private(set) var agentTasks: [AgentTask] = []
@@ -170,6 +178,7 @@ final class AppModel: ObservableObject {
                 self.onNotify?(.pressure(self.stats, reclaimable: self.cleanable, idleContainers: self.idleContainerGroups,
                                          top: Array(self.allApps.prefix(3)), jobs: Array(self.jobs.prefix(3)),
                                          restartHint: self.memoryRisk.restartHint))
+                if self.settings.assistantEnabled && self.settings.assistantActsOnPressure { self.assistantHandlesPressure() }
             }
         }
         onTick?()
@@ -436,6 +445,42 @@ final class AppModel: ObservableObject {
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         perform(ActionRequest(resourceID: r.id, action: a.id, origin: .user, confirmed: true))
+    }
+
+    // MARK: Assistant
+
+    func askAssistant(_ question: String) {
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !readOnly, !q.isEmpty, !assistantBusy else { return }
+        assistantBusy = true
+        assistantReply = nil
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            let text: String
+            do { text = try self.steward.ask(q).text } catch { text = "⚠ \(error)" }
+            DispatchQueue.main.async {
+                self.assistantBusy = false
+                self.assistantReply = text
+                self.lastAgentPoll = .distantPast  // show any request it just made
+            }
+        }
+    }
+
+    /// Memory just ran critically low: the assistant looks, acts within what agents may do, and says what it did.
+    private func assistantHandlesPressure() {
+        guard !assistantBusy else { return }
+        assistantBusy = true
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self else { return }
+            let prompt = "Memory on this Mac is running critically low right now. Look at what is using it, then do what you may to relieve it (prefer pausing low-priority registered tasks, unloading idle local models, cleaning leftovers). Report in two or three sentences what you did and what still needs the user."
+            let text = (try? self.steward.ask(prompt).text) ?? ""
+            DispatchQueue.main.async {
+                self.assistantBusy = false
+                guard !text.isEmpty else { return }
+                self.assistantReply = text
+                self.onNotify?(.assistant(text))
+            }
+        }
     }
 
     // MARK: Agents (MCP)

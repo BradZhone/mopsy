@@ -56,6 +56,7 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 | `Sources/SweepPlugins` | built-in plugins and `Builtins.plugins()` |
 | `Sources/MopsyApp` | menu bar app: `AppModel` (timers, scans, broker calls), `PanelView`, `SettingsView`, `Notifier` |
 | `Sources/MopsyMCP` | `mopsy mcp`: MCP server over stdio; agents act with `ActionOrigin.agent`, and requests beyond `agentAutonomy` become `PendingAction`s the app shows for approval |
+| `Sources/MopsySteward` | the optional assistant: `LLMClient` (OpenAI and Anthropic wire formats), `Steward` (tool loop over the MCP tools, memory, daily budget), `Redactor`, `Keychain` |
 | `Sources/mopsy` | CLI; `PluginCommands` handles `plugins`, `resources` and `act` |
 | `Tests/SweepCoreTests` | Swift Testing suites; `ReaperTests`, `HeavyJobTests` and `AppControlTests` start real throwaway processes |
 | `scripts/` | `build-app.sh`, `install.sh`, `regression.sh` (end-to-end with real orphan processes), `make-icon.swift` |

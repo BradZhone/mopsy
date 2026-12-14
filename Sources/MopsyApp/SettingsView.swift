@@ -12,6 +12,7 @@ struct SettingsView: View {
             RulesTab(model: model).tabItem { Label(tr("规则", "Rules"), systemImage: "list.bullet.rectangle") }.tag(AppModel.SettingsTab.rules)
             ProtectTab(model: model).tabItem { Label(tr("保护名单", "Protected"), systemImage: "lock.shield") }.tag(AppModel.SettingsTab.protect)
             PluginsTab(model: model).tabItem { Label(tr("插件", "Plugins"), systemImage: "puzzlepiece.extension") }.tag(AppModel.SettingsTab.plugins)
+            AssistantTab(model: model).tabItem { Label(tr("助手", "Assistant"), systemImage: "sparkles") }.tag(AppModel.SettingsTab.assistant)
             GeneralTab(model: model, notifier: notifier).tabItem { Label(tr("通用", "General"), systemImage: "gearshape") }.tag(AppModel.SettingsTab.general)
             HistoryTab(model: model).tabItem { Label(tr("清理记录", "History"), systemImage: "clock.arrow.circlepath") }.tag(AppModel.SettingsTab.history)
         }

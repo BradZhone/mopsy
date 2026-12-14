@@ -4,6 +4,18 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-15
+
+- **Built-in assistant (optional).** Bring your own model: an OpenAI-format endpoint (OpenAI, OpenRouter, DeepSeek,
+  company gateways, local Ollama / LM Studio) or an Anthropic-format one. Settings → Assistant has presets, a
+  Keychain-stored key, a connection test, a daily token budget, standing instructions and the list of things it
+  remembers (each deletable).
+- It works through the same tools as MCP agents and acts as an agent: only within "AI agent permissions"; anything
+  more is a request you approve in the menu bar.
+- Ask it in the panel ("Ask Mopsy") or with `mopsy ask "…"`. Optionally, when memory runs critically low it looks,
+  does what it may, and notifies you what it did.
+- Before anything is sent, home folder paths, user names, tokens, keys and e-mail addresses are removed.
+
 ## [0.13.0] - 2026-12-15
 
 - **Developer caches on disk.** The `disk` plugin, a panel section (shown once there is 1 GB or more) and

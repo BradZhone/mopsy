@@ -30,6 +30,7 @@
 - **能暂停就不杀**：一键冻结占资源的构建或索引任务，之后接着跑，进度不丢。
 - **安全是默认的**：先预演；每次发信号前都核对进程身份；每次操作都有记录，能从记录里重新启动；从不碰系统和其他用户的进程。
 - **和你的 agent 协作（MCP）**：`mopsy mcp` 让 Claude Code、Codex、Cursor 在跑大任务前先问内存够不够、登记自己在跑什么、请求清理。超出你允许范围的操作，会在菜单栏里等你点「批准」；agent 不能替你确认。
+- **接你自己模型的助手（可选）**：接入任意 OpenAI 或 Anthropic 格式的 API（或本地 Ollama / LM Studio），在面板里或用 `mopsy ask` 问「为什么卡」。它的权限和 agent 一样受限，Key 存在钥匙串里。
 - **插件化**：所有功能都是插件，统一经过一个安全关卡。
 
 ## 快速开始
@@ -191,7 +192,6 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 ## 后续计划
 
-- **内置管家**（可选）：接你自己的 OpenAI 或 Anthropic 格式 API。
 - **之后支持 Linux，再支持 Windows。**
 
 ## 参与贡献

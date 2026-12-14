@@ -19,8 +19,10 @@ let package = Package(
         .target(name: "SweepPlugins", dependencies: ["MopsyKit", "SweepCore"]),
         // The MCP server agents talk to (`mopsy mcp`).
         .target(name: "MopsyMCP", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins"]),
-        .executableTarget(name: "mopsy", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP"]),
-        .executableTarget(name: "MopsyApp", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins"]),
-        .testTarget(name: "SweepCoreTests", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP"]),
+        // The optional built-in assistant: the user's own OpenAI- or Anthropic-format model, using the MCP tools.
+        .target(name: "MopsySteward", dependencies: ["SweepCore", "MopsyKit", "MopsyMCP"]),
+        .executableTarget(name: "mopsy", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP", "MopsySteward"]),
+        .executableTarget(name: "MopsyApp", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP", "MopsySteward"]),
+        .testTarget(name: "SweepCoreTests", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP", "MopsySteward"]),
     ]
 )
