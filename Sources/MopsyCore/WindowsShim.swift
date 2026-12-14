@@ -18,9 +18,6 @@ public func getuid() -> uid_t { currentUserID }
 public let SIGKILL: Int32 = 9
 public let SIGCONT: Int32 = 18
 public let SIGSTOP: Int32 = 19
-public let STDIN_FILENO: Int32 = 0
-public let STDOUT_FILENO: Int32 = 1
-public let STDERR_FILENO: Int32 = 2
 
 /// GetExitCodeProcess reports this while the process is running.
 let stillActive: DWORD = 259
