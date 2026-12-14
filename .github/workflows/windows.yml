@@ -1,0 +1,75 @@
+name: Windows
+
+on:
+  push:
+    branches: [main, windows]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+      - name: Install Swift
+        uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
+        with:
+          swift-version: swift-6.1-release
+          swift-build: 6.1-RELEASE
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Show toolchain
+        run: swift --version
+      - name: Build
+        run: swift build -c release --product mopsy
+      - name: Smoke test the CLI on a real Windows process table
+        run: |
+          B=.build/release/mopsy.exe
+          MOPSY_LANG=en $B --version
+          MOPSY_LANG=en $B status
+          MOPSY_LANG=en $B plugins
+          MOPSY_LANG=en $B resources --plugin jobs,apps,leftovers
+          # A throwaway orphan that looks like a static file server: its parent (pwsh) exits right away.
+          pwsh -NoProfile -Command "Start-Process python -ArgumentList '-m','http.server','8765' -WindowStyle Hidden"
+          sleep 3
+          MOPSY_LANG=en $B sweep --min-age 0
+          # End it through the broker, the way the app would, and check it is gone.
+          pid=$(pwsh -NoProfile -Command "(Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -like '*http.server 8765*' } | Select-Object -First 1).ProcessId")
+          id=$(MOPSY_LANG=en $B resources --plugin leftovers | awk '/http.server/ {f=1} f && $1=="id" {print $2; exit}')
+          echo "pid=$pid id=$id"
+          test -n "$id"
+          MOPSY_LANG=en $B act "$id" end --yes
+          sleep 1
+          if pwsh -NoProfile -Command "if (Get-Process -Id $pid -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"; then echo "still running"; exit 1; fi
+          echo "reaped $pid"
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","arguments":{}}}' | $B mcp | head -c 400
+      - name: Smoke test the web panel
+        run: |
+          B=.build/release/mopsy.exe
+          MOPSY_LANG=en $B panel --no-open --port 47390 > panel.log 2>&1 &
+          for i in $(seq 1 20); do grep -q token= panel.log && break; sleep 0.5; done
+          cat panel.log
+          token=$(grep -o 'token=[0-9a-f]*' panel.log | head -1 | cut -d= -f2)
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          [ "$(code http://127.0.0.1:47390/)" = 200 ]
+          [ "$(code http://127.0.0.1:47390/api/state)" = 401 ]
+          [ "$(code -H "X-Mopsy-Token: $token" -H 'Host: evil.example:47390' http://127.0.0.1:47390/api/state)" = 403 ]
+          for i in $(seq 1 30); do
+            curl -s -H "X-Mopsy-Token: $token" http://127.0.0.1:47390/api/state > state.json
+            grep -q '"scanning":false' state.json && break; sleep 1
+          done
+          head -c 600 state.json; echo
+          [ "$(code -H "X-Mopsy-Token: $token" http://127.0.0.1:47390/api/state)" = 200 ]
+          grep -q '"groups"' state.json
+          $B panel --stop
+      - name: Test
+        run: swift test
+        env:
+          MOPSY_LANG: zh
