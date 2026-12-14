@@ -12,40 +12,40 @@ import Testing
     static let daemon: String? = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":")
         .map { "\($0)/dbus-daemon" }.first { FileManager.default.isExecutableFile(atPath: $0) }
 
-    /// A session bus of our own, stopped when the test ends.
+    /// A session bus of our own at a socket we choose, stopped when the test ends. No pipes: a long-lived child must
+    /// not hold the write end of anything another test waits to see closed.
     final class PrivateBus {
         let process = Process()
-        let address: String
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("mopsy-bus-\(UUID().uuidString.prefix(8))")
+        var address: String { "unix:path=" + dir.appendingPathComponent("bus").path }
 
         init() throws {
-            let out = Pipe()
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             process.executableURL = URL(fileURLWithPath: TrayBusTests.daemon!)
-            process.arguments = ["--session", "--nofork", "--nopidfile", "--print-address"]
-            process.standardOutput = out
+            process.arguments = ["--session", "--nofork", "--nopidfile", "--address=" + address]
+            process.standardInput = FileHandle.nullDevice
+            process.standardOutput = FileHandle.nullDevice
             process.standardError = FileHandle.nullDevice
             try process.run()
-            var text = ""
-            let deadline = Date().addingTimeInterval(10)
-            while !text.contains("\n"), Date() < deadline {
-                let d = out.fileHandleForReading.availableData
-                if d.isEmpty { break }
-                text += String(decoding: d, as: UTF8.self)
-            }
-            address = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let socket = dir.appendingPathComponent("bus").path
+            for _ in 0..<100 where !FileManager.default.fileExists(atPath: socket) { Thread.sleep(forTimeInterval: 0.05) }
         }
 
         func connect() throws -> DBusConnection { try DBusConnection(endpoints: DBusAddress.parse(address)) }
-        func stop() { process.terminate(); process.waitUntilExit() }
+        func stop() {
+            process.terminate()
+            for _ in 0..<100 where process.isRunning { Thread.sleep(forTimeInterval: 0.05) }
+            try? FileManager.default.removeItem(at: dir)
+        }
     }
 
     private func call(_ c: DBusConnection, _ dest: String, _ path: String, _ iface: String, _ member: String, _ body: [DBusValue] = []) throws -> DBusMessage {
         try c.call(.methodCall(dest, path, iface, member, body), timeout: 10)
     }
 
-    @Test(.enabled(if: daemon != nil)) func registersAndAnswersOnARealBus() throws {
+    @Test(.enabled(if: daemon != nil), .timeLimit(.minutes(1))) func registersAndAnswersOnARealBus() throws {
         let bus = try PrivateBus()
         defer { bus.stop() }
-        #expect(!DBusAddress.parse(bus.address).isEmpty, "dbus-daemon printed \(bus.address)")
 
         let tray = Tray(panel: TrayTests.demoPanel())
         let opened = DispatchSemaphore(value: 0)

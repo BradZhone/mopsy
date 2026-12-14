@@ -19,11 +19,12 @@ jobs:
         run: swift --version && uname -a
       # dbus-daemon for the tray's integration test and smoke test; gdbus (glib) as an independent D-Bus client.
       - name: Install dbus and gdbus
-        run: apt-get update -qq && apt-get install -y -qq dbus libglib2.0-bin curl >/dev/null
+        run: apt-get update -qq && apt-get install -y -qq dbus libglib2.0-bin curl >/dev/null && dbus-uuidgen --ensure
       - name: Build
         run: swift build -c release --product mopsy
       - name: Test
         run: swift test
+        timeout-minutes: 15
         env:
           MOPSY_LANG: zh
       - name: Smoke test the CLI on a real Linux process table
@@ -63,6 +64,7 @@ jobs:
           grep -q '"groups"' /tmp/state.json
           $B panel --stop
       - name: Smoke test the tray over D-Bus, checked with gdbus
+        timeout-minutes: 5
         run: |
           B=.build/release/mopsy
           # The tray speaks D-Bus itself: no libdbus, GTK or appindicator in the binary.

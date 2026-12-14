@@ -7,7 +7,7 @@
 **看清 Mac 为什么卡，安全地把内存要回来。**<br>
 没人用的 dev server、孤儿 MCP 服务、AI agent 丢在后台的任务、跑飞的进程：看得见、说得清、清得掉。
 
-**macOS** · **Linux** 和 **Windows**（命令行 + 网页面板）
+**macOS** · **Linux**（命令行、网页面板、托盘图标）· **Windows**（命令行 + 网页面板）
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -74,12 +74,16 @@ codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
 <img src="docs/images/web-panel-zh.png" width="560" alt="Mopsy 网页面板：内存、交换区和换页，等待批准的 agent 请求，残留进程和正在跑的任务">
 
 ```bash
-mopsy panel                 # 启动并打开浏览器
-mopsy panel --install       # 加到应用菜单（--autostart：登录时启动，agent 请求批准时发桌面通知）
+mopsy tray                  # 托盘图标和菜单，同时启动面板；再运行一次就打开面板
+mopsy tray --install        # 加到应用菜单（--autostart：登录时启动托盘）；和 panel --install 一样
+mopsy tray --stop           # 停止
+mopsy panel                 # 只要面板，在浏览器里打开
 ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # 远程机器，在本地打开
 ```
 
 面板只监听 127.0.0.1。每次启动都会生成新的令牌，每个请求都要带上它打印出来的地址里的令牌，所以其他程序和网页用不了它。
+
+托盘图标显示内存和换页，菜单里只有点一下就能安全做的事：批准或拒绝 agent 的请求（可能丢数据的会改为打开面板）、清理残留进程、暂停或继续正在跑的任务、打开面板。它需要桌面支持 StatusNotifierItem 托盘：KDE Plasma、XFCE、Cinnamon、Budgie、LXQt、waybar，以及装了「AppIndicator and KStatusNotifierItem Support」扩展的 GNOME（Ubuntu 自带并默认开启）。没有托盘时 `mopsy tray` 会提示一次，面板和通知照常工作，托盘一出现图标就会显示。
 
 **在 Windows（x64）上：** 从 [Releases](https://github.com/BradZhone/mopsy/releases/latest) 下载
 `mopsy-<版本>-windows-x86_64.zip`（可以用旁边的 `.sha256` 校验），解压后把 `mopsy-<版本>-windows-x86_64` 文件夹加到
@@ -224,7 +228,6 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 ## 后续计划
 
 - **Windows**：支持 Docker Desktop（它走命名管道）、把磁盘缓存清理到回收站、托盘图标。
-- **Linux 原生托盘图标**：看需求再做。现在网页面板、应用菜单和桌面通知已经能覆盖。
 - **签名和公证**：有了 Apple 开发者账号之后做，再加上原地自动更新。
 
 欢迎到 [Discussions](https://github.com/BradZhone/mopsy/discussions) 提想法、投票。

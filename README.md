@@ -7,7 +7,7 @@
 **Find out why your Mac is slow, and safely take the memory back.**<br>
 Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway tasks: seen, explained, swept.
 
-**macOS** · **Linux** and **Windows** (command line + web panel)
+**macOS** · **Linux** (command line, web panel, tray icon) · **Windows** (command line + web panel)
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -85,13 +85,22 @@ the CLI; [llms.txt](llms.txt) tells them to stay read-only and ask you before cl
 <img src="docs/images/web-panel.png" width="560" alt="The Mopsy web panel: memory, swap and paging, an agent's request waiting for approval, leftovers and running tasks">
 
 ```bash
-mopsy panel                 # start it and open the browser
-mopsy panel --install       # add Mopsy to the app menu (--autostart: start at login, notify on agent requests)
+mopsy tray                  # a tray icon with the panel's menu, plus the panel; run again to open the panel
+mopsy tray --install        # add Mopsy to the app menu (--autostart: start the tray at login); same as panel --install
+mopsy tray --stop           # stop it
+mopsy panel                 # just the panel, opened in the browser
 ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # a remote machine, opened locally
 ```
 
 It listens on 127.0.0.1 only, and every call needs the token from the address it prints (new on each start), so
 other programs and web pages can't use it.
+
+The tray icon shows memory and paging, and its menu offers only what is safe from one click: approve or deny an
+agent's request (anything that can lose data opens the panel instead), clean up leftovers, pause or resume a running
+task, and open the panel. It needs a desktop with a StatusNotifierItem tray: KDE Plasma, XFCE, Cinnamon, Budgie, LXQt,
+waybar, and GNOME with the "AppIndicator and KStatusNotifierItem Support" extension (Ubuntu ships it turned on).
+Without one, `mopsy tray` says so, keeps the panel and notifications running, and shows the icon as soon as a tray
+appears.
 
 **On Windows (x64):** download `mopsy-<version>-windows-x86_64.zip` from
 [Releases](https://github.com/BradZhone/mopsy/releases/latest) (check it against the `.sha256` next to it), unzip it,
@@ -155,7 +164,6 @@ mopsy                             # in a terminal: a small menu of the above
 ## Roadmap
 
 - **Windows**: Docker Desktop (it uses a named pipe), cleaning disk caches into the Recycle Bin, and a tray icon.
-- **A native Linux tray icon**, if there is demand (the web panel, app menu entry and notifications cover it today).
 - **Signed and notarized builds** once there is an Apple Developer account, then in-place updates.
 
 Ideas and votes are welcome in [Discussions](https://github.com/BradZhone/mopsy/discussions).

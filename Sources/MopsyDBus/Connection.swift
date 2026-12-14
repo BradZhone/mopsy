@@ -187,7 +187,7 @@ public final class DBusConnection: @unchecked Sendable {
 
     private static func connect(_ e: DBusAddress.Endpoint) throws -> Int32 {
         #if os(Linux)
-        let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue), 0)
+        let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue) | Int32(SOCK_CLOEXEC.rawValue), 0)
         #else
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         #endif
