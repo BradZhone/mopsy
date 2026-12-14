@@ -32,11 +32,13 @@ struct UnixHTTP {
         #endif
         guard fd >= 0 else { throw DockerError.unavailable("socket()") }
         defer { close(fd) }
-        var tv = timeval(tv_sec: Int(timeout), tv_usec: Int32((timeout - floor(timeout)) * 1e6))
+        var tv = timeval(tv_sec: Int(timeout), tv_usec: .init((timeout - floor(timeout)) * 1e6))
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         var one: Int32 = 1
+        #if os(macOS)
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
+        #endif
 
         var addr = sockaddr_un()
         let bytes = Array(path.utf8)
@@ -55,7 +57,12 @@ struct UnixHTTP {
         guard rc == 0 else { throw DockerError.unavailable(String(cString: strerror(errno))) }
 
         let req = Array("\(method) \(target) HTTP/1.0\r\nHost: docker\r\nContent-Length: 0\r\n\r\n".utf8)
-        guard req.withUnsafeBytes({ send(fd, $0.baseAddress, $0.count, 0) }) == req.count else { throw DockerError.timeout }
+        #if os(Linux)
+        let flags = Int32(MSG_NOSIGNAL)  // a closed socket must not kill the process with SIGPIPE
+        #else
+        let flags: Int32 = 0
+        #endif
+        guard req.withUnsafeBytes({ send(fd, $0.baseAddress, $0.count, flags) }) == req.count else { throw DockerError.timeout }
 
         // The engine answers HTTP/1.1 and keeps the connection open even for an HTTP/1.0 request, so the end of
         // the response comes from Content-Length or the last chunk, not from EOF.

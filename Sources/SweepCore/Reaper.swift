@@ -72,6 +72,8 @@ public func reap(_ target: ProcIdentity, sparing: [ProcIdentity] = [], grace: Ti
     _ = freezeUntilStable()
     report.lateMembers = members.keys.filter { !seenAtStart.contains($0) }.count
 
+    #if os(macOS)
+    // Wake as soon as a member exits instead of polling.
     let kq = kqueue()
     defer { close(kq) }
     for pid in members.keys {
@@ -79,15 +81,20 @@ public func reap(_ target: ProcIdentity, sparing: [ProcIdentity] = [], grace: Ti
                         fflags: UInt32(NOTE_EXIT), data: 0, udata: nil)
         kevent(kq, &ev, 1, nil, 0, nil)
     }
+    #endif
     let termed = members
     for (pid, st) in termed where isSame(pid, st) { kill(pid, SIGTERM) }
     for (pid, st) in termed where isSame(pid, st) { kill(pid, SIGCONT) }
 
     let deadline = Date().addingTimeInterval(grace)
     while Date() < deadline, termed.contains(where: { isSame($0.key, $0.value) }) {
+        #if os(macOS)
         var out = kevent()
         var ts = timespec(tv_sec: 0, tv_nsec: 200_000_000)
         _ = kevent(kq, nil, 0, &out, 1, &ts)
+        #else
+        usleep(100_000)
+        #endif
     }
     report.exitedOnTerm = termed.keys.filter { !isSame($0, termed[$0]!) }.sorted()
 

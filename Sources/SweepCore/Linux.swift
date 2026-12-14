@@ -5,7 +5,7 @@ import Glibc
 // Linux kernel: the same data as the macOS sysctl/libproc calls, read from /proc. Everything here is readable by an
 // unprivileged user for their own processes; other users' processes show their memory but not their environment.
 
-private func read(_ path: String) -> String? {
+private func readText(_ path: String) -> String? {
     guard let d = FileManager.default.contents(atPath: path) else { return nil }
     return String(decoding: d, as: UTF8.self)
 }
@@ -23,7 +23,7 @@ public let pageSize = UInt64(sysconf(Int32(_SC_PAGESIZE)))
 
 /// Boot time, from /proc/stat's btime.
 private let bootTime: Double = {
-    for line in (read("/proc/stat") ?? "").split(separator: "\n") where line.hasPrefix("btime ") {
+    for line in (readText("/proc/stat") ?? "").split(separator: "\n") where line.hasPrefix("btime ") {
         return Double(line.dropFirst(6).trimmingCharacters(in: .whitespaces)) ?? 0
     }
     return 0
@@ -31,7 +31,7 @@ private let bootTime: Double = {
 
 /// Fields of /proc/<pid>/stat after the command name (which may contain spaces and parentheses).
 private func statFields(_ pid: pid_t) -> (comm: String, fields: [Substring])? {
-    guard let s = read("/proc/\(pid)/stat"), let open = s.firstIndex(of: "("), let close = s.lastIndex(of: ")") else { return nil }
+    guard let s = readText("/proc/\(pid)/stat"), let open = s.firstIndex(of: "("), let close = s.lastIndex(of: ")") else { return nil }
     let comm = String(s[s.index(after: open)..<close])
     let rest = s[s.index(close, offsetBy: 2)...].split(separator: " ")
     return (comm, rest)
@@ -44,7 +44,7 @@ public func startTime(of pid: pid_t) -> Date? {
 }
 
 public func systemUptime(now: Date = Date()) -> TimeInterval {
-    guard let s = read("/proc/uptime"), let up = s.split(separator: " ").first.flatMap({ Double($0) }) else { return 0 }
+    guard let s = readText("/proc/uptime"), let up = s.split(separator: " ").first.flatMap({ Double($0) }) else { return 0 }
     return up
 }
 
@@ -56,7 +56,7 @@ extension ProcTable {
             guard let pid = pid_t(e), let (comm, f) = statFields(pid), f.count > 19 else { continue }
             // Fields (0-based, after the command): 0 state, 1 ppid, 2 pgrp, 4 tty_nr, 11 utime, 12 stime, 19 starttime.
             var owner: uid_t = 0
-            for line in (read("/proc/\(pid)/status") ?? "").split(separator: "\n") where line.hasPrefix("Uid:") {
+            for line in (readText("/proc/\(pid)/status") ?? "").split(separator: "\n") where line.hasPrefix("Uid:") {
                 owner = line.split(whereSeparator: { $0 == "\t" || $0 == " " }).dropFirst().first.flatMap { uid_t($0) } ?? 0
             }
             var p = Proc(pid: pid, ppid: pid_t(f[1]) ?? 0, uid: owner, pgid: pid_t(f[2]) ?? 0,
@@ -89,7 +89,7 @@ extension ProcTable {
 /// VmRSS + VmSwap from /proc/<pid>/status, in bytes.
 func linuxFootprint(_ pid: pid_t) -> UInt64 {
     var kb: UInt64 = 0
-    for line in (read("/proc/\(pid)/status") ?? "").split(separator: "\n") where line.hasPrefix("VmRSS:") || line.hasPrefix("VmSwap:") {
+    for line in (readText("/proc/\(pid)/status") ?? "").split(separator: "\n") where line.hasPrefix("VmRSS:") || line.hasPrefix("VmSwap:") {
         kb += line.split(whereSeparator: { $0 == " " || $0 == "\t" }).dropFirst().first.flatMap { UInt64($0) } ?? 0
     }
     return kb * 1024
@@ -99,23 +99,23 @@ extension SystemStats {
     /// /proc/meminfo, /proc/vmstat, PSI memory pressure and /proc/loadavg.
     public static func read() -> SystemStats {
         var m: [String: UInt64] = [:]
-        for line in (read("/proc/meminfo") ?? "").split(separator: "\n") {
+        for line in (readText("/proc/meminfo") ?? "").split(separator: "\n") {
             let parts = line.split(whereSeparator: { $0 == ":" || $0 == " " })
             if parts.count >= 2, let v = UInt64(parts[1]) { m[String(parts[0])] = v * 1024 }
         }
         var vm: [String: UInt64] = [:]
-        for line in (read("/proc/vmstat") ?? "").split(separator: "\n") {
+        for line in (readText("/proc/vmstat") ?? "").split(separator: "\n") {
             let parts = line.split(separator: " ")
             if parts.count == 2, let v = UInt64(parts[1]) { vm[String(parts[0])] = v }
         }
         let total = m["MemTotal"] ?? 0, available = m["MemAvailable"] ?? 0
         // Pressure from PSI: the share of time tasks stalled waiting for memory over the last 10 s.
         var pressure = PressureLevel.normal
-        if let psi = read("/proc/pressure/memory"), let some = psi.split(separator: "\n").first,
+        if let psi = readText("/proc/pressure/memory"), let some = psi.split(separator: "\n").first,
            let avg = some.split(separator: " ").first(where: { $0.hasPrefix("avg10=") }).flatMap({ Double($0.dropFirst(6)) }) {
             pressure = avg >= 10 ? .critical : avg >= 1 ? .warning : .normal
         }
-        let load = (read("/proc/loadavg") ?? "").split(separator: " ").prefix(3).map { Double($0) ?? 0 }
+        let load = (readText("/proc/loadavg") ?? "").split(separator: " ").prefix(3).map { Double($0) ?? 0 }
         let used = total > available ? total - available : 0
         let swapTotal = m["SwapTotal"] ?? 0, swapFree = m["SwapFree"] ?? 0
         return SystemStats(totalMemory: total, appMemory: used, wired: 0, compressed: 0,
@@ -127,7 +127,7 @@ extension SystemStats {
 
 /// Busy and total CPU ticks since boot, all cores, from the first line of /proc/stat.
 func cpuTicks() -> (busy: UInt64, total: UInt64)? {
-    guard let line = (read("/proc/stat") ?? "").split(separator: "\n").first, line.hasPrefix("cpu ") else { return nil }
+    guard let line = (readText("/proc/stat") ?? "").split(separator: "\n").first, line.hasPrefix("cpu ") else { return nil }
     let v = line.split(separator: " ").dropFirst().compactMap { UInt64($0) }
     guard v.count >= 4 else { return nil }
     let idle = v[3] + (v.count > 4 ? v[4] : 0)  // idle + iowait
