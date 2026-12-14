@@ -30,7 +30,12 @@ enum AskCommand {
     private static func setKey() -> Int32 {
         let key: String
         if isatty(STDIN_FILENO) != 0 {
-            key = getpass(tr("粘贴 API Key 后回车（不会显示）：", "Paste the API key and press Return (it isn't shown): ")).map { String(cString: $0) } ?? ""
+            let prompt = tr("粘贴 API Key 后回车（不会显示）：", "Paste the API key and press Return (it isn't shown): ")
+            #if os(Windows)
+            key = readSecretLine(prompt) ?? ""
+            #else
+            key = getpass(prompt).map { String(cString: $0) } ?? ""
+            #endif
         } else {
             key = readLine(strippingNewline: true) ?? ""
         }
@@ -39,6 +44,8 @@ enum AskCommand {
         guard Keychain.setAPIKey(trimmed) else { fputs(tr("保存失败\n", "Couldn’t save the key\n"), stderr); return 1 }
         #if os(macOS)
         print(tr("已保存到钥匙串", "Saved in the Keychain"))
+        #elseif os(Windows)
+        print(tr("已保存到 \(Keychain.keyFile)", "Saved to \(Keychain.keyFile)"))
         #else
         print(tr("已保存到 ~/.config/mopsy/assistant-key（仅自己可读）", "Saved to ~/.config/mopsy/assistant-key (readable only by you)"))
         #endif

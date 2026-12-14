@@ -20,6 +20,7 @@ enum MCPCommands {
 
     static func printConfig() {
         let exe = executable
+        let jsonExe = exe.replacingOccurrences(of: "\\", with: "\\\\")
         print(tr("把 Mopsy 加到 AI agent（任选其一）：\n", "Add Mopsy to an AI agent (pick yours):\n"))
         print("Claude Code:\n  claude mcp add --scope user mopsy -- \"\(exe)\" mcp\n")
         print("Codex:\n  codex mcp add mopsy -- \"\(exe)\" mcp\n")
@@ -27,7 +28,7 @@ enum MCPCommands {
         print("""
           {
             "mcpServers": {
-              "mopsy": { "command": "\(exe)", "args": ["mcp"] }
+              "mopsy": { "command": "\(jsonExe)", "args": ["mcp"] }
             }
           }
         """)

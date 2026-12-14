@@ -33,6 +33,10 @@ extension PanelCommand {
         print(tr("在 Mac 上用菜单栏里的 Mopsy 就行；mopsy panel 可以直接运行，不需要安装。",
                  "On a Mac, use Mopsy in the menu bar; mopsy panel runs without installing anything."))
         return 0
+        #elseif os(Windows)
+        print(tr("Windows 上不需要安装：直接运行 mopsy panel 就会在浏览器里打开面板。",
+                 "Not needed on Windows: run mopsy panel and it opens in the browser."))
+        return 0
         #else
         let exe = Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? "mopsy"
         var written: [String] = []

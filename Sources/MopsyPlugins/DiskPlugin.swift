@@ -48,15 +48,36 @@ public final class DiskPlugin: ResourcePlugin {
 
     /// `du -sk`: fast, and counts what is actually allocated. Ten seconds at most per folder.
     public static let du: Sizer = { path in
+        #if os(Windows)
+        return walkSize(path, deadline: Date().addingTimeInterval(10))
+        #else
         guard let r = runCommand("/usr/bin/du", ["-sk", "-x", path], timeout: 10), r.status == 0,
               let kb = r.out.split(whereSeparator: { $0 == "\t" || $0 == " " }).first.flatMap({ UInt64($0) }) else { return nil }
         return kb * 1024
+        #endif
     }
+
+    #if os(Windows)
+    /// Windows has no du: add up the file sizes, giving up (nil) at the deadline rather than stalling a scan.
+    static func walkSize(_ path: String, deadline: Date) -> UInt64? {
+        guard let files = FileManager.default.enumerator(at: URL(fileURLWithPath: path), includingPropertiesForKeys: [.fileSizeKey]) else { return nil }
+        var total: UInt64 = 0, n = 0
+        for case let url as URL in files {
+            total += UInt64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+            n += 1
+            if n % 512 == 0 && Date() > deadline { return nil }
+        }
+        return total
+    }
+    #endif
 
     /// The Finder's Trash on macOS; the freedesktop.org Trash (~/.local/share/Trash) on Linux.
     public static let moveToTrash: Trasher = { url in
         #if os(macOS)
         try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+        #elseif os(Windows)
+        // Not offered on Windows yet (no Recycle Bin support); collect lists only caches with a clean command.
+        throw CocoaError(.featureUnsupported)
         #else
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let trash = (ProcessInfo.processInfo.environment["XDG_DATA_HOME"] ?? home + "/.local/share") + "/Trash"
@@ -80,6 +101,22 @@ public final class DiskPlugin: ResourcePlugin {
 
     /// The caches Mopsy knows, where each tool keeps it on macOS, and the tool's own clean command.
     func knownTargets() -> [Target] {
+        #if os(Windows)
+        // Where each tool keeps its cache on Windows. Only tools with their own clean command: nothing goes to the
+        // Recycle Bin yet.
+        let local = ProcessInfo.processInfo.environment["LOCALAPPDATA"] ?? home + "/AppData/Local"
+        let t: [Target] = [
+            Target(id: "npm", title: tr("npm 缓存", "npm cache"), path: local + "/npm-cache/_cacache", command: ["npm", "cache", "clean", "--force"]),
+            Target(id: "pnpm", title: tr("pnpm 存储（未被项目引用的部分）", "pnpm store (unreferenced packages)"), path: local + "/pnpm/store", command: ["pnpm", "store", "prune"]),
+            Target(id: "yarn", title: tr("Yarn 缓存", "Yarn cache"), path: local + "/Yarn/Cache", command: ["yarn", "cache", "clean"]),
+            Target(id: "bun", title: tr("Bun 缓存", "Bun cache"), path: home + "/.bun/install/cache", command: ["bun", "pm", "cache", "rm"]),
+            Target(id: "pip", title: tr("pip 缓存", "pip cache"), path: local + "/pip/Cache", command: ["python", "-m", "pip", "cache", "purge"]),
+            Target(id: "uv", title: tr("uv 缓存", "uv cache"), path: local + "/uv/cache", command: ["uv", "cache", "clean"]),
+            Target(id: "go", title: tr("Go 构建缓存", "Go build cache"), path: local + "/go-build", command: ["go", "clean", "-cache"]),
+            Target(id: "nuget", title: tr("NuGet 包缓存", "NuGet package cache"), path: home + "/.nuget/packages", command: ["dotnet", "nuget", "locals", "all", "--clear"]),
+        ]
+        return t.filter { FileManager.default.fileExists(atPath: $0.path) }
+        #else
         let lib = home + "/Library"
         var t: [Target] = [
             Target(id: "npm", title: tr("npm 缓存", "npm cache"), path: home + "/.npm/_cacache", command: ["npm", "cache", "clean", "--force"]),
@@ -99,6 +136,7 @@ public final class DiskPlugin: ResourcePlugin {
         ]
         t = t.filter { FileManager.default.fileExists(atPath: $0.path) }
         return t + staleProjectFolders()
+        #endif
     }
 
     /// Build output and dependencies in projects nobody has touched for 30 days, two levels below each project root.

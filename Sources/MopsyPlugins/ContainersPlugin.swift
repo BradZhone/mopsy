@@ -10,7 +10,8 @@ public final class ContainersPlugin: ResourcePlugin {
         id: Self.id, name: tr("容器", "Containers"),
         summary: tr("Docker 兼容引擎里的 compose 项目：内存、CPU、是否闲置", "Compose projects on Docker-compatible engines: memory, CPU, and whether they're idle"),
         kinds: [.containerGroup], audience: .developer,
-        capabilities: [.localNetwork, .readProcesses]) }
+        // Docker Desktop on Windows talks over a named pipe, which the engine client doesn't speak yet.
+        capabilities: [.localNetwork, .readProcesses], platforms: [.macOS, .linux]) }
 
     /// Stopping keeps containers and volumes, so it is restartable; it is still never automatic.
     public static var stop: ActionDescriptor { ActionDescriptor(id: "stop", title: tr("停止", "Stop"), risk: .restartable, automatable: false) }

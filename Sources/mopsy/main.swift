@@ -1,6 +1,9 @@
 import Foundation
 import MopsyCore
 
+#if os(Windows)
+prepareConsole()
+#endif
 Paths.migrateFromProcSweep()
 var args = Array(CommandLine.arguments.dropFirst())
 // `--lang zh|en` (or `--lang=en`) picks the language for this run only, over the setting and MOPSY_LANG.

@@ -43,6 +43,11 @@ enum PanelCommand {
         fflush(stdout)
         if open { openBrowser(panel.url) }
 
+        #if os(Windows)
+        // No signal sources on Windows: Ctrl-C and `--stop` end the process, and a stale panel.json is ignored
+        // because its pid and start time no longer match.
+        let stopSources: [Any] = []
+        #else
         let stopSources = [SIGINT, SIGTERM].map { sig -> DispatchSourceSignal in
             signal(sig, SIG_IGN)
             let s = DispatchSource.makeSignalSource(signal: sig, queue: .main)
@@ -50,6 +55,7 @@ enum PanelCommand {
             s.resume()
             return s
         }
+        #endif
         #if os(Linux)
         let notifier = demo ? nil : RequestNotifier()
         notifier?.start()
@@ -103,6 +109,10 @@ enum PanelCommand {
         try? FileManager.default.createDirectory(at: page.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: page)
         guard FileManager.default.createFile(atPath: page.path, contents: Data(html.utf8), attributes: [.posixPermissions: 0o600]) else { return }
+        #if os(Windows)
+        // ShellExecute hands the file to the default browser; the token stays inside the file.
+        openWithDefaultApp(page.path)
+        #else
         #if os(macOS)
         let opener = ["/usr/bin/open"]
         #else
@@ -115,14 +125,19 @@ enum PanelCommand {
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
         try? p.run()
+        #endif
     }
 
     static func which(_ name: String) -> String? {
+        #if os(Windows)
+        return MopsyCore.which(name)
+        #else
         for dir in (ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin").split(separator: ":") {
             let path = "\(dir)/\(name)"
             if FileManager.default.isExecutableFile(atPath: path) { return path }
         }
         return nil
+        #endif
     }
 
     private static func value(after flag: String, in args: [String]) -> String? {

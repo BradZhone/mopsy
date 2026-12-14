@@ -1,8 +1,10 @@
 import Foundation
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
+#elseif os(Windows)
+import WinSDK
 #endif
 
 public struct HTTPRequest: Equatable {
@@ -52,9 +54,77 @@ public struct HTTPResponse {
 /// the machine can connect; the panel itself checks the token and Host header.
 public final class HTTPServer {
     public let port: UInt16
-    private let fd: Int32
     static let maxHeader = 16 * 1024
     static let maxBody = 256 * 1024
+
+    #if os(Windows)
+    private let fd: SOCKET
+
+    /// Port 0 lets the system choose a free one.
+    public init(port: UInt16 = 0) throws {
+        struct BindError: Error, CustomStringConvertible { let description: String }
+        guard winsockReady else { throw BindError(description: "WSAStartup failed") }
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd != invalidSocket else { throw BindError(description: "socket(): WSA error \(WSAGetLastError())") }
+        // SO_REUSEADDR on Windows would let another program bind the same port; claim it exclusively instead.
+        setOption(fd, ~SO_REUSEADDR, Int32(1))
+        var addr = sockaddr_in()
+        addr.sin_family = ADDRESS_FAMILY(AF_INET)
+        addr.sin_port = port.bigEndian
+        addr.sin_addr.S_un.S_addr = UInt32(0x7F00_0001).bigEndian  // 127.0.0.1
+        let bound = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, Int32(MemoryLayout<sockaddr_in>.size)) }
+        }
+        guard bound == 0, listen(fd, 16) == 0 else {
+            let why = WSAGetLastError()
+            closesocket(fd)
+            throw BindError(description: "127.0.0.1:\(port): WSA error \(why)")
+        }
+        var actual = sockaddr_in(), len = Int32(MemoryLayout<sockaddr_in>.size)
+        _ = withUnsafeMutablePointer(to: &actual) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &len) } }
+        self.fd = fd
+        self.port = UInt16(bigEndian: actual.sin_port)
+    }
+
+    deinit { closesocket(fd) }
+
+    /// Accepts connections until the process ends. Each one is handled on its own thread.
+    public func serve(_ handler: @escaping (HTTPRequest) -> HTTPResponse) -> Never {
+        while true {
+            let client = accept(fd, nil, nil)
+            if client == invalidSocket { Sleep(100); continue }
+            DispatchQueue.global(qos: .userInitiated).async { Self.handle(client, handler) }
+        }
+    }
+
+    private static func handle(_ client: SOCKET, _ handler: (HTTPRequest) -> HTTPResponse) {
+        defer { closesocket(client) }
+        // Winsock timeouts are a DWORD of milliseconds, not a timeval.
+        setOption(client, SO_RCVTIMEO, DWORD(5000))
+        setOption(client, SO_SNDTIMEO, DWORD(5000))
+        var data = Data(), buf = [UInt8](repeating: 0, count: 16384)
+        var response: HTTPResponse
+        while true {
+            switch parse(data) {
+            case .complete(let req): response = handler(req)
+            case .invalid(let status): response = .error(status, "Bad request")
+            case .incomplete:
+                let n = buf.withUnsafeMutableBytes { recv(client, $0.baseAddress?.assumingMemoryBound(to: CChar.self), Int32($0.count), 0) }
+                if n > 0 { data.append(buf, count: Int(n)); continue }
+                return  // closed or timed out before a whole request arrived
+            }
+            break
+        }
+        let out = [UInt8](response.serialized)
+        var sent = 0
+        while sent < out.count {
+            let n = out[sent...].withUnsafeBytes { send(client, $0.baseAddress?.assumingMemoryBound(to: CChar.self), Int32($0.count), 0) }
+            if n <= 0 { return }
+            sent += Int(n)
+        }
+    }
+    #else
+    private let fd: Int32
 
     /// Port 0 lets the system choose a free one.
     public init(port: UInt16 = 0) throws {
@@ -135,6 +205,7 @@ public final class HTTPServer {
             sent += n
         }
     }
+    #endif
 
     enum Parsed: Equatable {
         case incomplete
@@ -166,3 +237,18 @@ public final class HTTPServer {
                                      body: Data(data[sep.upperBound..<(sep.upperBound + length)])))
     }
 }
+
+#if os(Windows)
+private let invalidSocket = ~SOCKET(0)
+
+/// Winsock must be started once per process before any socket call.
+private let winsockReady: Bool = {
+    var data = WSADATA()
+    return WSAStartup(0x0202, &data) == 0
+}()
+
+private func setOption<T>(_ s: SOCKET, _ name: Int32, _ value: T) {
+    var v = value
+    _ = withUnsafeBytes(of: &v) { setsockopt(s, SOL_SOCKET, name, $0.baseAddress?.assumingMemoryBound(to: CChar.self), Int32($0.count)) }
+}
+#endif

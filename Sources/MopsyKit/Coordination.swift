@@ -20,6 +20,14 @@ public final class SharedList<Item: Codable> {
     @discardableResult
     public func update<T>(_ body: (inout [Item]) -> T) -> T {
         lock.lock(); defer { lock.unlock() }
+        #if os(Windows)
+        var unlock: (() -> Void)?
+        if let url {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            unlock = lockFileExclusive(url.path + ".lock")
+        }
+        defer { unlock?() }
+        #else
         var fd: Int32 = -1
         if let url {
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -27,6 +35,7 @@ public final class SharedList<Item: Codable> {
             if fd >= 0 { flock(fd, LOCK_EX) }
         }
         defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
+        #endif
         var items = load()
         let result = body(&items)
         save(items)
@@ -48,7 +57,10 @@ public final class SharedList<Item: Codable> {
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let data = try? enc.encode(items) else { return }
         try? data.write(to: url, options: .atomic)
+        #if !os(Windows)
+        // Windows: files under %APPDATA% are already the user's alone.
         chmod(url.path, 0o600)
+        #endif
     }
 }
 

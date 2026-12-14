@@ -175,7 +175,8 @@ public enum Redactor {
     }
 }
 
-/// The assistant's API key: the login Keychain on macOS, an owner-only file under ~/.config/mopsy on Linux.
+/// The assistant's API key: the login Keychain on macOS, an owner-only file under ~/.config/mopsy on Linux and
+/// %APPDATA%\\Mopsy on Windows.
 public enum Keychain {
     static let service = "io.github.bradzhone.mopsy.assistant"
 
@@ -194,8 +195,12 @@ public enum Keychain {
     }
 
     #if !canImport(Security)
-    static var keyFile: String {
-        (ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"] ?? NSHomeDirectory() + "/.config") + "/mopsy/assistant-key"
+    public static var keyFile: String {
+        #if os(Windows)
+        return Paths.supportDir.appendingPathComponent("assistant-key").path
+        #else
+        return (ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"] ?? NSHomeDirectory() + "/.config") + "/mopsy/assistant-key"
+        #endif
     }
     #endif
 

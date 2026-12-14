@@ -52,7 +52,7 @@ public struct PluginManifest: Codable, Equatable {
     public let capabilities: Set<Capability>
     public let platforms: Set<Platform>
     public init(id: String, name: String, summary: String, version: String = "1.0", apiVersion: Int = pluginAPIVersion,
-                kinds: [ResourceKind], audience: Audience, capabilities: Set<Capability>, platforms: Set<Platform> = [.macOS, .linux]) {
+                kinds: [ResourceKind], audience: Audience, capabilities: Set<Capability>, platforms: Set<Platform> = Set(Platform.allCases)) {
         self.id = id; self.name = name; self.summary = summary; self.version = version; self.apiVersion = apiVersion
         self.kinds = kinds; self.audience = audience; self.capabilities = capabilities; self.platforms = platforms
     }

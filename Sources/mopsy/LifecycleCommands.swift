@@ -68,6 +68,11 @@ enum LifecycleCommands {
         #if os(Linux)
         print(tr("运行这条命令更新：", "To update, run:") + "\n  curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash -s -- --prefix \(linkDirectory)")
         return 0
+        #elseif os(Windows)
+        print(tr("从这里下载 mopsy-\(latest)-windows-x86_64.zip，用里面的 mopsy.exe 替换现在这份：",
+                 "Download mopsy-\(latest)-windows-x86_64.zip from here and replace this mopsy.exe with the one inside:")
+              + "\n  https://github.com/BradZhone/mopsy/releases/latest")
+        return 0
         #else
         guard let app = appBundle else {
             print(tr("这是开发版本，请用 git pull && ./scripts/install.sh 更新。", "This is a development build; update with git pull && ./scripts/install.sh."))
@@ -82,7 +87,13 @@ enum LifecycleCommands {
             print(tr("这份 Mopsy 是用 Homebrew 装的，请运行：brew uninstall --cask mopsy", "This Mopsy was installed with Homebrew; run: brew uninstall --cask mopsy"))
             return 0
         }
-        #if os(Linux)
+        #if os(Windows)
+        // A running .exe can't delete itself.
+        let exe = Bundle.main.executableURL?.path ?? "mopsy.exe"
+        print(tr("退出所有 mopsy 后删除 \(exe) 即可；设置和清理记录在 \(Paths.supportDir.path) 和 \(Paths.logsDir.path)。",
+                 "Quit every mopsy, then delete \(exe). Settings and history are in \(Paths.supportDir.path) and \(Paths.logsDir.path)."))
+        return 0
+        #elseif os(Linux)
         let exe = Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? ""
         guard yes else {
             print(tr("会删除 \(exe)；设置和清理记录会保留。确认请运行：mopsy remove --yes", "This deletes \(exe); settings and history are kept. To confirm: mopsy remove --yes"))
