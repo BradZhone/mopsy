@@ -100,6 +100,9 @@ mopsy resources --json            # leftovers, running tasks, apps, containers, 
 mopsy act <resource-id> end --yes # the same checks as the panel
 mopsy plugins                     # installed plugins and the capabilities they declare
 mopsy docker                      # containers: memory, CPU, idle state, x86 emulation
+mopsy status                      # memory, swap, paging and the biggest users
+mopsy update                      # update to the latest release (Homebrew: brew upgrade --cask mopsy)
+mopsy                             # in a terminal: a small menu of the above
 ```
 
 **In the menu bar:**

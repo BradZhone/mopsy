@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private let model = AppModel()
     private let notifier = Notifier()
     private var settingsWindow: NSWindow?
+    private var welcomeWindow: NSWindow?
     /// Same panel as the popover, in a normal window: for when the menu bar icon is hidden behind the notch.
     private var panelWindow: NSPanel?
     private var lastTitle = ""
@@ -57,8 +58,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             guard let self else { return }
             self.checkStatusItemVisible()
-            if self.model.menuBarHidden { self.showPanelWindow() }
+            if !self.model.settings.onboarded { self.showWelcome() } else if self.model.menuBarHidden { self.showPanelWindow() }
         }
+    }
+
+    /// First launch only: pick a starting point. Closing the window counts as "skip".
+    private func showWelcome() {
+        let w = NSWindow(contentViewController: NSHostingController(rootView: OnboardingView(model: model, notifier: notifier) { [weak self] in
+            self?.welcomeWindow?.close()
+        }))
+        w.title = "Mopsy"
+        w.styleMask = [.titled, .closable]
+        w.isReleasedWhenClosed = false
+        w.delegate = self
+        w.center()
+        welcomeWindow = w
+        NSApp.activate(ignoringOtherApps: true)
+        w.makeKeyAndOrderFront(nil)
     }
 
     /// Double-clicking the app (Finder, Spotlight, Launchpad) while it already runs.
@@ -148,6 +164,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             model.panelVisible = popover.isShown
         } else if let w = notification.object as? NSWindow, w === settingsWindow {
             DispatchQueue.main.async { w.contentViewController = nil }
+        } else if let w = notification.object as? NSWindow, w === welcomeWindow {
+            if !model.settings.onboarded { model.settings.onboarded = true }
+            DispatchQueue.main.async { [weak self] in self?.welcomeWindow = nil }
         }
     }
 

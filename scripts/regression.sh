@@ -80,7 +80,7 @@ left=$(pgrep -f "$D/(storm.sh|child.py)" | wc -l | tr -d ' ')
 [[ $left == 0 && $late -gt 0 ]] && ok "fork storm: $(print -r -- "$res" | head -1)，剩余 0" || bad "fork storm: late=$late left=$left"
 
 for p in $(pgrep -f "$D/(dup|fake-mcp)"); do set -- ${(z)$("$PS" id $p)}; "$PS" reap $1 $2 >/dev/null; done
-sleep 0.3
-left=$(pgrep -f "$D/" | wc -l | tr -d ' ')
+# Exit is asynchronous: give the last reaped processes up to 2 s to disappear from the process table.
+for _ in {1..10}; do left=$(pgrep -f "$D/" | wc -l | tr -d ' '); [[ $left == 0 ]] && break; sleep 0.2; done
 [[ $left == 0 ]] && ok "all test processes gone" || bad "$left test processes left"
 exit $fail

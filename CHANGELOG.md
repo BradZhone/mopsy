@@ -4,6 +4,16 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-15
+
+- **Welcome window** on first launch: pick Everyday, Developer or AI-heavy (which sections show, and whether
+  agent leftovers are cleaned automatically), and whether to open at login. Existing installs skip it.
+- **`mopsy status`**: memory, swap, paging and the biggest users in one glance.
+- **`mopsy update [--check]`** and **`mopsy remove --yes`** use the installer bundled in the app; Homebrew installs
+  are pointed to `brew upgrade` / `brew uninstall`.
+- Bare **`mopsy`** in a terminal opens a small menu; piped or run by an agent it prints the listing as before.
+- Release lookups use the GitHub API, which works on networks that block github.com redirects.
+
 ## [0.11.0] - 2026-12-15
 
 - **Dev services and VMs.** A new panel section and two plugins:

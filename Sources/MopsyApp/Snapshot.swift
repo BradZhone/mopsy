@@ -22,6 +22,8 @@ enum Snapshot {
                 render(SettingsView(model: model, notifier: Notifier(readOnly: true)), width: 720, height: tab == .general ? 1310 : tab == .rules ? 1350 : tab == .plugins ? 1060 : 600,
                        to: dir.appendingPathComponent("settings-\(name)\(suffix).png"))
             }
+            render(OnboardingView(model: model, notifier: Notifier(readOnly: true), done: {})
+                .background(Color(nsColor: .windowBackgroundColor)), width: 520, to: dir.appendingPathComponent("welcome\(suffix).png"))
             renderMenuBarIcons(to: dir.appendingPathComponent("menubar\(suffix).png"), dark: dark)
             renderLogo(to: dir.appendingPathComponent("logo\(suffix).png"), dark: dark)
             exit(0)

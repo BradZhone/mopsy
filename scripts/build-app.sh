@@ -20,6 +20,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/MopsyApp" "$APP/Contents/MacOS/MopsyApp"
 cp "$BIN/mopsy" "$APP/Contents/Resources/mopsy"
 cp "$ICON_DIR/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+# `mopsy update` and `mopsy remove` run the same installer users download.
+cp scripts/install-release.sh "$APP/Contents/Resources/install-release.sh"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" Resources/Info.plist > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 

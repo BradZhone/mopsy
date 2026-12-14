@@ -59,6 +59,8 @@ public struct Settings: Codable, Equatable {
 
     /// Interface language: follow macOS, or force Chinese or English.
     public var language: Language = .system
+    /// The first-launch welcome has been shown. Settings files from before it existed count as shown.
+    public var onboarded = false
 
     /// Plugin ids the user turned off. Everything else that is installed runs.
     public var disabledPlugins: [String] = []
@@ -66,6 +68,38 @@ public struct Settings: Codable, Equatable {
     public var agentAutonomy: Int = 1
 
     public init() {}
+
+    /// Starting points offered on first launch. They only change which sections show and which rules act alone;
+    /// everything stays adjustable in Settings.
+    public enum Preset: String, CaseIterable {
+        /// Memory, apps and leftovers; developer and AI sections off.
+        case everyday
+        /// Everything on; rules ask before cleaning.
+        case developer
+        /// Everything on; leftovers that agents and dev tools leave behind are cleaned automatically.
+        case aiHeavy
+    }
+
+    public mutating func apply(_ preset: Preset) {
+        let devAndAI = ["containers", "vms", "dev-services", "ai-agents", "local-models"]
+        disabledPlugins.removeAll { devAndAI.contains($0) }
+        let autoRules = [RuleID.mcp, RuleID.devServer, RuleID.staticServer, RuleID.testRunner, RuleID.headless,
+                         RuleID.agentTask, RuleID.languageServer]
+        switch preset {
+        case .everyday:
+            disabledPlugins += devAndAI
+            dockerEnabled = false
+        case .developer:
+            dockerEnabled = true
+        case .aiHeavy:
+            dockerEnabled = true
+            for r in autoRules { ruleModes[r] = .auto }
+            // Automatic cleanup still waits for the long idle period and hourly limits; shadow mode would only log.
+            shadowMode = false
+            agentAutonomy = max(agentAutonomy, 1)
+        }
+        onboarded = true
+    }
 
     public func mode(_ rule: String) -> RuleMode { ruleModes[rule] ?? ruleInfo(rule)?.defaultMode ?? .list }
 
@@ -94,6 +128,7 @@ public struct Settings: Codable, Equatable {
         get(.showMemoryInMenuBar, &showMemoryInMenuBar); get(.showSwapInMenuBar, &showSwapInMenuBar); get(.showCPUInMenuBar, &showCPUInMenuBar)
         get(.ignoredIdentities, &ignoredIdentities)
         get(.disabledPlugins, &disabledPlugins); get(.agentAutonomy, &agentAutonomy); get(.language, &language)
+        onboarded = (try? c.decodeIfPresent(Bool.self, forKey: .onboarded)) ?? true
     }
 
     /// Patterns that fail to compile are skipped rather than crashing the scanner.

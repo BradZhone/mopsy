@@ -150,6 +150,10 @@ App 重启后留下的旧后台（比如 ZCode 重启后的旧 `zcode-host`）�
 ```bash
 mopsy sweep [--yes] [--json] # 预演 / 清理残留进程，最后打印一句总结
 mopsy history [条数]          # 清理记录
+mopsy status                 # 内存、swap、换页和占内存最多的程序
+mopsy update                 # 更新到最新版（Homebrew 安装的用 brew upgrade --cask mopsy）
+mopsy remove --yes           # 卸载 App 和命令行（保留设置和清理记录）
+mopsy                        # 在终端里直接运行：一个小菜单
 mopsy --version              # 版本
 mopsy                  # 只读：按三档列出发现，用和 App 同一份设置
 mopsy --plan           # 同时打印每项的身份和处理步骤

@@ -139,3 +139,23 @@ private func setup(_ resources: [Resource], settings: Settings = Settings(), cap
         #expect(s.agentAutonomy == 1)
     }
 }
+
+@Suite struct PresetTests {
+    @Test func presetsChangeSectionsAndAutomationOnly() {
+        var everyday = Settings()
+        everyday.apply(.everyday)
+        #expect(everyday.disabledPlugins.contains("ai-agents") && !everyday.dockerEnabled && everyday.onboarded)
+        #expect(everyday.mode(RuleID.devServer) == .ask && everyday.shadowMode)
+
+        var ai = everyday
+        ai.apply(.aiHeavy)
+        #expect(ai.disabledPlugins.isEmpty && ai.dockerEnabled)
+        #expect(ai.mode(RuleID.agentTask) == .auto && ai.mode(RuleID.cli) == .list && !ai.shadowMode)
+    }
+
+    @Test func existingSettingsFilesCountAsOnboarded() throws {
+        #expect(!Settings().onboarded)
+        #expect(try JSONDecoder().decode(Settings.self, from: Data("{}".utf8)).onboarded)
+        #expect(try !JSONDecoder().decode(Settings.self, from: Data(#"{"onboarded":false}"#.utf8)).onboarded)
+    }
+}

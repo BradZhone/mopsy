@@ -65,8 +65,8 @@ if [ "$UNINSTALL" = 1 ]; then
 fi
 
 if [ -z "$VERSION" ]; then
-  # The latest release's tag, from the redirect GitHub sends for /releases/latest.
-  TAG=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" | sed 's#.*/tag/##')
+  # The latest release's tag, from the GitHub API (some networks block github.com but not the API).
+  TAG=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
   VERSION="${TAG#v}"
   [ -n "$VERSION" ] && [ "$VERSION" != "latest" ] || die "could not find the latest release of $REPO"
 fi
