@@ -36,6 +36,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var diskResources: [Resource] = []
     private var diskSizing = false
     private var lastDiskRead = Date.distantPast
+    /// A newer release than this one, when the daily check found one.
+    @Published private(set) var updateAvailable: String?
+    private var lastUpdateCheck = Date.distantPast
+
     /// The built-in assistant's last answer, and whether it is thinking.
     @Published private(set) var assistantReply: String?
     @Published private(set) var assistantBusy = false
@@ -175,6 +179,7 @@ final class AppModel: ObservableObject {
         history.append(Sample(memory: stats.memoryFraction, swap: stats.swapTotal == 0 ? 0 : 1 - stats.swapFreeFraction, cpu: cpu))
         if history.count > 90 { history.removeFirst(history.count - 90) }
         pollAgents()
+        checkForUpdate()
         if pressure.update(stats, settings: settings, now: Date()) {
             refreshOtherApps(force: true) { [weak self] in
                 guard let self else { return }
@@ -448,6 +453,36 @@ final class AppModel: ObservableObject {
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         perform(ActionRequest(resourceID: r.id, action: a.id, origin: .user, confirmed: true))
+    }
+
+    // MARK: Updates
+
+    static var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev" }
+
+    /// Once a day: the latest release's tag from the GitHub API. Shown in the panel footer; updating stays manual.
+    private func checkForUpdate() {
+        guard !readOnly, settings.checkForUpdates, Date().timeIntervalSince(lastUpdateCheck) > 86400 else { return }
+        lastUpdateCheck = Date()
+        guard let url = URL(string: "https://api.github.com/repos/BradZhone/mopsy/releases/latest") else { return }
+        var req = URLRequest(url: url, timeoutInterval: 20)
+        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        URLSession(configuration: .ephemeral).dataTask(with: req) { [weak self] data, _, _ in
+            guard let data, let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let tag = o["tag_name"] as? String, tag.hasPrefix("v") else { return }
+            let latest = String(tag.dropFirst())
+            DispatchQueue.main.async {
+                self?.updateAvailable = Self.isNewer(latest, than: Self.currentVersion) ? latest : nil
+            }
+        }.resume()
+    }
+
+    static func isNewer(_ a: String, than b: String) -> Bool {
+        let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }
+        for i in 0..<max(x.count, y.count) {
+            let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0
+            if l != r { return l > r }
+        }
+        return false
     }
 
     // MARK: Assistant

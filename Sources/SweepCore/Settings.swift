@@ -71,6 +71,9 @@ public struct Settings: Codable, Equatable {
     /// The user's standing instructions to the assistant, in their own words.
     public var assistantNotes = ""
 
+    /// Look for a newer release once a day (one request to the GitHub API; nothing about this Mac is sent).
+    public var checkForUpdates = true
+
     /// The first-launch welcome has been shown. Settings files from before it existed count as shown.
     public var onboarded = false
 
@@ -144,6 +147,7 @@ public struct Settings: Codable, Equatable {
         get(.assistantEnabled, &assistantEnabled); get(.assistantFormat, &assistantFormat); get(.assistantBaseURL, &assistantBaseURL)
         get(.assistantModel, &assistantModel); get(.assistantDailyTokens, &assistantDailyTokens)
         get(.assistantActsOnPressure, &assistantActsOnPressure); get(.assistantNotes, &assistantNotes)
+        get(.checkForUpdates, &checkForUpdates)
     }
 
     /// Patterns that fail to compile are skipped rather than crashing the scanner.

@@ -166,6 +166,17 @@ struct PanelView: View {
             if let t = model.toast {
                 Text(t).foregroundStyle(.secondary).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             }
+            if let v = model.updateAvailable {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.down.circle").foregroundStyle(.tint)
+                    Text(tr("有新版本 \(v)：在终端运行 mopsy update（Homebrew：brew upgrade --cask mopsy）", "Mopsy \(v) is available: run mopsy update (Homebrew: brew upgrade --cask mopsy)"))
+                        .font(.system(size: 11)).foregroundStyle(.secondary).textSelection(.enabled).lineLimit(2)
+                    Spacer(minLength: 4)
+                    Button(tr("看看新功能", "What’s new")) {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/BradZhone/mopsy/releases/tag/v\(v)")!)
+                    }.controlSize(.small)
+                }
+            }
             HStack(spacing: 10) {
                 Button(tr("全部清理 \(model.cleanable.count) 项", "Clean All (\(model.cleanable.count))")) { confirmCleanAll() }
                     .disabled(model.cleanable.isEmpty)

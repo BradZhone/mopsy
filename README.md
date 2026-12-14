@@ -124,7 +124,12 @@ mopsy                             # in a terminal: a small menu of the above
 
 ## Roadmap
 
-- **Linux, then Windows.**
+- **Linux:** the CLI, MCP server and assistant on Linux first (headless servers and remote dev boxes are where
+  agents leave the most behind), then a tray icon.
+- **Windows** after Linux.
+- **Signed and notarized builds** once there is an Apple Developer account, then in-place updates.
+
+Ideas and votes are welcome in [Discussions](https://github.com/BradZhone/mopsy/discussions).
 
 ## Contributing
 

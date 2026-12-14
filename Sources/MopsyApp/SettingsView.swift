@@ -286,6 +286,12 @@ private struct GeneralTab: View {
                     Text("English").tag(Language.en)
                 }
             }
+            Section(tr("更新", "Updates")) {
+                Toggle(tr("每天检查一次有没有新版本", "Check for a new version once a day"), isOn: $model.settings.checkForUpdates)
+                Text(tr("只向 GitHub 请求最新版本号，不发送这台 Mac 的任何信息；更新需要你自己运行 mopsy update 或 brew upgrade。",
+                        "Only asks GitHub for the latest version number, and sends nothing about this Mac. Updating stays up to you (mopsy update or brew upgrade)."))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             Section(tr("菜单栏", "Menu bar")) {
                 Toggle(tr("内存占用百分比（左边的条按内存压力变色）", "Memory used, in percent (the bar on the left changes color with memory pressure)"), isOn: $model.settings.showMemoryInMenuBar)
                 Toggle(tr("swap 已用量", "Swap used"), isOn: $model.settings.showSwapInMenuBar)

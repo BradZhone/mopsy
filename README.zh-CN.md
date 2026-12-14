@@ -192,7 +192,11 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 ## 后续计划
 
-- **之后支持 Linux，再支持 Windows。**
+- **Linux**：先让命令行、MCP 服务和助手在 Linux 上跑起来（无界面的服务器和远程开发机上，agent 留下的东西最多），再做托盘图标。
+- **Windows**：在 Linux 之后。
+- **签名和公证**：有了 Apple 开发者账号之后做，再加上原地自动更新。
+
+欢迎到 [Discussions](https://github.com/BradZhone/mopsy/discussions) 提想法、投票。
 
 ## 参与贡献
 

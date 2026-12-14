@@ -4,6 +4,17 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-15
+
+Mopsy 1.0: everything planned for the Mac is in.
+
+- The app checks once a day whether a newer release exists (one request to the GitHub API, nothing about the Mac
+  is sent) and shows it in the panel footer with a link to what's new. Turn it off in Settings → General.
+- What 1.0 includes, at a glance: why-it's-slow diagnostics (paging, heavy tasks, per-app memory), leftover cleanup
+  with an identity-checked kernel, AI tools (agent sessions, local models), containers, VMs and dev services,
+  developer caches, an MCP server with menu bar approvals, an optional assistant on your own model, plugins as
+  Swift, JSON packs or external executables, English and Chinese.
+
 ## [0.15.0] - 2026-12-15
 
 - **Plugins without recompiling.** Put files in `~/Library/Application Support/Mopsy/plugins/`:
