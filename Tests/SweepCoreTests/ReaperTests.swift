@@ -33,7 +33,7 @@ import Testing
 
     /// macOS only: on Linux, processes started by Foundation's Process inherit the test runner's blocked signals,
     /// so SIGTERM never arrives; the CI smoke test checks reaping there with a shell-started process instead.
-    @Test(.enabled(if: Platform.isMacOS)) func politeProcessesExitOnTerm() throws {
+    @Test(.enabled(if: TestHost.isMacOS)) func politeProcessesExitOnTerm() throws {
         let p = try spawn("sleep 60 & wait")
         waitForChildren(of: p.processIdentifier, count: 1)
         let id = ProcIdentity(pid: p.processIdentifier, startTime: try #require(startTime(of: p.processIdentifier)))
@@ -45,7 +45,7 @@ import Testing
 
     /// macOS only: on Linux, processes started by Foundation's Process inherit the test runner's blocked signals,
     /// so SIGTERM never arrives; the CI smoke test checks reaping there with a shell-started process instead.
-    @Test(.enabled(if: Platform.isMacOS)) func sparedSubtreesSurvive() throws {
+    @Test(.enabled(if: TestHost.isMacOS)) func sparedSubtreesSurvive() throws {
         // bash → (sleep 60 that gets killed, a sub-bash with its own sleep that must survive)
         let p = try spawn("sleep 60 & bash -c 'sleep 60 & wait' & wait")
         waitForChildren(of: p.processIdentifier, count: 3)
@@ -86,7 +86,7 @@ import Testing
     }
 }
 
-enum Platform {
+enum TestHost {
     #if os(macOS)
     static let isMacOS = true
     #else
