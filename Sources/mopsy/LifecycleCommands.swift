@@ -69,8 +69,8 @@ enum LifecycleCommands {
         print(tr("运行这条命令更新：", "To update, run:") + "\n  curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash -s -- --prefix \(linkDirectory)")
         return 0
         #elseif os(Windows)
-        print(tr("从这里下载 mopsy-\(latest)-windows-x86_64.zip，用里面的 mopsy.exe 替换现在这份：",
-                 "Download mopsy-\(latest)-windows-x86_64.zip from here and replace this mopsy.exe with the one inside:")
+        print(tr("从这里下载 mopsy-\(latest)-windows-x86_64.zip，退出所有 mopsy 后用解压出来的文件替换现在这个文件夹里的：",
+                 "Download mopsy-\(latest)-windows-x86_64.zip from here, quit every mopsy, and replace the files in this folder with the ones inside:")
               + "\n  https://github.com/BradZhone/mopsy/releases/latest")
         return 0
         #else

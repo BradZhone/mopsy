@@ -94,8 +94,9 @@ It listens on 127.0.0.1 only, and every call needs the token from the address it
 other programs and web pages can't use it.
 
 **On Windows (x64):** download `mopsy-<version>-windows-x86_64.zip` from
-[Releases](https://github.com/BradZhone/mopsy/releases/latest) (check it against the `.sha256` next to it), put
-`mopsy.exe` in a folder on your `PATH`, then in PowerShell or Windows Terminal:
+[Releases](https://github.com/BradZhone/mopsy/releases/latest) (check it against the `.sha256` next to it), unzip it,
+and add the `mopsy-<version>-windows-x86_64` folder to your `PATH` (`mopsy.exe` needs the DLLs beside it). Then, in
+PowerShell or Windows Terminal:
 
 ```powershell
 mopsy panel          # the panel in your browser

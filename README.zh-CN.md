@@ -82,8 +82,8 @@ ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # 远程
 面板只监听 127.0.0.1。每次启动都会生成新的令牌，每个请求都要带上它打印出来的地址里的令牌，所以其他程序和网页用不了它。
 
 **在 Windows（x64）上：** 从 [Releases](https://github.com/BradZhone/mopsy/releases/latest) 下载
-`mopsy-<版本>-windows-x86_64.zip`（可以用旁边的 `.sha256` 校验），把 `mopsy.exe` 放进 `PATH` 里的某个文件夹，然后在
-PowerShell 或 Windows Terminal 里运行：
+`mopsy-<版本>-windows-x86_64.zip`（可以用旁边的 `.sha256` 校验），解压后把 `mopsy-<版本>-windows-x86_64` 文件夹加到
+`PATH`（`mopsy.exe` 要和旁边的 DLL 放在一起），然后在 PowerShell 或 Windows Terminal 里运行：
 
 ```powershell
 mopsy panel          # 在浏览器里打开面板
