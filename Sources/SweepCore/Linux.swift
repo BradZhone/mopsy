@@ -141,7 +141,7 @@ extension SocketMap {
         // inode → (state, local port, remote port, wildcard)
         var rows: [String: (state: String, local: Int, remote: Int, wildcard: Bool)] = [:]
         for file in ["/proc/net/tcp", "/proc/net/tcp6"] {
-            for line in (read(file) ?? "").split(separator: "\n").dropFirst() {
+            for line in (readText(file) ?? "").split(separator: "\n").dropFirst() {
                 let c = line.split(separator: " ")
                 guard c.count > 9 else { continue }
                 let local = c[1].split(separator: ":"), remote = c[2].split(separator: ":")
