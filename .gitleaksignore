@@ -1,0 +1,2 @@
+# Fake credentials in tests (Redactor input), not real secrets.
+f0b09218a7e3a965755d95e7690e1f8bd66d7c1c:Tests/SweepCoreTests/StewardTests.swift:generic-api-key:92
