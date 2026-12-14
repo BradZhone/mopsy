@@ -10,7 +10,7 @@ import MopsyPlugins
 ///   mopsy panel --no-open       start it without opening a browser (autostart; reach it over `ssh -L`)
 ///   mopsy panel --port N        listen on a fixed port instead of a free one
 ///   mopsy panel --stop          stop the running panel
-///   mopsy panel --install       add Mopsy to the Linux app menu (--autostart: also start it at login)
+///   mopsy panel --install       add Mopsy to the Linux app menu (--autostart: also at login); both start `mopsy tray`
 ///   mopsy panel --uninstall     remove those entries
 ///   mopsy panel --demo          made-up data for screenshots
 enum PanelCommand {
@@ -26,6 +26,12 @@ enum PanelCommand {
             return 0
         }
         let port = value(after: "--port", in: args).flatMap(UInt16.init) ?? 0
+        return serve(demo: demo, port: port, open: open, tray: false) { _ in }
+    }
+
+    /// Starts the panel's server, records it in panel.json (unless a demo), opens the browser if asked, runs the
+    /// request notifier on Linux, hands the panel to `extra` (the tray) and then serves until stopped.
+    static func serve(demo: Bool, port: UInt16, open: Bool, tray: Bool, extra: (Panel) -> Void) -> Int32 {
         let server: HTTPServer
         do { server = try HTTPServer(port: port) } catch {
             fputs(tr("无法监听：\(error)\n", "Can't listen: \(error)\n"), stderr); return 1
@@ -35,7 +41,7 @@ enum PanelCommand {
                     pending: PanelDemo.pending(), tasks: PanelDemo.tasks(), machine: PanelDemo.machine(), version: SweepCommands.version)
             : Panel(registry: PluginRegistry(Builtins.plugins()), version: SweepCommands.version)
         panel.port = server.port
-        if !demo { Running(pid: getpid(), start: startTime(of: getpid()) ?? Date(), port: server.port, token: panel.token).save() }
+        if !demo { Running(pid: getpid(), start: startTime(of: getpid()) ?? Date(), port: server.port, token: panel.token, tray: tray ? true : nil).save() }
 
         print(tr("Mopsy 面板：", "Mopsy panel: ") + panel.url)
         print(tr("只在本机 127.0.0.1 上监听。远程机器可以用 ssh -L \(server.port):127.0.0.1:\(server.port) 转发后在本地打开。按 Ctrl-C 停止。",
@@ -61,6 +67,7 @@ enum PanelCommand {
         notifier?.start()
         #endif
         Thread.detachNewThread { server.serve(panel.handle) }
+        extra(panel)
         withExtendedLifetime(stopSources) { dispatchMain() }
     }
 
@@ -72,6 +79,8 @@ enum PanelCommand {
         let start: Date
         let port: UInt16
         let token: String
+        /// Set when the running one is `mopsy tray`.
+        var tray: Bool? = nil
         static var file: URL { Paths.supportDir.appendingPathComponent("panel.json") }
 
         var url: String { "http://127.0.0.1:\(port)/#token=\(token)" }
@@ -94,7 +103,7 @@ enum PanelCommand {
         static func remove() { try? FileManager.default.removeItem(at: file) }
     }
 
-    private static func stop() -> Int32 {
+    static func stop() -> Int32 {
         guard let r = Running.load(), r.isAlive else { Running.remove(); print(tr("面板没有在运行", "The panel isn't running")); return 0 }
         kill(r.pid, SIGTERM)
         print(tr("已停止面板（pid \(r.pid)）", "Stopped the panel (pid \(r.pid))"))
@@ -140,7 +149,7 @@ enum PanelCommand {
         #endif
     }
 
-    private static func value(after flag: String, in args: [String]) -> String? {
+    static func value(after flag: String, in args: [String]) -> String? {
         guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
         return args[i + 1]
     }

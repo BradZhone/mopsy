@@ -83,7 +83,7 @@ if args.contains("-h") || args.contains("--help") {
     exit(0)
 }
 
-if let code = LifecycleCommands.menuIfInteractive(args) ?? MCPCommands.run(args) ?? AskCommand.run(args) ?? PanelCommand.run(args) ?? LifecycleCommands.run(args)
+if let code = LifecycleCommands.menuIfInteractive(args) ?? MCPCommands.run(args) ?? AskCommand.run(args) ?? PanelCommand.run(args) ?? TrayCommand.run(args) ?? LifecycleCommands.run(args)
     ?? SweepCommands.run(args) ?? PluginCommands.run(args) { exit(code) }
 
 if args.first == "id", args.count == 2, let pid = pid_t(args[1]) {

@@ -2,7 +2,8 @@ import Foundation
 import MopsyCore
 import MopsyKit
 
-/// Linux desktop integration for `mopsy panel`: an app-menu entry, an optional login item, and a desktop
+/// Linux desktop integration: an app-menu entry and an optional login item that start `mopsy tray` (the tray icon
+/// with the panel; `mopsy panel --install` and `mopsy tray --install` write the same entries), and a desktop
 /// notification when an agent asks for something that needs the user.
 extension PanelCommand {
     static let desktopID = "io.github.bradzhone.mopsy.desktop"
@@ -20,7 +21,7 @@ extension PanelCommand {
         Name=Mopsy
         GenericName=\(tr("资源管家", "Resource monitor"))
         Comment=\(tr("看清是什么让电脑变慢，安全清理残留进程", "See what slows the computer down and clean up leftover processes safely"))
-        Exec="\(exec)" panel\(noOpen ? " --no-open" : "")
+        Exec="\(exec)" tray\(noOpen ? " --no-open" : "")
         Icon=utilities-system-monitor
         Terminal=false
         Categories=System;Monitor;Utility;
@@ -51,7 +52,8 @@ extension PanelCommand {
             }
         }
         print(tr("已添加：", "Added: ") + written.joined(separator: ", "))
-        if autostart { print(tr("登录后面板会在后台启动，agent 请求批准时会发桌面通知。", "The panel starts in the background at login and sends a desktop notification when an agent asks for approval.")) }
+        print(tr("从应用菜单打开 Mopsy 会启动托盘图标（mopsy tray）并打开面板。", "Opening Mopsy from the app menu starts the tray icon (mopsy tray) and opens the panel."))
+        if autostart { print(tr("登录后托盘会在后台启动，agent 请求批准时会发桌面通知。", "The tray starts in the background at login and sends a desktop notification when an agent asks for approval.")) }
         return 0
         #endif
     }

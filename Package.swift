@@ -20,8 +20,12 @@ var targets: [Target] = [
     .target(name: "MopsySteward", dependencies: ["MopsyCore", "MopsyKit", "MopsyMCP"]),
     // `mopsy panel`: the panel as a local web page (Linux, remote machines).
     .target(name: "MopsyPanel", dependencies: ["MopsyCore", "MopsyKit"]),
-    .executableTarget(name: "mopsy", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel"]),
-    .testTarget(name: "MopsyTests", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel"]),
+    // A small D-Bus client in Swift, so the Linux binary stays static (no libdbus).
+    .target(name: "MopsyDBus"),
+    // `mopsy tray`: the panel as a Linux tray icon (StatusNotifierItem and com.canonical.dbusmenu over MopsyDBus).
+    .target(name: "MopsyTray", dependencies: ["MopsyCore", "MopsyKit", "MopsyPanel", "MopsyDBus"]),
+    .executableTarget(name: "mopsy", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel", "MopsyTray"]),
+    .testTarget(name: "MopsyTests", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel", "MopsyDBus", "MopsyTray"]),
 ]
 #if os(macOS)
 products.append(.executable(name: "MopsyApp", targets: ["MopsyApp"]))
