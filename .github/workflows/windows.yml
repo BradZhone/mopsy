@@ -2,7 +2,7 @@ name: Windows
 
 on:
   push:
-    branches: [main, windows]
+    branches: [main, windows, windows-env]
   pull_request:
 
 permissions:

@@ -96,6 +96,19 @@ import Testing
         #expect(scan(inputs([orphan])).map(\.rule) == [RuleID.devServer])
     }
 
+    /// Logged so a slower kernel shows up in CI: the panel takes two of these per scan.
+    @Test func fullSnapshotTiming() {
+        var times: [TimeInterval] = []
+        for _ in 0..<5 {
+            let t = Date()
+            _ = ProcTable.snapshot(.full)
+            times.append(Date().timeIntervalSince(t))
+        }
+        let median = times.sorted()[2] * 1000
+        print("full snapshot: \(Int(median)) ms (median of 5), \(ProcTable.snapshot(.minimal).procs.count) processes")
+        #expect(median < 5000)
+    }
+
     @Test func pathsLiveUnderAppData() {
         #expect(Paths.supportDir.path.contains("Mopsy"))
         #expect(Paths.logsDir.path.hasSuffix("Logs"))
