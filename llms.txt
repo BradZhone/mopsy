@@ -20,6 +20,15 @@
 - Running tasks (builds, indexers, servers the user started) are not leftovers. Suggest pausing them in the
   menu bar panel rather than ending them.
 
+## MCP
+
+- `mopsy mcp` is an MCP server (stdio). `mopsy mcp config` prints the setup command for Claude Code, Codex, Cursor.
+- Tools: status, list_resources, explain, can_start, register_task, heartbeat, release_task, list_tasks,
+  request_action, get_request.
+- Call `can_start` with the expected memory before builds, indexing, benchmarks or local models, and
+  `register_task` for long work. `request_action` may return `pending`: tell the user to approve it in the Mopsy
+  menu bar, then poll `get_request`. Never say the user approved something they did not.
+
 ## Install
 
 - From source (needs Swift command line tools, no Xcode): `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`

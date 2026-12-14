@@ -52,9 +52,10 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 | Path | What |
 | --- | --- |
 | `Sources/SweepCore` | kernel: `Agents` (AI agent recognition), `ProcTable`, `System`, `Sockets`, `Launchd`, `Rules`, `Scanner`, `Policy`, `Reaper`, `HeavyJobs`, `AppControl`, `Docker*`, `Journal`, `Settings`, `Present` |
-| `Sources/MopsyKit` | `Model` (resources, actions, outcomes), `Plugin` (manifest, capabilities, contexts), `Registry`, `Broker` |
+| `Sources/MopsyKit` | `Model` (resources, actions, outcomes), `Plugin` (manifest, capabilities, contexts), `Registry`, `Broker`, `Coordination` (tasks agents register, requests waiting for the user; small owner-only JSON files shared by the app, CLI and MCP server) |
 | `Sources/SweepPlugins` | built-in plugins and `Builtins.plugins()` |
 | `Sources/MopsyApp` | menu bar app: `AppModel` (timers, scans, broker calls), `PanelView`, `SettingsView`, `Notifier` |
+| `Sources/MopsyMCP` | `mopsy mcp`: MCP server over stdio; agents act with `ActionOrigin.agent`, and requests beyond `agentAutonomy` become `PendingAction`s the app shows for approval |
 | `Sources/mopsy` | CLI; `PluginCommands` handles `plugins`, `resources` and `act` |
 | `Tests/SweepCoreTests` | Swift Testing suites; `ReaperTests`, `HeavyJobTests` and `AppControlTests` start real throwaway processes |
 | `scripts/` | `build-app.sh`, `install.sh`, `regression.sh` (end-to-end with real orphan processes), `make-icon.swift` |

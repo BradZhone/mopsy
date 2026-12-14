@@ -36,8 +36,10 @@ Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway ta
   losing progress.
 - **Safe by design.** Dry run first. It checks each process's identity before every signal, keeps a journal you
   can restart from, and never touches system or other users' processes.
-- **Built to extend.** Everything is a plugin behind one safety gate. More container engines, dev services and an
-  MCP server are next.
+- **Talks to your agents (MCP).** `mopsy mcp` lets Claude Code, Codex or Cursor check memory headroom before heavy
+  work, register what they run, and request cleanups. Anything beyond what you allow waits for your Approve in the
+  menu bar; an agent can never confirm for you.
+- **Built to extend.** Everything is a plugin behind one safety gate.
 
 ## Quick Start
 
@@ -62,8 +64,15 @@ mopsy history        # what was cleaned, and when
 The menu bar app starts right after installing. Release builds are ad-hoc signed, not notarized. If macOS
 blocks the first launch, open System Settings → Privacy & Security and click **Open Anyway**.
 
-**With an AI agent:** ask it to *"use mopsy to find out why my Mac is slow"*. [llms.txt](llms.txt) tells agents
-to stay read-only and to ask you before cleaning anything.
+**With an AI agent:** connect Mopsy as an MCP server (`mopsy mcp config` prints the exact commands), e.g.
+
+```bash
+claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
+codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
+```
+
+Then ask *"why is my Mac slow?"* or tell it to call `can_start` before big builds. Without MCP, agents can still use
+the CLI; [llms.txt](llms.txt) tells them to stay read-only and ask you before cleaning anything.
 
 ## Safety
 
@@ -109,7 +118,6 @@ mopsy docker                      # containers: memory, CPU, idle state, x86 emu
   simulators, Gradle daemons.
 - **Developer caches:** clean them with each tool's own command, or move them to the Trash. Always manual.
   For full disk cleanup we recommend [Mole](https://github.com/tw93/Mole).
-- **MCP server:** agents check memory headroom before heavy work and register what they are running.
 - **Steward:** an optional built-in agent that uses *your own* OpenAI- or Anthropic-format API.
 - **Linux, then Windows.**
 

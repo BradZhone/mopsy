@@ -17,8 +17,10 @@ let package = Package(
         .target(name: "MopsyKit", dependencies: ["SweepCore"]),
         // Plugins that ship with Mopsy.
         .target(name: "SweepPlugins", dependencies: ["MopsyKit", "SweepCore"]),
-        .executableTarget(name: "mopsy", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins"]),
+        // The MCP server agents talk to (`mopsy mcp`).
+        .target(name: "MopsyMCP", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins"]),
+        .executableTarget(name: "mopsy", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP"]),
         .executableTarget(name: "MopsyApp", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins"]),
-        .testTarget(name: "SweepCoreTests", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins"]),
+        .testTarget(name: "SweepCoreTests", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP"]),
     ]
 )

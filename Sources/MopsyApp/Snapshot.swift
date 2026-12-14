@@ -19,7 +19,7 @@ enum Snapshot {
                 .background(Color(nsColor: .windowBackgroundColor)), width: 440, to: dir.appendingPathComponent("panel\(suffix).png"))
             for (tab, name) in [(AppModel.SettingsTab.rules, "rules"), (.protect, "protect"), (.plugins, "plugins"), (.general, "general"), (.history, "history")] {
                 model.settingsTab = tab
-                render(SettingsView(model: model, notifier: Notifier(readOnly: true)), width: 720, height: tab == .general ? 1310 : tab == .rules ? 1350 : tab == .plugins ? 760 : 600,
+                render(SettingsView(model: model, notifier: Notifier(readOnly: true)), width: 720, height: tab == .general ? 1310 : tab == .rules ? 1350 : tab == .plugins ? 1060 : 600,
                        to: dir.appendingPathComponent("settings-\(name)\(suffix).png"))
             }
             renderMenuBarIcons(to: dir.appendingPathComponent("menubar\(suffix).png"), dark: dark)

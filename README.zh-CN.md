@@ -28,7 +28,8 @@
 - **清理没人用的残留**：父进程已退出的 dev server、测试进程、MCP 服务、无头浏览器、Agent 后台任务、App 重启后留下的旧辅助进程、一直阻止休眠的 `caffeinate`。
 - **能暂停就不杀**：一键冻结占资源的构建或索引任务，之后接着跑，进度不丢。
 - **安全是默认的**：先预演；每次发信号前都核对进程身份；每次操作都有记录，能从记录里重新启动；从不碰系统和其他用户的进程。
-- **插件化**：所有功能都是插件，统一经过一个安全关卡。接下来会加上更多容器引擎、开发服务和 MCP 服务。
+- **和你的 agent 协作（MCP）**：`mopsy mcp` 让 Claude Code、Codex、Cursor 在跑大任务前先问内存够不够、登记自己在跑什么、请求清理。超出你允许范围的操作，会在菜单栏里等你点「批准」；agent 不能替你确认。
+- **插件化**：所有功能都是插件，统一经过一个安全关卡。
 
 ## 快速开始
 
@@ -54,7 +55,14 @@ mopsy history        # 清理记录
 
 <img src="docs/images/mopsy-sweep-zh.gif" width="640" alt="mopsy sweep：先预演列出 4 个残留进程，确认后清理（演示数据）">
 
-**交给 AI agent：** 直接说「用 mopsy 看看我的 Mac 为什么卡」。[llms.txt](llms.txt) 会告诉 agent 只做只读检查，清理前要先问你。
+**交给 AI agent：** 把 Mopsy 接成 MCP 服务（`mopsy mcp config` 会打印具体命令），比如：
+
+```bash
+claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
+codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
+```
+
+然后直接问「我的 Mac 为什么卡」，或者让它在跑大构建前先调用 `can_start`。不接 MCP 也能用命令行；[llms.txt](llms.txt) 会告诉 agent 只做只读检查，清理前要先问你。
 
 **看不到菜单栏图标？** 在有刘海的 MacBook 上，菜单栏图标太多时 macOS 会把放不下的藏起来。这时打开 Mopsy（⌘ 空格搜索，或在访达里双击）会弹出一个独立窗口，里面有同样的面板和腾位置的办法。图标出现后按住 ⌘ 往右拖，它会记住位置。
 
@@ -179,7 +187,6 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 - **更多引擎和服务**：Podman、Colima、Rancher Desktop、minikube、k3d、UTM、Homebrew 服务、模拟器、Gradle 守护进程。
 - **开发缓存**：优先用各工具自带的清理命令，没有的才移到废纸篓；永远要你手动确认。要整机清理磁盘，推荐 [Mole](https://github.com/tw93/Mole)。
-- **MCP 服务**：agent 跑重任务前先问内存还够不够，并登记自己在跑什么。
 - **内置管家**（可选）：接你自己的 OpenAI 或 Anthropic 格式 API。
 - **之后支持 Linux，再支持 Windows。**
 

@@ -4,6 +4,16 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-15
+
+- **MCP server.** `mopsy mcp` speaks the Model Context Protocol over stdio, so Claude Code, Codex, Cursor and other
+  agents can call `status`, `list_resources`, `explain`, `can_start` (memory headroom before heavy work),
+  `register_task` / `heartbeat` / `release_task`, `request_action` and `get_request`. `mopsy mcp config` prints the
+  setup commands; Settings → Plugins has them with Copy buttons.
+- **Approvals in the menu bar.** Actions beyond what agents are allowed to do become requests: a notification, then
+  Approve / Deny in the panel. An agent can never confirm on the user's behalf.
+- Tasks agents register show up under AI tools, with their expected memory and priority.
+
 ## [0.9.0] - 2026-12-15
 
 - **ProcSweep is now Mopsy.** The app is `Mopsy.app`, the command is `mopsy`, the plugin API module is `MopsyKit`.

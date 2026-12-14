@@ -29,6 +29,13 @@ final class AppModel: ObservableObject {
     @Published private(set) var paused: [PausedJob] = []
     /// AI agent sessions and loaded local models, while the panel is open.
     @Published private(set) var aiResources: [Resource] = []
+    /// Actions agents asked for over MCP that wait for the user, and the work they registered.
+    @Published private(set) var agentRequests: [PendingAction] = []
+    @Published private(set) var agentTasks: [AgentTask] = []
+    private lazy var pendingStore = PendingActionStore(url: readOnly ? nil : Paths.supportDir.appendingPathComponent("pending-actions.json"))
+    private lazy var taskStore = AgentTaskStore(url: readOnly ? nil : Paths.supportDir.appendingPathComponent("agent-tasks.json"))
+    private var notifiedRequests = Set<String>()
+    private var lastAgentPoll = Date.distantPast
     private let pagingSampler = PagingSampler()
     private var lastOtherAppsRead = Date.distantPast
     @Published private(set) var busy: Set<String> = []
@@ -59,7 +66,9 @@ final class AppModel: ObservableObject {
     private let leftoversPlugin = LeftoversPlugin()
     private lazy var jobsPlugin = JobsPlugin(store: readOnly ? PausedJobStore(url: nil) : PausedJobStore())
     private let appsPlugin = AppsPlugin()
-    private lazy var registry = PluginRegistry([leftoversPlugin, jobsPlugin, appsPlugin, AgentsPlugin(), LocalModelsPlugin()])
+    // Containers are polled by the app's own monitor; the plugin is here so approved agent requests can stop them.
+    private lazy var registry = PluginRegistry([leftoversPlugin, jobsPlugin, appsPlugin, AgentsPlugin(), LocalModelsPlugin(),
+                                                ContainersPlugin()])
     /// Every installed plugin, for the settings screen. Containers are polled by the app itself, so their manifest
     /// is listed here and their switch is `dockerEnabled`.
     lazy var pluginManifests: [PluginManifest] = registry.plugins.map(\.manifest) + [ContainersPlugin().manifest]
@@ -130,6 +139,7 @@ final class AppModel: ObservableObject {
         paging = pagingSampler.sample(stats)
         history.append(Sample(memory: stats.memoryFraction, swap: stats.swapTotal == 0 ? 0 : 1 - stats.swapFreeFraction, cpu: cpu))
         if history.count > 90 { history.removeFirst(history.count - 90) }
+        pollAgents()
         if pressure.update(stats, settings: settings, now: Date()) {
             refreshOtherApps(force: true) { [weak self] in
                 guard let self else { return }
@@ -365,7 +375,7 @@ final class AppModel: ObservableObject {
 
     /// Runs one request on the reap queue. A resource the latest collection describes differently (a task paused a
     /// moment ago still offers 暂停, not 继续) is collected again once before giving up.
-    private func perform(_ req: ActionRequest) {
+    private func perform(_ req: ActionRequest, then: ((ActionOutcome) -> Void)? = nil) {
         guard !readOnly else { return }
         let settings = self.settings, before = lastUsageTable
         reapQueue.async { [weak self] in
@@ -378,6 +388,7 @@ final class AppModel: ObservableObject {
             }
             DispatchQueue.main.async {
                 self.show(toast: o.message)
+                then?(o)
                 self.refreshUsage()
             }
         }
@@ -400,6 +411,50 @@ final class AppModel: ObservableObject {
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         perform(ActionRequest(resourceID: r.id, action: a.id, origin: .user, confirmed: true))
+    }
+
+    // MARK: Agents (MCP)
+
+    /// Every few seconds: requests waiting for the user and registered tasks. Both are small files the MCP server writes.
+    private func pollAgents() {
+        guard !readOnly, Date().timeIntervalSince(lastAgentPoll) >= 4 else { return }
+        lastAgentPoll = Date()
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self else { return }
+            let waiting = self.pendingStore.waiting, tasks = self.taskStore.live()
+            DispatchQueue.main.async {
+                let fresh = waiting.filter { !self.notifiedRequests.contains($0.id) }
+                self.notifiedRequests.formUnion(fresh.map(\.id))
+                if self.agentRequests != waiting { self.agentRequests = waiting }
+                if self.agentTasks != tasks { self.agentTasks = tasks }
+                if !fresh.isEmpty { self.onNotify?(.agentRequests(fresh)) }
+            }
+        }
+    }
+
+    /// The user approved an agent's request: it runs as the user's own action, so it is journaled like one.
+    func approve(_ p: PendingAction) {
+        guard !readOnly else { return }
+        if p.risk == .destructive {
+            let alert = NSAlert()
+            alert.alertStyle = .critical
+            alert.messageText = tr("\(p.actionTitle)「\(p.resourceTitle)」？", "\(p.actionTitle) “\(p.resourceTitle)”?")
+            alert.informativeText = tr("这是 \(p.agent) 请求的操作，可能会丢失未保存的数据。", "\(p.agent) asked for this. It can lose unsaved data.")
+            alert.addButton(withTitle: p.actionTitle)
+            alert.addButton(withTitle: tr("取消", "Cancel"))
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        pendingStore.set(p.id, status: .approved)
+        agentRequests.removeAll { $0.id == p.id }
+        perform(ActionRequest(resourceID: p.resourceID, action: p.action, origin: .user, confirmed: true)) { [weak self] o in
+            self?.pendingStore.set(p.id, status: o.succeeded ? .done : .failed, outcome: o.message)
+        }
+    }
+
+    func deny(_ p: PendingAction) {
+        pendingStore.set(p.id, status: .denied, outcome: tr("用户拒绝了", "The user declined"))
+        agentRequests.removeAll { $0.id == p.id }
     }
 
     func resumeAllPaused() {
@@ -578,6 +633,11 @@ final class AppModel: ObservableObject {
         autoStatus = decide(findings, settings: settings, state: &preview, now: Date()).status
         journalEntries = Demo.journal
         lastScan = Date().addingTimeInterval(-7)
+        agentRequests = [PendingAction(resourceID: "leftovers:demo", action: "end", actionTitle: LeftoversPlugin.end.title,
+                                       resourceTitle: "next dev 3000", risk: .restartable, agent: "Claude Code",
+                                       reason: tr("要跑一次 6G 的构建，先腾内存", "about to run a 6 GB build; freeing memory first"))]
+        agentTasks = [AgentTask(name: tr("索引 storefront 代码库", "index the storefront repo"), agent: "Codex",
+                                expectedBytes: 3 << 30, priority: .low)]
         aiResources = [
             Resource(plugin: AgentsPlugin.id, localID: "demo-claude", kind: .agentSession, title: "Claude Code",
                      subtitle: tr("storefront · 14 个进程 · 4 个 MCP 服务 · 运行 3 小时", "storefront · 14 processes · 4 MCP servers · running 3 h"), cost: Cost(memory: 1_150 << 20),

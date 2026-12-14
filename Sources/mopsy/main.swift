@@ -34,6 +34,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy docker             看 Docker / OrbStack 容器：资源、是否闲置、是否在模拟运行
       mopsy docker stop 项目    停止一个 compose 项目的全部容器（保留容器和数据卷，记入清理记录）
       mopsy docker start 名字…  重新启动容器
+      mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp config 打印接入命令
       mopsy plugins            列出插件、它们声明的权限和是否启用
       mopsy resources          列出所有插件报告的资源和可做的操作（--json、--plugin id、--others）
       mopsy act 资源id 操作      执行一个操作；比「可撤销」风险高的要加 --yes 确认
@@ -56,6 +57,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy docker                   Docker / OrbStack containers: resources, idle or not, emulated or not
       mopsy docker stop PROJECT      Stop all containers of a compose project (keeps containers and volumes; logged)
       mopsy docker start NAME...     Start containers again
+      mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp config prints setup
       mopsy plugins                  List plugins, the permissions they declare, and whether they are on
       mopsy resources                List resources from all plugins and their actions (--json, --plugin id, --others)
       mopsy act RESOURCE-ID ACTION   Run an action; anything riskier than "undoable" needs --yes
@@ -66,7 +68,7 @@ if args.contains("-h") || args.contains("--help") {
     exit(0)
 }
 
-if let code = SweepCommands.run(args) ?? PluginCommands.run(args) { exit(code) }
+if let code = MCPCommands.run(args) ?? SweepCommands.run(args) ?? PluginCommands.run(args) { exit(code) }
 
 if args.first == "id", args.count == 2, let pid = pid_t(args[1]) {
     guard let t = startTime(of: pid) else { print(tr("没有进程 \(pid)", "No process \(pid)")); exit(1) }

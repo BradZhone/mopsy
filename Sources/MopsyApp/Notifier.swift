@@ -1,4 +1,5 @@
 import AppKit
+import MopsyKit
 import SweepCore
 import UserNotifications
 
@@ -11,6 +12,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         case pressure(SystemStats, reclaimable: [Finding], idleContainers: [ContainerGroup], top: [AppUsage], jobs: [HeavyJob], restartHint: String?)
         case growth([GrowthAlert])
         case emulated([EmulatedContainer])
+        case agentRequests([PendingAction])
     }
 
     private(set) var authorized = false
@@ -57,6 +59,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         case .autoCleaned(let fs, let freed, let failed):
             content.title = tr("已自动清理 \(fs.count - failed.count) 项，约 \(formatBytes(freed))", "Auto-cleaned \(fs.count - failed.count) \(fs.count - failed.count == 1 ? "item" : "items"), about \(formatBytes(freed))")
             content.body = (fs.prefix(4).map { "· \($0.displayName)" } + failed.map { "✗ \($0)" }).joined(separator: "\n")
+        case .agentRequests(let rs):
+            let r = rs[0]
+            content.title = rs.count == 1 ? tr("\(r.agent) 请求：\(r.actionTitle)「\(r.resourceTitle)」", "\(r.agent) asks to \(r.actionTitle.lowercased()) “\(r.resourceTitle)”")
+                                          : tr("\(rs.count) 个 agent 请求等你确认", "\(rs.count) agent requests are waiting for you")
+            content.body = (r.reason.map { tr("理由：\($0)\n", "Reason: \($0)\n") } ?? "") + tr("在菜单栏面板里批准或拒绝。", "Approve or deny it in the menu bar panel.")
         case .growth(let alerts):
             let a = alerts[0]
             let who = a.app.map { tr("\($0) 的 \(a.name)", "\(a.name) of \($0)") } ?? a.name

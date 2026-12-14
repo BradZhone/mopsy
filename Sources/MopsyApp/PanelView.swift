@@ -26,6 +26,10 @@ struct PanelView: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 0) {
                     let risk = model.memoryRisk
+                    if !model.agentRequests.isEmpty {
+                        AgentRequestsSection(requests: model.agentRequests, approve: { model.approve($0) }, deny: { model.deny($0) })
+                            .padding([.horizontal, .top], 12)
+                    }
                     if risk.level != .none {
                         RiskBox(risk: risk, cleanable: model.cleanable, idle: model.idleContainerGroups,
                                 top: Array(model.allApps.prefix(3)), jobs: model.jobs).padding([.horizontal, .top], 12)
@@ -37,10 +41,13 @@ struct PanelView: View {
                     }
                     AppsSection(apps: model.allApps, growth: model.growth, tasksShownAbove: !model.jobs.isEmpty,
                                 terminate: { model.terminate($0) }, forceTerminate: { model.terminate($0, force: true) }).padding(12)
-                    if !model.aiResources.isEmpty {
+                    if !model.aiResources.isEmpty || !model.agentTasks.isEmpty {
                         Divider()
-                        PluginSection(title: tr("AI 工具", "AI tools"), note: tr("会话和本地模型；内存已算在上面的 App 里", "Sessions and local models; memory counted in apps above"),
-                                      resources: model.aiResources, act: { model.act($0, $1) }).padding(12)
+                        VStack(alignment: .leading, spacing: 8) {
+                            PluginSection(title: tr("AI 工具", "AI tools"), note: tr("会话和本地模型；内存已算在上面的 App 里", "Sessions and local models; memory counted in apps above"),
+                                          resources: model.aiResources, act: { model.act($0, $1) })
+                            if !model.agentTasks.isEmpty { AgentTasksList(tasks: model.agentTasks) }
+                        }.padding(12)
                     }
                     if model.settings.dockerEnabled, let d = model.docker {
                         Divider()
@@ -334,6 +341,63 @@ struct PluginSection: View {
                     ForEach(r.actions, id: \.id) { a in
                         Button(a.risk >= .restartable ? a.title + "…" : a.title) { act(r, a) }.controlSize(.small)
                     }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Agents
+
+/// Actions agents asked for over MCP that need the user. Approving runs it as the user's own action.
+private struct AgentRequestsSection: View {
+    let requests: [PendingAction]
+    let approve: (PendingAction) -> Void
+    let deny: (PendingAction) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "sparkles").foregroundStyle(.blue)
+                Text(tr("Agent 请求你确认", "Agents are asking you")).font(.system(size: 12, weight: .semibold))
+            }
+            ForEach(requests) { p in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(tr("\(p.agent) 想\(p.actionTitle)「\(p.resourceTitle)」", "\(p.agent) wants to \(p.actionTitle.lowercased()) “\(p.resourceTitle)”"))
+                            .fontWeight(.medium).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 6)
+                        Button(tr("拒绝", "Deny")) { deny(p) }.controlSize(.small)
+                        Button(tr("批准", "Approve")) { approve(p) }.controlSize(.small).keyboardShortcut(.defaultAction)
+                    }
+                    Text((p.reason.map { tr("理由：\($0) · ", "Reason: \($0) · ") } ?? "") + p.risk.label)
+                        .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)
+                }
+            }
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.blue.opacity(0.08)))
+    }
+}
+
+/// Work agents registered before starting it.
+private struct AgentTasksList: View {
+    let tasks: [AgentTask]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(tr("Agent 登记的任务", "Tasks agents registered")).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+            ForEach(tasks) { t in
+                HStack(spacing: 6) {
+                    Text(t.name).lineLimit(1).truncationMode(.middle)
+                    Text(t.agent).foregroundStyle(.tertiary).lineLimit(1)
+                    if t.priority != .normal {
+                        Text(t.priority == .low ? tr("低优先级", "low priority") : tr("高优先级", "high priority"))
+                            .font(.system(size: 10)).padding(.horizontal, 5).padding(.vertical, 1)
+                            .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                    }
+                    Spacer(minLength: 6)
+                    if let b = t.expectedBytes { Text(tr("预计 \(formatBytes(b))", "expects \(formatBytes(b))")).foregroundStyle(.secondary).monospacedDigit() }
                 }
             }
         }
