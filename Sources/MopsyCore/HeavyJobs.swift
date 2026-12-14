@@ -42,6 +42,10 @@ func jobName(_ p: Proc) -> String? {
 private let shellNames: Set<String> = ["zsh", "bash", "sh", "fish", "dash", "login"]
 #if os(Windows)
 private let systemPrefixes = [windowsDirectory + "\\"]
+/// What hosts the user's commands on Windows (the desktop, terminals, shells, editors). Windows keeps every process
+/// under whatever started it, so without these the whole desktop would be one task under Explorer.
+private let windowsHosts: Set<String> = ["explorer", "windowsterminal", "openconsole", "conhost", "cmd", "pwsh",
+                                         "powershell", "bash", "mintty", "code", "cursor", "sshd"]
 #else
 private let systemPrefixes = ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/usr/bin/"]
 #endif
@@ -60,7 +64,10 @@ func isInteractiveShell(_ p: Proc) -> Bool {
 public func heavyJobs(_ table: ProcTable, before: ProcTable?, uid: uid_t = getuid(), panes: [pid_t: String] = [:],
                       protect: [Pattern] = [], minBytes: UInt64 = 500 << 20, minCPU: Double = 50, limit: Int = 5) -> [HeavyJob] {
     func boundary(_ p: Proc) -> Bool {
-        p.pid <= 1 || p.uid != uid || p.comm == "tmux" || p.name == "tmux" || p.path.contains(".app/")
+        #if os(Windows)
+        if windowsHosts.contains(p.name.lowercased()) { return true }
+        #endif
+        return p.pid <= 1 || p.uid != uid || p.comm == "tmux" || p.name == "tmux" || p.path.contains(".app/")
             || isInteractiveShell(p) || p.comm == "sshd" || p.comm == "login"
     }
     var rootOf: [pid_t: pid_t] = [:]

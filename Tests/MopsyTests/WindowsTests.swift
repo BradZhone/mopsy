@@ -82,6 +82,18 @@ import Testing
         #expect(mine?.listening.contains { $0.port == Int(server.port) && !$0.wildcard } == true)
     }
 
+    @Test func tasksStopAtShellsAndTheOSIsNeverALeftover() {
+        let explorer = proc(10, path: windowsDirectory + #"\explorer.exe"#, footprint: 50 << 20)
+        let shell = proc(11, ppid: 10, path: #"C:\Program Files\PowerShell\7\pwsh.exe"#, argv: ["pwsh"], footprint: 80 << 20)
+        let vite = proc(12, ppid: 11, path: #"C:\Program Files\nodejs\node.exe"#, argv: ["node", "node_modules/vite/bin/vite.js"], footprint: 1 << 30)
+        #expect(heavyJobs(ProcTable(procs: [explorer, shell, vite]), before: nil, uid: me).map(\.root.pid) == [12])
+        // Explorer outlived its parent (they always do), with a dev server somewhere below: not a leftover.
+        #expect(scan(inputs([explorer, proc(13, ppid: 10, path: vite.path, argv: vite.argv)])).isEmpty)
+        // The same dev server whose own parent exited is.
+        let orphan = proc(14, path: vite.path, argv: vite.argv)
+        #expect(scan(inputs([orphan])).map(\.rule) == [RuleID.devServer])
+    }
+
     @Test func pathsLiveUnderAppData() {
         #expect(Paths.supportDir.path.contains("Mopsy"))
         #expect(Paths.logsDir.path.hasSuffix("Logs"))
