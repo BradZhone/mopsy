@@ -33,6 +33,17 @@ jobs:
           test "${VERSION%%-*}" = "$(cat VERSION)" || { echo "tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)"; exit 1; }
           ditto -c -k --keepParent dist/Mopsy.app "dist/Mopsy-$VERSION.zip"
           (cd dist && shasum -a 256 "Mopsy-$VERSION.zip" > "Mopsy-$VERSION.zip.sha256")
+      - name: Smoke-test the installer on this clean runner
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          T=$(mktemp -d)
+          MOPSY_DOWNLOAD_BASE="file://$PWD/dist" bash scripts/install-release.sh --version "$VERSION" \
+            --apps "$T/Applications" --prefix "$T/bin" --no-launch
+          "$T/bin/mopsy" --version | grep -q "$VERSION"
+          MOPSY_LANG=en "$T/bin/mopsy" sweep --demo | tail -1
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$T/bin/mopsy" mcp | grep -q can_start
+          bash scripts/install-release.sh --uninstall --apps "$T/Applications" --prefix "$T/bin" --no-launch
+          test ! -e "$T/Applications/Mopsy.app"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

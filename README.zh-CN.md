@@ -185,7 +185,6 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 ## 后续计划
 
-- **更多引擎和服务**：Podman、Colima、Rancher Desktop、minikube、k3d、UTM、Homebrew 服务、模拟器、Gradle 守护进程。
 - **开发缓存**：优先用各工具自带的清理命令，没有的才移到废纸篓；永远要你手动确认。要整机清理磁盘，推荐 [Mole](https://github.com/tw93/Mole)。
 - **内置管家**（可选）：接你自己的 OpenAI 或 Anthropic 格式 API。
 - **之后支持 Linux，再支持 Windows。**

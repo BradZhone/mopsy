@@ -4,6 +4,18 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-15
+
+- **Dev services and VMs.** A new panel section and two plugins:
+  - `vms`: running machines in Colima, Podman, Lima, minikube, k3d, UTM, Tart and Parallels, with Stop (and
+    Suspend / Pause where the tool supports it), through each tool's own CLI.
+  - `dev-services`: running Homebrew services with their memory, booted iOS simulators, Android emulators, and
+    Gradle / Kotlin daemons, with Stop.
+  Stopping is always manual; listings are cached for 30 s and only read while the panel is open.
+- **Orphaned language servers** (rust-analyzer, gopls, tsserver, sourcekit-lsp…) left behind by a crashed or closed
+  editor are a new leftover rule.
+- The release workflow now installs, runs and uninstalls the built app on the clean runner before publishing.
+
 ## [0.10.0] - 2026-12-15
 
 - **MCP server.** `mopsy mcp` speaks the Model Context Protocol over stdio, so Claude Code, Codex, Cursor and other

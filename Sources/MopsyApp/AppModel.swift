@@ -29,6 +29,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var paused: [PausedJob] = []
     /// AI agent sessions and loaded local models, while the panel is open.
     @Published private(set) var aiResources: [Resource] = []
+    /// Running VMs, clusters and developer services, while the panel is open.
+    @Published private(set) var devResources: [Resource] = []
     /// Actions agents asked for over MCP that wait for the user, and the work they registered.
     @Published private(set) var agentRequests: [PendingAction] = []
     @Published private(set) var agentTasks: [AgentTask] = []
@@ -68,7 +70,7 @@ final class AppModel: ObservableObject {
     private let appsPlugin = AppsPlugin()
     // Containers are polled by the app's own monitor; the plugin is here so approved agent requests can stop them.
     private lazy var registry = PluginRegistry([leftoversPlugin, jobsPlugin, appsPlugin, AgentsPlugin(), LocalModelsPlugin(),
-                                                ContainersPlugin()])
+                                                ContainersPlugin(), VMsPlugin(), DevServicesPlugin()])
     /// Every installed plugin, for the settings screen. Containers are polled by the app itself, so their manifest
     /// is listed here and their switch is `dockerEnabled`.
     lazy var pluginManifests: [PluginManifest] = registry.plugins.map(\.manifest) + [ContainersPlugin().manifest]
@@ -164,9 +166,10 @@ final class AppModel: ObservableObject {
             // Jobs run first and claim their processes, so the per-app totals don't count them again.
             let ctx = CollectContext(settings: settings, table: table, before: before)
             // AI sessions and local models only matter to someone looking (they cost an HTTP call to each local runtime).
-            let ai: Set<String> = wantAI ? [AgentsPlugin.id, LocalModelsPlugin.id] : []
+            let ai: Set<String> = wantAI ? [AgentsPlugin.id, LocalModelsPlugin.id, VMsPlugin.id, DevServicesPlugin.id] : []
             let found = self.registry.collect(ctx, only: Set(wantJobs ? [JobsPlugin.id, AppsPlugin.id] : [AppsPlugin.id]).union(ai)).resources
-            let aiFound = found.filter { ai.contains($0.plugin) }
+            let aiFound = found.filter { $0.plugin == AgentsPlugin.id || $0.plugin == LocalModelsPlugin.id }
+            let devFound = found.filter { $0.plugin == VMsPlugin.id || $0.plugin == DevServicesPlugin.id }
             let jobs = found.compactMap(self.jobsPlugin.job).filter { !pausedIDs.contains($0.id) }
             let usage = found.compactMap(self.appsPlugin.app)
             let grown = self.growthTracker.update(table, uid: getuid(), settings: settings, now: Date())
@@ -174,7 +177,7 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async {
                 self.jobs = jobs
                 self.paused = paused
-                if wantAI { self.aiResources = aiFound }
+                if wantAI { self.aiResources = aiFound; self.devResources = devFound }
                 self.lastUsageTable = table
                 self.apps = usage
                 self.growth = grown.all
@@ -636,6 +639,14 @@ final class AppModel: ObservableObject {
         agentRequests = [PendingAction(resourceID: "leftovers:demo", action: "end", actionTitle: LeftoversPlugin.end.title,
                                        resourceTitle: "next dev 3000", risk: .restartable, agent: "Claude Code",
                                        reason: tr("要跑一次 6G 的构建，先腾内存", "about to run a 6 GB build; freeing memory first"))]
+        devResources = [
+            Resource(plugin: DevServicesPlugin.id, localID: "brew/postgresql@16", kind: .service, title: "postgresql@16",
+                     subtitle: tr("Homebrew 服务", "Homebrew service"), cost: Cost(memory: 210 << 20), actions: [DevServicesPlugin.stop]),
+            Resource(plugin: DevServicesPlugin.id, localID: "gradle/demo", kind: .service, title: tr("Gradle 守护进程", "Gradle daemon"),
+                     subtitle: tr("android-app · 运行 2d 3h", "android-app · running 2d 3h"), cost: Cost(memory: 1_300 << 20), actions: [DevServicesPlugin.stop]),
+            Resource(plugin: VMsPlugin.id, localID: "Colima/default", kind: .vm, title: "default",
+                     subtitle: tr("Colima · 分配 4.0G 内存", "Colima · 4.0G allocated"), actions: [VMsPlugin.stop]),
+        ]
         agentTasks = [AgentTask(name: tr("索引 storefront 代码库", "index the storefront repo"), agent: "Codex",
                                 expectedBytes: 3 << 30, priority: .low)]
         aiResources = [

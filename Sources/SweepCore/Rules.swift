@@ -40,6 +40,7 @@ public enum RuleID {
     public static let devServer = "orphan-dev-server"
     public static let staticServer = "orphan-static-server"
     public static let testRunner = "orphan-test-runner"
+    public static let languageServer = "orphan-language-server"
     public static let caffeinate = "stale-caffeinate"
     public static let agentTask = "orphan-agent-task"
     public static let cli = "orphan-cli"
@@ -67,6 +68,7 @@ private let ruleCatalogCache = Localized<[RuleInfo]> { [
     RuleInfo(id: RuleID.devServer, title: tr("孤儿开发服务器", "Orphaned dev servers"), detail: tr("next dev、vite、pnpm dev 等，父进程已退出", "next dev, vite, pnpm dev and the like, whose parent has exited"), defaultMode: .ask, cleanable: true),
     RuleInfo(id: RuleID.staticServer, title: tr("孤儿静态文件服务", "Orphaned static file servers"), detail: tr("python -m http.server、http-server 等", "python -m http.server, http-server and the like"), defaultMode: .ask, cleanable: true),
     RuleInfo(id: RuleID.testRunner, title: tr("孤儿测试进程", "Orphaned test runs"), detail: tr("vitest、jest、node --test 等跑完没退出", "vitest, jest, node --test and the like that finished but never exited"), defaultMode: .ask, cleanable: true),
+    RuleInfo(id: RuleID.languageServer, title: tr("编辑器留下的语言服务器", "Language servers an editor left behind"), detail: tr("编辑器崩溃或退出后还在跑的 rust-analyzer、gopls、tsserver、sourcekit-lsp 等", "rust-analyzer, gopls, tsserver, sourcekit-lsp and the like, still running after their editor crashed or quit"), defaultMode: .ask, cleanable: true),
     RuleInfo(id: RuleID.caffeinate, title: tr("一直阻止休眠的 caffeinate", "caffeinate keeping the Mac awake"), detail: tr("运行超过设定时长、也没有在等任何进程", "Running longer than the set limit and not waiting on any process"), defaultMode: .ask, cleanable: true),
     RuleInfo(id: RuleID.agentTask, title: tr("Agent 会话放到后台的任务", "Tasks an agent session left in the background"), detail: tr("由 Claude Code、Codex、ZCode 等 AI agent 启动、父进程已退出的脚本", "Scripts started by AI agents such as Claude Code, Codex or ZCode, whose parent has exited"), defaultMode: .ask, cleanable: true),
     RuleInfo(id: RuleID.cli, title: tr("其他孤儿命令行进程", "Other orphaned command-line processes"), detail: tr("父进程已退出的 node / python / shell 脚本", "node / python / shell scripts whose parent has exited"), defaultMode: .list, cleanable: true),
@@ -90,7 +92,7 @@ public func autoCondition(_ id: String, _ s: Settings) -> String? {
                                      "Auto only handles old instances left behind after the app restarted; if the app isn't running, it still asks")
     case RuleID.caffeinate: return tr("运行超过 \(Int(s.caffeinateMaxHours)) 小时、也没在等任何进程时自动结束（时长在下面「判断阈值」里改）",
                                       "Ends it automatically after \(plural(Int(s.caffeinateMaxHours), "hour", "hours")) if it isn't waiting on any process (change the limit under “Thresholds” below)")
-    case RuleID.devServer, RuleID.staticServer, RuleID.testRunner, RuleID.mcp, RuleID.headless:
+    case RuleID.devServer, RuleID.staticServer, RuleID.testRunner, RuleID.mcp, RuleID.headless, RuleID.languageServer:
         return tr("没人用就自动清理", "Cleans up automatically when nobody is using it") + agent
     default: return nil
     }
@@ -123,6 +125,8 @@ private func any(_ procs: [Proc], _ r: Pattern) -> Bool { procs.contains { r.mat
 
 let devServerRx = rx(#"\bnext(-server)?\b.*\bdev\b|next-server \(|\bvite\b|webpack(-dev-server| serve)|\bnodemon\b|\btsx watch\b|\b(pnpm|npm|yarn|bun)( run)? dev\b|\b(astro|nuxt|remix|wrangler|mastra|turbo)( run)? dev\b"#)
 let staticServerRx = rx(#"http\.server|SimpleHTTPServer|\bhttp-server\b|\blive-server\b|\bserve -s\b"#)
+/// Editors start these as children and talk to them over stdio; once the editor is gone nothing can reach them.
+let languageServerRx = rx(#"\b(rust-analyzer|gopls|sourcekit-lsp|clangd|jdtls|lua-language-server|typescript-language-server|tsserver(\.js)?|pyright-langserver|basedpyright-langserver|vscode-[a-z-]+-language-server|eslint-language-server|tailwindcss-language-server|yaml-language-server|bash-language-server|zls|kotlin-language-server|metals|elixir-ls|solargraph|intelephense)\b"#)
 let testRunnerRx = rx(#"\bvitest\b|\bjest\b|\bmocha\b|playwright test|node .*--test\b|--test-concurrency"#)
 let mcpRx = rx(#"[\w.@/-]*-mcp(@|\b)|\bmcp-server\b|\bmcp\b.*--transport"#)
 /// Commands that rebuild on file changes. Two of them on the same folder fight over the same output.
@@ -155,6 +159,7 @@ let kinds: [Kind] = [
     Kind(id: RuleID.devServer, confidence: .high) { _, tree in any(tree, devServerRx) },
     Kind(id: RuleID.staticServer, confidence: .high) { _, tree in any(tree, staticServerRx) },
     Kind(id: RuleID.testRunner, confidence: .high) { _, tree in any(tree, testRunnerRx) },
+    Kind(id: RuleID.languageServer, confidence: .high) { _, tree in any(tree, languageServerRx) },
     Kind(id: RuleID.caffeinate, confidence: .high) { root, _ in root.comm == "caffeinate" },
     Kind(id: RuleID.agentTask, confidence: .medium) { root, tree in
         isInterpreter(root.path) && tree.contains { agentMark($0) != nil }

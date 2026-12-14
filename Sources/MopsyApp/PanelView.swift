@@ -49,6 +49,12 @@ struct PanelView: View {
                             if !model.agentTasks.isEmpty { AgentTasksList(tasks: model.agentTasks) }
                         }.padding(12)
                     }
+                    if !model.devResources.isEmpty {
+                        Divider()
+                        PluginSection(title: tr("开发服务与虚拟机", "Dev services and VMs"),
+                                      note: tr("你启动的服务、模拟器和虚拟机，停掉就能腾出内存", "Services, simulators and VMs you started; stopping them frees memory"),
+                                      resources: model.devResources, act: { model.act($0, $1) }).padding(12)
+                    }
                     if model.settings.dockerEnabled, let d = model.docker {
                         Divider()
                         ContainersSection(status: d, idleHours: model.settings.dockerIdleHours, stopping: model.stoppingGroups,

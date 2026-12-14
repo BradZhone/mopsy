@@ -4,8 +4,8 @@
 set -euo pipefail
 VERSION="${1:?usage: update-tap.sh VERSION}"
 REPO=BradZhone/mopsy TAP=BradZhone/homebrew-tap FILE=Casks/mopsy.rb
-asset=$(gh api "repos/$REPO/releases/tags/v$VERSION" --jq '.assets[] | select(.name|endswith(".zip.sha256")) | .id')
-SHA=$(gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$asset" | awk '{print $1}')
+# GitHub records each asset's SHA-256; no need to download anything.
+SHA=$(gh api "repos/$REPO/releases/tags/v$VERSION" --jq ".assets[] | select(.name == \"Mopsy-$VERSION.zip\") | .digest" | sed 's/^sha256://')
 [ ${#SHA} -eq 64 ] || { echo "no checksum for v$VERSION" >&2; exit 1; }
 current=$(gh api "repos/$TAP/contents/$FILE")
 body=$(printf '%s' "$current" | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["content"]).decode())')
