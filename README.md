@@ -42,12 +42,15 @@ Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway ta
 ## Quick Start
 
 ```bash
-# Build from source (Swift command line tools only, no Xcode)
-git clone https://github.com/BradZhone/mopsy && cd mopsy
-./scripts/install.sh
+# Homebrew
+brew tap bradzhone/tap && brew trust bradzhone/tap
+brew install --cask mopsy
 
-# Or install a release (verifies the SHA-256 of the download)
+# Or the install script (verifies the SHA-256 of the download)
 curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
+
+# Or build from source (Swift command line tools only, no Xcode)
+git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh
 ```
 
 ```bash

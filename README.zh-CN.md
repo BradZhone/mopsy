@@ -33,12 +33,15 @@
 ## 快速开始
 
 ```bash
-# 从源码安装（只需要 Swift 命令行工具，不需要 Xcode）
-git clone https://github.com/BradZhone/mopsy && cd mopsy
-./scripts/install.sh
+# Homebrew
+brew tap bradzhone/tap && brew trust bradzhone/tap
+brew install --cask mopsy
 
-# 或者安装发布版（会校验下载文件的 SHA-256）
+# 或者用安装脚本（会校验下载文件的 SHA-256）
 curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
+
+# 或者从源码安装（只需要 Swift 命令行工具，不需要 Xcode）
+git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh
 ```
 
 ```bash
