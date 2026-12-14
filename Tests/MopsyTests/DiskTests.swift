@@ -4,7 +4,8 @@ import Testing
 @testable import MopsyCore
 @testable import MopsyPlugins
 
-@Suite struct DiskTests {
+/// The macOS and Linux cache layout (Library, Xcode, the Trash); Windows lists only caches with a clean command.
+@Suite(.enabled(if: TestHost.hasPOSIXShell)) struct DiskTests {
     /// A throwaway home with an npm cache, Xcode DerivedData and two projects, one untouched for 60 days.
     private func home() throws -> String {
         let h = FileManager.default.temporaryDirectory.appendingPathComponent("mopsy-disk-\(UUID().uuidString)").path

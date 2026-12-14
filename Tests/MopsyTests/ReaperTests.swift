@@ -2,8 +2,9 @@ import Foundation
 import Testing
 @testable import MopsyCore
 
-/// These spawn real processes as children of the test runner and signal only those.
-@Suite(.serialized) struct ReaperTests {
+/// These spawn real processes as children of the test runner and signal only those. They need /bin/bash, so
+/// Windows runs its own versions in WindowsTests.
+@Suite(.serialized, .enabled(if: TestHost.hasPOSIXShell)) struct ReaperTests {
     func spawn(_ script: String) throws -> Process {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/bash")
@@ -91,5 +92,10 @@ enum TestHost {
     static let isMacOS = true
     #else
     static let isMacOS = false
+    #endif
+    #if os(Windows)
+    static let hasPOSIXShell = false
+    #else
+    static let hasPOSIXShell = true
     #endif
 }

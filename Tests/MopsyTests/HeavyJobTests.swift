@@ -77,7 +77,8 @@ import Testing
         #expect(MemoryRisk.assess(s, uptime: 0, paging: 20 * 1_048_576).level == .high)
     }
 
-    @Test func pauseStopsTheWholeTreeAndResumeContinuesIt() throws {
+    /// Needs /bin/bash and ps; WindowsTests pauses a real process there.
+    @Test(.enabled(if: TestHost.hasPOSIXShell)) func pauseStopsTheWholeTreeAndResumeContinuesIt() throws {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/bash")
         p.arguments = ["-c", "sleep 30 & wait"]

@@ -13,7 +13,8 @@ import Testing
         return p
     }
 
-    @Test func forceEndsOnlyCapturedIdentities() throws {
+    /// Needs /bin/bash; WindowsTests ends a real process there.
+    @Test(.enabled(if: TestHost.hasPOSIXShell)) func forceEndsOnlyCapturedIdentities() throws {
         let p = try spawn("trap '' TERM; sleep 30")
         defer { kill(p.processIdentifier, SIGKILL) }
         for _ in 0..<40 where startTime(of: p.processIdentifier) == nil { usleep(25_000) }

@@ -32,6 +32,8 @@ import Testing
         #expect(!loaded.plugins[0].manifest.capabilities.contains(.runCommands))
     }
 
+    // External plugins in these tests are /bin/sh scripts.
+    #if !os(Windows)
     @Test func externalPluginsSpeakJSONRPCOverStdio() throws {
         let d = try folder()
         defer { try? FileManager.default.removeItem(at: d) }
@@ -66,4 +68,5 @@ import Testing
         #expect(plugin.call("collect", timeout: 1) == nil)
         #expect(Date().timeIntervalSince(start) < 5)
     }
+    #endif
 }

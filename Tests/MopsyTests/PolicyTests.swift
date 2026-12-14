@@ -244,8 +244,11 @@ import Testing
         #expect(entries[0].report?.exitedOnTerm == [100, 101])
         #expect(entries[0].ports == [3000])
         #expect(entries[0].canRestart && !entries[1].canRestart)
+        #if !os(Windows)
+        // Windows has no mode bits; the file is the user's through the profile folder's ACL.
         let perms = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
         #expect(perms == 0o600)
+        #endif
     }
 
     @Test func rotatesWhenLarge() {
