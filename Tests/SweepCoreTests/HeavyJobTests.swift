@@ -63,7 +63,7 @@ import Testing
         }
         let sampler = PagingSampler()
         #expect(sampler.sample(stats(0, 0), now: t0) == 0)
-        let page = Double(vm_kernel_page_size)
+        let page = Double(pageSize)
         #expect(sampler.sample(stats(500, 500), now: t0 + 2) == 500 * page)
         #expect(sampler.sample(stats(500, 500), now: t0 + 4) == 300 * page)
     }
