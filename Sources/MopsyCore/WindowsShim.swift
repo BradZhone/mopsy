@@ -19,10 +19,6 @@ public func getpid() -> pid_t { pid_t(bitPattern: GetCurrentProcessId()) }
 public let SIGKILL: Int32 = 9
 public let SIGCONT: Int32 = 18
 public let SIGSTOP: Int32 = 19
-public let EPERM: Int32 = 1
-public let ESRCH: Int32 = 3
-public let EINTR: Int32 = 4
-public let EINVAL: Int32 = 22
 public let STDIN_FILENO: Int32 = 0
 public let STDOUT_FILENO: Int32 = 1
 public let STDERR_FILENO: Int32 = 2
