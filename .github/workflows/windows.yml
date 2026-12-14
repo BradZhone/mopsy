@@ -66,6 +66,7 @@ jobs:
             grep -q '"scanning":false' state.json && break; sleep 1
           done
           head -c 600 state.json; echo
+          grep -q '"scanning":false' state.json
           [ "$(code -H "X-Mopsy-Token: $token" http://127.0.0.1:47390/api/state)" = 200 ]
           grep -q '"groups"' state.json
           $B panel --stop
