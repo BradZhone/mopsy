@@ -53,8 +53,10 @@ jobs:
           swift-version: swift-6.1-release
           swift-build: 6.1-RELEASE
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: Build a self-contained CLI
-        run: swift build -c release --product mopsy --static-swift-stdlib
+      # Swift 6.1 can't link its runtime statically on Windows (--static-swift-stdlib is ignored there), so the
+      # package carries the runtime DLLs next to mopsy.exe.
+      - name: Build
+        run: swift build -c release --product mopsy
       - name: Test
         run: swift test
         env:
@@ -62,10 +64,8 @@ jobs:
       - name: Package
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          mkdir -p dist && cp .build/release/mopsy.exe dist/
-          dist/mopsy.exe --version
-          (cd dist && 7z a -tzip "mopsy-$VERSION-windows-x86_64.zip" mopsy.exe > /dev/null)
-          (cd dist && sha256sum "mopsy-$VERSION-windows-x86_64.zip" > "mopsy-$VERSION-windows-x86_64.zip.sha256")
+          scripts/package-windows.sh "$VERSION" dist
+          PATH=/c/Windows/System32:/c/Windows "dist/mopsy-$VERSION-windows-x86_64/mopsy.exe" --version
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-x86_64

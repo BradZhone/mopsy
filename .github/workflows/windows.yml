@@ -27,12 +27,13 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Show toolchain
         run: swift --version
-      - name: Build (self-contained, as the release does)
+      - name: Build
+        run: swift build -c release --product mopsy
+      - name: Package as the release does, and run it without Swift on PATH
         run: |
-          swift build -c release --product mopsy --static-swift-stdlib
-          # Only system DLLs: the Swift runtime and Foundation are linked in, so mopsy.exe runs on its own.
-          llvm-objdump -p .build/release/mopsy.exe | grep "DLL Name" | tee dlls.txt
-          ! grep -iE "swift|foundation|dispatch|icu" dlls.txt
+          scripts/package-windows.sh ci dist
+          PATH=/c/Windows/System32:/c/Windows dist/mopsy-ci-windows-x86_64/mopsy.exe --version
+          PATH=/c/Windows/System32:/c/Windows MOPSY_LANG=en dist/mopsy-ci-windows-x86_64/mopsy.exe status
       - name: Smoke test the CLI on a real Windows process table
         run: |
           B=.build/release/mopsy.exe
