@@ -55,7 +55,8 @@ import Testing
         #expect(cpuPercent(prev: nil, now: (1, 1), cpus: 10) == nil)
     }
 
-    @Test func emulatedContainersAndTheBuildThatStartedThem() {
+    /// Written for an Apple-silicon host: amd64 images are the emulated ones.
+    @Test(.enabled(if: hostArch == "arm64")) func emulatedContainersAndTheBuildThatStartedThem() {
         let cs = [ct("native"), ct("x86", arch: "amd64", cpu: 250)]
         var build = proc(500, path: "/usr/local/bin/docker", argv: ["docker", "run", "--rm", "--platform", "linux/amd64", "node:22"], cwd: "/Users/me/Projects/app")
         let e = emulatedContainers(cs, hostProcs: [build])

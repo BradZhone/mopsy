@@ -31,7 +31,9 @@ import Testing
         #expect(tree.allSatisfy { kill($0, 0) != 0 || startTime(of: $0) == nil })
     }
 
-    @Test func politeProcessesExitOnTerm() throws {
+    /// macOS only: on Linux, processes started by Foundation's Process inherit the test runner's blocked signals,
+    /// so SIGTERM never arrives; the CI smoke test checks reaping there with a shell-started process instead.
+    @Test(.enabled(if: Platform.isMacOS)) func politeProcessesExitOnTerm() throws {
         let p = try spawn("sleep 60 & wait")
         waitForChildren(of: p.processIdentifier, count: 1)
         let id = ProcIdentity(pid: p.processIdentifier, startTime: try #require(startTime(of: p.processIdentifier)))
@@ -41,7 +43,9 @@ import Testing
         #expect(r.exitedOnTerm.contains(p.processIdentifier))
     }
 
-    @Test func sparedSubtreesSurvive() throws {
+    /// macOS only: on Linux, processes started by Foundation's Process inherit the test runner's blocked signals,
+    /// so SIGTERM never arrives; the CI smoke test checks reaping there with a shell-started process instead.
+    @Test(.enabled(if: Platform.isMacOS)) func sparedSubtreesSurvive() throws {
         // bash → (sleep 60 that gets killed, a sub-bash with its own sleep that must survive)
         let p = try spawn("sleep 60 & bash -c 'sleep 60 & wait' & wait")
         waitForChildren(of: p.processIdentifier, count: 3)
@@ -80,4 +84,12 @@ import Testing
         let leftovers = ProcTable.snapshot(.full).procs.values.filter { $0.ppid == 1 && $0.argv == ["sleep", "30"] && $0.age < 10 }
         #expect(leftovers.isEmpty)
     }
+}
+
+enum Platform {
+    #if os(macOS)
+    static let isMacOS = true
+    #else
+    static let isMacOS = false
+    #endif
 }

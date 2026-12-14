@@ -23,7 +23,7 @@ import Testing
         let worker = proc(10, uid: me, argv: ["node", "/srv/acme/worker.js"], footprint: 300 << 20)
         let child = proc(11, ppid: 10, uid: me, argv: ["node", "/srv/acme/worker.js", "--child"])
         let ui = proc(12, uid: me, argv: ["node", "/srv/acme/ui/server.js"])
-        let other = proc(13, uid: 0, argv: ["node", "/srv/acme/worker.js"])  // root's: never listed
+        let other = proc(13, uid: me == 0 ? 501 : 0, argv: ["node", "/srv/acme/worker.js"])  // another user's: never listed
         let found = try loaded.plugins[0].collect(CollectContext(settings: Settings(), table: ProcTable(procs: [worker, child, ui, other]), before: nil))
         #expect(found.map(\.title).sorted() == ["Acme ui", "Acme worker"])  // the child is part of its parent's tree
         #expect(found.first { $0.title == "Acme worker" }?.action("stop")?.automatable == false)
