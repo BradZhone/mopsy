@@ -89,13 +89,25 @@ private func body(_ r: URLRequest) -> [String: Any] { try! JSONSerialization.jso
         var s = Settings()
         s.assistantEnabled = true
         s.assistantModel = "m"
-        s.assistantDailyTokens = 0
+        s.assistantDailyTokens = 1
         let settings = s
         let steward = Steward(mcp: MCPServer(registry: PluginRegistry([]), settings: { settings }, journal: nil, tasks: AgentTaskStore(url: nil),
                                              pending: PendingActionStore(url: nil)),
                               settings: { settings }, memoryURL: nil, usageURL: nil,
                               client: { _ in LLMClient(format: .openai, baseURL: "http://x", model: "m", apiKey: "", transport: { _ in throw LLMError("must not be called") }) })
+        steward.record(tokens: 1)
         #expect(try steward.ask("hi").tokens == 0)
+        // 0 means no limit.
+        var unlimited = settings
+        unlimited.assistantDailyTokens = 0
+        #expect(steward.tokensLeft(unlimited) == .max)
+    }
+
+    @Test func budgetsReadTheWayPeopleTypeThem() {
+        #expect(Steward.parseTokens("500k") == 500_000 && Steward.parseTokens("1.5M") == 1_500_000)
+        #expect(Steward.parseTokens("2,000,000") == 2_000_000 && Steward.parseTokens("unlimited") == 0 && Steward.parseTokens("不限") == 0)
+        #expect(Steward.parseTokens("-5") == nil && Steward.parseTokens("lots") == nil)
+        #expect(Steward.tokenLabel(500_000) == "500k" && Steward.tokenLabel(1_500_000) == "1.5M" && Steward.tokenLabel(2_000_000) == "2M")
     }
 
     @Test func redactsSecretsHomeFoldersAndEmails() {

@@ -4,6 +4,14 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+- **Assistant budget:** the daily token limit now defaults to 500k (was 200k) and can be set to no limit. On the Mac,
+  Settings → Assistant offers 100k to 10M or no limit; any value works from the command line.
+- **`mopsy config`** shows and changes settings without the Settings window (Linux, Windows, SSH, scripts): the
+  assistant (on/off, format, base URL, model, daily tokens), agent permissions, language and update checks. Values
+  are validated before anything is written.
+- The menu bar app picks up settings changed outside it (`mopsy config`, a hand edit) instead of overwriting them.
+- `MOPSY_HOME` keeps settings and logs in a folder of its own, for trying things out and tests.
+
 ## [1.3.0] - 2026-12-15
 
 - **Windows (x64).** The `mopsy` command, its MCP server, the assistant and `mopsy panel` run on Windows. The

@@ -76,6 +76,9 @@ final class AppModel: ObservableObject {
     private var timers: [Timer] = []
     private var scanTimer: Timer?
     private var saveWork: DispatchWorkItem?
+    /// When the settings file last changed, as far as this app knows: its own saves and loads. A newer date means
+    /// someone else wrote it (`mopsy config`, a hand edit), so the app picks the change up instead of overwriting it.
+    private var settingsFileDate: Date?
     private var rescanWork: DispatchWorkItem?
     private var toastWork: DispatchWorkItem?
     private let scanQueue = DispatchQueue(label: "mopsy.scan", qos: .utility)
@@ -179,6 +182,7 @@ final class AppModel: ObservableObject {
         history.append(Sample(memory: stats.memoryFraction, swap: stats.swapTotal == 0 ? 0 : 1 - stats.swapFreeFraction, cpu: cpu))
         if history.count > 90 { history.removeFirst(history.count - 90) }
         pollAgents()
+        pickUpSettingsWrittenElsewhere()
         checkForUpdate()
         if pressure.update(stats, settings: settings, now: Date()) {
             refreshOtherApps(force: true) { [weak self] in
@@ -714,7 +718,20 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func reloadSettingsFromDisk() { settings = Settings.load() }
+    func reloadSettingsFromDisk() { settings = Settings.load(); settingsFileDate = Self.settingsFileModified() }
+
+    private static func settingsFileModified() -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: Paths.settingsFile.path))?[.modificationDate] as? Date
+    }
+
+    private func pickUpSettingsWrittenElsewhere() {
+        guard !readOnly, saveWork == nil, let date = Self.settingsFileModified() else { return }
+        guard let known = settingsFileDate else { settingsFileDate = date; return }
+        guard date > known else { return }
+        settingsFileDate = date
+        let fresh = Settings.load()
+        if fresh != settings { settings = fresh }
+    }
 
     /// "Would have auto-cleaned" counts per rule over the last 7 days, to help decide whether to turn a rule on.
     func shadowCounts() -> [String: Int] {
@@ -775,7 +792,11 @@ final class AppModel: ObservableObject {
         guard !readOnly else { return }
         saveWork?.cancel()
         let s = settings
-        let work = DispatchWorkItem { try? s.save() }
+        let work = DispatchWorkItem { [weak self] in
+            try? s.save()
+            self?.settingsFileDate = Self.settingsFileModified()
+            self?.saveWork = nil
+        }
         saveWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
         if old.scanIntervalSeconds != settings.scanIntervalSeconds { rescheduleScan() }

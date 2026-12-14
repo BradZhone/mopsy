@@ -27,6 +27,12 @@ swift test
 
 The regression script starts throwaway processes under `/tmp/psv-reg`, verifies classification and cleanup, and removes them on exit. It must not be changed to target existing user processes.
 
+To try commands that change settings without touching your own, point `MOPSY_HOME` at a scratch folder (changing `HOME` is not enough on macOS):
+
+```bash
+MOPSY_HOME=$(mktemp -d) .build/debug/mopsy config assistant.daily-tokens 2m
+```
+
 To render read-only UI screenshots:
 
 ```bash

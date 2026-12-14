@@ -85,7 +85,7 @@ public final class Steward {
         var steps: [String] = [], spent = 0
         for _ in 0..<Self.maxRounds {
             guard tokensLeft(s) > 0 else {
-                return Answer(text: tr("今天的 token 预算已经用完，明天再继续，或在设置里调高。", "Today’s token budget is spent. Try again tomorrow, or raise it in Settings."), steps: steps, tokens: spent)
+                return Answer(text: tr("今天的 token 预算已经用完，明天再继续，或在设置里调高（命令行：mopsy config assistant.daily-tokens 1m）。", "Today’s token budget is spent. Try again tomorrow, or raise it in Settings (or: mopsy config assistant.daily-tokens 1m)."), steps: steps, tokens: spent)
             }
             let reply = try llm.send(system: systemPrompt(s), messages: messages, tools: tools)
             spent += reply.tokens
@@ -135,7 +135,27 @@ public final class Steward {
     }
 
     public func tokensUsedToday() -> Int { usage.all.first { $0.day == Self.today() }?.tokens ?? 0 }
-    func tokensLeft(_ s: Settings) -> Int { s.assistantDailyTokens - tokensUsedToday() }
+    func tokensLeft(_ s: Settings) -> Int { s.assistantDailyTokens <= 0 ? .max : s.assistantDailyTokens - tokensUsedToday() }
+
+    /// "500k", "1.5M", or "不限制" for 0.
+    public static func tokenLabel(_ n: Int) -> String {
+        if n <= 0 { return tr("不限制", "no limit") }
+        if n >= 1_000_000 {
+            let m = Double(n) / 1_000_000
+            return (m == m.rounded() ? String(Int(m)) : String(format: "%.1f", m)) + "M"
+        }
+        return n >= 1000 ? "\(n / 1000)k" : String(n)
+    }
+
+    /// Parses what a person types for a budget: 500000, 500k, 1.5m, 2M, or 0 / unlimited / 不限 for no limit.
+    public static func parseTokens(_ text: String) -> Int? {
+        let t = text.trimmingCharacters(in: .whitespaces).lowercased().replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "_", with: "")
+        if ["0", "unlimited", "none", "off", "no-limit", "不限", "不限制"].contains(t) { return 0 }
+        var scale = 1.0, digits = Substring(t)
+        if t.hasSuffix("k") { scale = 1_000; digits = t.dropLast() } else if t.hasSuffix("m") { scale = 1_000_000; digits = t.dropLast() }
+        guard let v = Double(digits), v > 0, v * scale <= 1e12 else { return nil }
+        return Int((v * scale).rounded())
+    }
     func record(tokens: Int) {
         let day = Self.today()
         usage.update { items in

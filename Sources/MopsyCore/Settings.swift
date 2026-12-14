@@ -69,9 +69,9 @@ public struct Settings: Codable, Equatable {
     public var assistantFormat = "openai"
     public var assistantBaseURL = "https://api.openai.com/v1"
     public var assistantModel = ""
-    /// Tokens per day the assistant may use; it stops and says so when the budget is spent. One question with a
-    /// few tool calls costs roughly 15–25k tokens, so the default allows about ten.
-    public var assistantDailyTokens = 200_000
+    /// Tokens per day the assistant may use; it stops and says so when the budget is spent. 0 means no limit.
+    /// One question with a few tool calls costs roughly 15–25k tokens, so the default allows about twenty-five.
+    public var assistantDailyTokens = 500_000
     /// When memory runs critically low, let the assistant decide what to do (within agentAutonomy) and report back.
     public var assistantActsOnPressure = false
     /// The user's standing instructions to the assistant, in their own words.
@@ -170,7 +170,14 @@ public struct Settings: Codable, Equatable {
 }
 
 public enum Paths {
+    /// `MOPSY_HOME` puts settings and logs in one folder of its own: for trying things out, scripts and tests,
+    /// without touching the real settings (on macOS, changing HOME doesn't move Application Support).
+    static var override: URL? {
+        ProcessInfo.processInfo.environment["MOPSY_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+    }
+
     public static var supportDir: URL {
+        if let o = override { return o }
         #if os(Linux)
         // XDG: ~/.local/share/mopsy unless XDG_DATA_HOME says otherwise.
         let base = ProcessInfo.processInfo.environment["XDG_DATA_HOME"].map { URL(fileURLWithPath: $0) }
@@ -179,11 +186,12 @@ public enum Paths {
         #elseif os(Windows)
         return windowsFolder("APPDATA", fallback: "AppData/Roaming").appendingPathComponent("Mopsy")
         #else
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Mopsy")
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Mopsy")
         #endif
     }
     public static var settingsFile: URL { supportDir.appendingPathComponent("settings.json") }
     public static var logsDir: URL {
+        if let o = override { return o.appendingPathComponent("Logs") }
         #if os(Linux)
         let base = ProcessInfo.processInfo.environment["XDG_STATE_HOME"].map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/state")
@@ -191,7 +199,7 @@ public enum Paths {
         #elseif os(Windows)
         return windowsFolder("LOCALAPPDATA", fallback: "AppData/Local").appendingPathComponent("Mopsy/Logs")
         #else
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Mopsy")
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Mopsy")
         #endif
     }
 

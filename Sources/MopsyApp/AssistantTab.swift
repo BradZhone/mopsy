@@ -21,6 +21,13 @@ struct AssistantTab: View {
         ("LM Studio", "openai", "http://localhost:1234/v1"),
     ]
 
+    /// Common limits, plus the current value when it was set to something else from the command line.
+    private var budgetChoices: [Int] {
+        let presets = [100_000, 200_000, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000]
+        let current = model.settings.assistantDailyTokens
+        return (presets.contains(current) || current <= 0 ? presets : (presets + [current]).sorted()) + [0]
+    }
+
     var body: some View {
         Form {
             Section {
@@ -76,9 +83,14 @@ struct AssistantTab: View {
             } header: { Text(tr("模型", "Model")) }
 
             Section {
-                Stepper(tr("每天最多用 \(model.settings.assistantDailyTokens / 1000)k token（今天已用 \(model.steward.tokensUsedToday() / 1000)k）",
-                           "Up to \(model.settings.assistantDailyTokens / 1000)k tokens a day (\(model.steward.tokensUsedToday() / 1000)k used today)"),
-                        value: $model.settings.assistantDailyTokens, in: 5_000...2_000_000, step: 5_000)
+                Picker(tr("每天最多用", "Daily token limit"), selection: $model.settings.assistantDailyTokens) {
+                    ForEach(budgetChoices, id: \.self) { Text(Steward.tokenLabel($0)).tag($0) }
+                }
+                let used = model.steward.tokensUsedToday()
+                let usedText = used == 0 ? "0" : Steward.tokenLabel(used)
+                Text(tr("今天已用 \(usedText)。一次带工具的提问大约用 1.5–2.5 万 token，到上限后当天停用，第二天恢复。命令行可以设成任意值：mopsy config assistant.daily-tokens 3m",
+                        "\(usedText) used today. A question with tool calls takes about 15–25k tokens; at the limit the assistant stops until tomorrow. Any value works from the command line: mopsy config assistant.daily-tokens 3m"))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Toggle(tr("内存严重不足时让助手自己处理，然后发通知告诉我", "When memory runs critically low, let the assistant handle it and notify me"),
                        isOn: $model.settings.assistantActsOnPressure)
                 Text(tr("发给模型的内容会先去掉主目录路径、用户名、token、密钥和邮箱。", "Before anything is sent, home folder paths, user names, tokens, keys and e-mail addresses are removed."))
