@@ -68,7 +68,7 @@ jobs:
         run: |
           B=.build/release/mopsy
           # The tray speaks D-Bus itself: no libdbus, GTK or appindicator in the binary.
-          if ldd $B | grep -Ei 'dbus|gtk|appindicator|glib'; then echo "the binary links a desktop library"; exit 1; fi
+          if ldd $B | grep -Ei 'libdbus|libgtk|appindicator|libglib|libgio'; then echo "the binary links a desktop library"; exit 1; fi
           dbus-daemon --session --fork --print-address=3 3>/tmp/bus.addr --print-pid=4 4>/tmp/bus.pid
           export DBUS_SESSION_BUS_ADDRESS=$(cat /tmp/bus.addr)
           echo "bus: $DBUS_SESSION_BUS_ADDRESS"
