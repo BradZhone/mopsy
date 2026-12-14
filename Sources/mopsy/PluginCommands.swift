@@ -32,6 +32,8 @@ enum PluginCommands {
             print("    \(m.summary)")
             print(tr("    权限：", "    permissions: ") + "\(m.capabilities.map(\.rawValue).sorted().joined(separator: ", "))")
         }
+        for (file, why) in PackPlugin.load().errors { print("✗ \(file)：\(why)") }
+        print(tr("\n插件文件夹：", "\nPlugin folder: ") + PackPlugin.directory.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
         for (id, why) in registry.rejected { print(tr("✗ \(id)：\(why)", "✗ \(id): \(why)")) }
         return 0
     }

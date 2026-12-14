@@ -4,8 +4,64 @@ Plugins tell Mopsy about one family of things that use the Mac's resources, and 
 them. They never act on their own: every action goes through the `ActionBroker`, which applies the same safety
 rules for the menu bar, the CLI and AI agents. See [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit.
 
-Today plugins are Swift types compiled into Mopsy (`Sources/SweepPlugins`). Declarative JSON packs and
-out-of-process plugins in any language are planned.
+There are three ways to add one:
+
+1. **A JSON pack** (no code): recognize your own processes by command line and offer Stop.
+2. **An external plugin** (any language): an executable that answers JSON-RPC on stdin/stdout.
+3. **A Swift plugin** compiled into Mopsy (`Sources/SweepPlugins`), for anything that needs the full API.
+
+Packs and external plugins go in `~/Library/Application Support/Mopsy/plugins/` and load at the next launch
+(the CLI loads them every run). `mopsy plugins` lists them, with any errors.
+
+## JSON packs
+
+`~/Library/Application Support/Mopsy/plugins/acme.json`:
+
+```json
+{
+  "id": "acme.workers",
+  "name": "Acme workers",
+  "summary": "Background workers from the Acme monorepo",
+  "apiVersion": 1,
+  "processes": [
+    { "title": "Acme queue worker", "match": "node .*acme/worker\\.js", "stop": true },
+    { "title": "Acme dev proxy", "match": "acme-proxy", "port": 8443 }
+  ]
+}
+```
+
+- `match` is a case-insensitive regular expression against the full command line; only the current user's
+  processes are considered, and a match's children count as part of its tree.
+- `port` (optional) also requires the tree to listen on that TCP port.
+- `stop: true` adds a manual Stop that ends the tree through the kernel: identity-checked, frozen first, journaled.
+- A pack cannot run commands, read files or use the network.
+
+## External plugins
+
+Name the executable `something.plugin`, make it executable (`chmod +x`), and put it in the plugins folder. Mopsy
+starts it for each call, writes one JSON-RPC 2.0 request line, reads one line back, and stops it after a few
+seconds if it hangs.
+
+| Method | Result |
+| --- | --- |
+| `describe` | `{"id", "name", "summary", "apiVersion": 1}` |
+| `collect` | `{"resources": [{"id", "title", "subtitle"?, "memory_bytes"?, "pid"?, "actions"?: ["stop"]}]}` |
+| `perform` | params `{"id", "action"}`; any result. Sent before Mopsy stops the process, so you can shut it down gracefully |
+
+Stop is only offered for a `pid` that belongs to the current user and exists at collect time; Mopsy pins its start
+time, so a recycled pid is never hit. A minimal plugin in shell:
+
+```sh
+#!/bin/sh
+read line
+case "$line" in
+  *describe*) echo '{"jsonrpc":"2.0","id":1,"result":{"id":"demo","name":"Demo","apiVersion":1}}' ;;
+  *collect*)  echo '{"jsonrpc":"2.0","id":1,"result":{"resources":[{"id":"x","title":"Something","memory_bytes":1048576}]}}' ;;
+  *)          echo '{"jsonrpc":"2.0","id":1,"result":{}}' ;;
+esac
+```
+
+## Swift plugins
 
 ## The contract
 

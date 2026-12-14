@@ -196,7 +196,7 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 ## 参与贡献
 
-最容易上手的是写插件：[docs/PLUGINS.md](docs/PLUGINS.md) 带你写一个，[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 讲各部分怎么配合。请先看 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [行为准则](CODE_OF_CONDUCT.md)。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
+最容易上手的是写插件：一个 JSON 文件或任何语言写的小脚本就够了，不用重新编译。[docs/PLUGINS.md](docs/PLUGINS.md) 介绍了三种写法，[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 讲各部分怎么配合。请先看 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [行为准则](CODE_OF_CONDUCT.md)。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 支持
 

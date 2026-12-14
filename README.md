@@ -128,7 +128,8 @@ mopsy                             # in a terminal: a small menu of the above
 
 ## Contributing
 
-Plugins are the easiest way in. [docs/PLUGINS.md](docs/PLUGINS.md) walks through one, and
+Plugins are the easiest way in: a JSON pack or a small script in any language is enough, no rebuild needed.
+[docs/PLUGINS.md](docs/PLUGINS.md) walks through all three kinds, and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows how the pieces fit. Please read
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues
 privately as described in [SECURITY.md](SECURITY.md).

@@ -7,5 +7,6 @@ public enum Builtins {
     public static func plugins(recordContainerActivity: URL? = nil) -> [ResourcePlugin] {
         [LeftoversPlugin(), JobsPlugin(), AppsPlugin(), AgentsPlugin(), LocalModelsPlugin(),
          ContainersPlugin(storeURL: recordContainerActivity), VMsPlugin(), DevServicesPlugin(), DiskPlugin()]
+            + PackPlugin.load().plugins
     }
 }

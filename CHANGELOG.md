@@ -4,6 +4,17 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-15
+
+- **Plugins without recompiling.** Put files in `~/Library/Application Support/Mopsy/plugins/`:
+  - **JSON packs** recognize your own processes by command line (and optionally a port) and offer a manual Stop.
+    They can't run commands, read files or use the network.
+  - **External plugins** in any language: an executable `*.plugin` that answers `describe` / `collect` / `perform`
+    as JSON-RPC over stdio. Mopsy pins the identity of any pid it reports before offering Stop, and times out a
+    plugin that hangs.
+- `mopsy plugins` shows packs and external plugins with any load errors; their resources appear in the panel.
+- docs/PLUGINS.md covers all three plugin kinds.
+
 ## [0.14.0] - 2026-12-15
 
 - **Built-in assistant (optional).** Bring your own model: an OpenAI-format endpoint (OpenAI, OpenRouter, DeepSeek,

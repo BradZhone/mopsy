@@ -82,7 +82,10 @@ final class AppModel: ObservableObject {
     private let appsPlugin = AppsPlugin()
     // Containers are polled by the app's own monitor; the plugin is here so approved agent requests can stop them.
     private lazy var registry = PluginRegistry([leftoversPlugin, jobsPlugin, appsPlugin, AgentsPlugin(), LocalModelsPlugin(),
-                                                ContainersPlugin(), VMsPlugin(), DevServicesPlugin(), DiskPlugin()])
+                                                ContainersPlugin(), VMsPlugin(), DevServicesPlugin(), DiskPlugin()]
+                                               + (readOnly ? [] : PackPlugin.load().plugins))
+    /// Ids of user-installed plugins (JSON packs and external executables), shown with the AI tools' generic rows.
+    private lazy var userPluginIDs = Set(registry.plugins.map(\.manifest.id).filter { $0.hasPrefix("pack.") || $0.hasPrefix("ext.") })
     /// Every installed plugin, for the settings screen. Containers are polled by the app itself, so their manifest
     /// is listed here and their switch is `dockerEnabled`.
     lazy var pluginManifests: [PluginManifest] = registry.plugins.map(\.manifest) + [ContainersPlugin().manifest]
@@ -197,10 +200,10 @@ final class AppModel: ObservableObject {
             // Jobs run first and claim their processes, so the per-app totals don't count them again.
             let ctx = CollectContext(settings: settings, table: table, before: before)
             // AI sessions and local models only matter to someone looking (they cost an HTTP call to each local runtime).
-            let ai: Set<String> = wantAI ? [AgentsPlugin.id, LocalModelsPlugin.id, VMsPlugin.id, DevServicesPlugin.id] : []
+            let ai: Set<String> = wantAI ? Set([AgentsPlugin.id, LocalModelsPlugin.id, VMsPlugin.id, DevServicesPlugin.id]).union(self.userPluginIDs) : []
             let found = self.registry.collect(ctx, only: Set(wantJobs ? [JobsPlugin.id, AppsPlugin.id] : [AppsPlugin.id]).union(ai)).resources
             let aiFound = found.filter { $0.plugin == AgentsPlugin.id || $0.plugin == LocalModelsPlugin.id }
-            let devFound = found.filter { $0.plugin == VMsPlugin.id || $0.plugin == DevServicesPlugin.id }
+            let devFound = found.filter { $0.plugin == VMsPlugin.id || $0.plugin == DevServicesPlugin.id || self.userPluginIDs.contains($0.plugin) }
             let jobs = found.compactMap(self.jobsPlugin.job).filter { !pausedIDs.contains($0.id) }
             let usage = found.compactMap(self.appsPlugin.app)
             let grown = self.growthTracker.update(table, uid: getuid(), settings: settings, now: Date())
