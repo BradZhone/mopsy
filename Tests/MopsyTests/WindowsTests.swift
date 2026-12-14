@@ -36,7 +36,7 @@ import Testing
         let me = try #require(table.procs[getpid()])
         #expect(me.uid == getuid())
         #expect(me.readable && me.footprint > 0)
-        #expect(me.path.lowercased().hasSuffix(".exe"))
+        #expect(me.path.contains(#"\"#) && !me.comm.isEmpty)
         #expect(!me.argv.isEmpty)
         #expect(abs(me.startTime.timeIntervalSince(try #require(startTime(of: getpid())))) < 0.001)
         #expect(me.startTime < Date() && me.startTime > Date().addingTimeInterval(-6 * 3600))

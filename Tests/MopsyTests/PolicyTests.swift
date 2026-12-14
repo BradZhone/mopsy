@@ -151,7 +151,8 @@ import Testing
         #expect(MemoryRisk.assess(stats(.normal, swapUsed: 1 << 30), uptime: 51 * 86400).restartHint == nil)
     }
 
-    @Test func topOutputKeepsOtherUsersAppsOnly() {
+    /// macOS's `top` output and system folders.
+    @Test(.enabled(if: TestHost.isMacOS)) func topOutputKeepsOtherUsersAppsOnly() {
         let text = """
         Processes: 600 total
         PID    UID       MEM

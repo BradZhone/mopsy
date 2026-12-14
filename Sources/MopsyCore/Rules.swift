@@ -142,8 +142,8 @@ private let interpreterNames: Set<String> = ["node", "Python", "python", "ruby",
 /// Plain name lookup: this runs for every orphan on every scan, and Swift Regex here was most of the idle CPU.
 func isInterpreter(_ path: String) -> Bool {
     #if os(Windows)
+    guard path.contains(where: { $0 == "/" || $0 == "\\" }) else { return false }
     let name = Substring(executableName(path))
-    guard !name.isEmpty else { return false }
     #else
     guard let slash = path.lastIndex(of: "/") else { return false }
     let name = path[path.index(after: slash)...]
