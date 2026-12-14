@@ -1,6 +1,6 @@
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
 #endif
 import Foundation
@@ -172,13 +172,14 @@ public func restart(_ e: JournalEntry, journal: Journal? = nil) throws -> pid_t 
     let fm = FileManager.default
     try fm.createDirectory(at: Paths.restartLogsDir, withIntermediateDirectories: true)
     let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "")
-    let log = Paths.restartLogsDir.appendingPathComponent("\((e.executable as NSString).lastPathComponent)-\(stamp).log")
+    let log = Paths.restartLogsDir.appendingPathComponent("\(executableName(e.executable))-\(stamp).log")
     fm.createFile(atPath: log.path, contents: nil, attributes: [.posixPermissions: 0o600])
 
     let p = Process()
     p.executableURL = URL(fileURLWithPath: e.executable)
     p.arguments = Array(e.argv.dropFirst())
     if !e.cwd.isEmpty && fm.fileExists(atPath: e.cwd) { p.currentDirectoryURL = URL(fileURLWithPath: e.cwd) }
+    #if !os(Windows)
     var env = ProcessInfo.processInfo.environment
     let dirs = [(e.executable as NSString).deletingLastPathComponent, "/opt/homebrew/bin", "/usr/local/bin",
                 NSHomeDirectory() + "/.local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
@@ -186,6 +187,7 @@ public func restart(_ e: JournalEntry, journal: Journal? = nil) throws -> pid_t 
         if !$0.contains($1) { $0.append($1) }
     }.joined(separator: ":")
     p.environment = env
+    #endif
     let out = try FileHandle(forWritingTo: log)
     p.standardOutput = out
     p.standardError = out

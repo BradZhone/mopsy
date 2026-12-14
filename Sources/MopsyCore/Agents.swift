@@ -1,6 +1,6 @@
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
 #endif
 import Foundation
@@ -67,9 +67,9 @@ public func agentMark(_ p: Proc) -> AgentMark? {
 
 /// The agent whose own process this is (not a command it started), if any.
 public func agentProfile(running p: Proc) -> AgentProfile? {
-    let a0 = p.argv.first.map { ($0 as NSString).lastPathComponent } ?? p.name
+    let a0 = p.argv.first.map(executableName) ?? p.name
     // `node /…/bin/claude` and friends: the script name says which agent it is.
-    let script = isInterpreter(p.path) ? p.argv.dropFirst().first { !$0.hasPrefix("-") }.map { ($0 as NSString).lastPathComponent } : nil
+    let script = isInterpreter(p.path) ? p.argv.dropFirst().first { !$0.hasPrefix("-") }.map(executableName) : nil
     return agentProfiles.first { a in
         a.argvPrefixes.contains { p.argv.first?.hasPrefix($0) == true }
             || a.executables.contains(a0) || script.map(a.executables.contains) == true

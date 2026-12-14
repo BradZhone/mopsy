@@ -141,8 +141,13 @@ let backendRx = rx(#"OrbStack|com\.docker|Docker\.app|vpnkit|colima|/lima|qemu|\
 private let interpreterNames: Set<String> = ["node", "Python", "python", "ruby", "perl", "bash", "zsh", "sh", "bun", "deno", "java"]
 /// Plain name lookup: this runs for every orphan on every scan, and Swift Regex here was most of the idle CPU.
 func isInterpreter(_ path: String) -> Bool {
+    #if os(Windows)
+    let name = Substring(executableName(path))
+    guard !name.isEmpty else { return false }
+    #else
     guard let slash = path.lastIndex(of: "/") else { return false }
     let name = path[path.index(after: slash)...]
+    #endif
     if interpreterNames.contains(String(name)) { return true }
     return name.hasPrefix("python") && name.dropFirst(6).allSatisfy { $0.isNumber || $0 == "." }
 }

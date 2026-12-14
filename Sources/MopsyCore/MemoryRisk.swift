@@ -1,6 +1,6 @@
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
 #endif
 import Foundation
@@ -38,6 +38,9 @@ public struct MemoryRisk: Equatable {
         #if os(macOS)
         let worst = tr("严重时 macOS 会暂停 App 并弹出「强制退出」窗口。", "At worst, macOS pauses apps and shows the Force Quit window.")
         let full = tr("这些都满了以后，macOS 会暂停 App 并弹出「强制退出」窗口。", "Once all of these are full, macOS pauses apps and shows the Force Quit window.")
+        #elseif os(Windows)
+        let worst = tr("严重时提交内存会用完，程序申请不到内存就会出错或崩溃。", "At worst, the commit limit runs out and programs that can't get memory fail or crash.")
+        let full = tr("这些都满了以后，程序申请不到内存就会出错或崩溃。", "Once all of these are full, programs that can't get memory fail or crash.")
         #else
         let worst = tr("严重时内核会直接结束占内存最多的进程（OOM killer）。", "At worst, the kernel ends the biggest process outright (the OOM killer).")
         let full = tr("这些都满了以后，内核会直接结束占内存最多的进程（OOM killer）。", "Once all of these are full, the kernel ends the biggest process outright (the OOM killer).")
@@ -70,6 +73,8 @@ public func systemUptime(now: Date = Date()) -> TimeInterval {
 public func otherUsersBigProcesses(minBytes: UInt64 = 300 << 20, limit: Int = 4) -> [AppUsage] {
     #if os(Linux)
     return linuxOtherUsersBigProcesses(minBytes: minBytes, limit: limit)
+    #elseif os(Windows)
+    return windowsOtherUsersBigProcesses(minBytes: minBytes, limit: limit)
     #else
     let task = Process()
     task.executableURL = URL(fileURLWithPath: "/usr/bin/top")
@@ -117,7 +122,12 @@ func parseTopSize(_ s: String) -> UInt64? {
 
 /// The kernel, WindowServer and other OS parts: large, but nothing the user can act on.
 private func systemOwned(_ path: String) -> Bool {
-    ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/usr/bin/"].contains { path.hasPrefix($0) }
+    #if os(Windows)
+    // Without a readable path (protected processes) it is the OS's too.
+    return path.isEmpty || pathHasPrefix(path, windowsDirectory + "\\")
+    #else
+    return ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/usr/bin/"].contains { path.hasPrefix($0) }
+    #endif
 }
 
 #if os(macOS)

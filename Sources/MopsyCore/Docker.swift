@@ -1,6 +1,6 @@
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
 #endif
 import Foundation
@@ -73,10 +73,18 @@ public struct DockerStatus {
 }
 
 public let hostArch: String = {
+    #if os(Windows)
+    #if arch(arm64)
+    return "arm64"
+    #else
+    return "amd64"
+    #endif
+    #else
     var u = utsname()
     uname(&u)
     let m = withUnsafeBytes(of: u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
     return normalizeArch(m)
+    #endif
 }()
 
 func normalizeArch(_ a: String) -> String {

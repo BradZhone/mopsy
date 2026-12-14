@@ -3,11 +3,13 @@ import PackageDescription
 
 // The app target is named MopsyApp and the CLI mopsy: on a case-insensitive disk
 // "Mopsy" and "mopsy" would be the same build product.
-// On Linux only the CLI (with the MCP server and assistant) builds; the menu bar app is macOS-only.
+// On Linux and Windows only the CLI (with the MCP server, assistant and web panel) builds; the menu bar app is macOS-only.
 var products: [Product] = [.executable(name: "mopsy", targets: ["mopsy"])]
 var targets: [Target] = [
     // Kernel: process table, system stats, signalling, journal, settings.
-    .target(name: "MopsyCore"),
+    .target(name: "MopsyCore", linkerSettings: ["iphlpapi", "ntdll", "advapi32", "user32", "shell32"].map {
+        .linkedLibrary($0, .when(platforms: [.windows]))
+    }),
     // Plugin API: resources, actions, the registry and the action broker.
     .target(name: "MopsyKit", dependencies: ["MopsyCore"]),
     // Plugins that ship with Mopsy.

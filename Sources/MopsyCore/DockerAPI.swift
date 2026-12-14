@@ -1,6 +1,6 @@
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
 #endif
 import Foundation
@@ -25,6 +25,10 @@ struct UnixHTTP {
     struct Response { let status: Int; let body: Data }
 
     func request(_ method: String, _ target: String, timeout: TimeInterval = 3) throws -> Response {
+        #if os(Windows)
+        // Docker Desktop on Windows listens on the named pipe \\.\pipe\docker_engine, which this client doesn't speak yet.
+        throw DockerError.unavailable("unix sockets")
+        #else
         #if os(Linux)
         let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue), 0)
         #else
@@ -75,6 +79,7 @@ struct UnixHTTP {
             else { throw DockerError.timeout }
         }
         return try UnixHTTP.parse(data)
+        #endif
     }
 
     static func isComplete(_ data: Data) -> Bool {
@@ -122,6 +127,9 @@ public final class DockerClient {
     init(engine: String, socket: String) { self.engine = engine; http = UnixHTTP(path: socket) }
 
     public static func discover() -> DockerClient? {
+        #if os(Windows)
+        return nil
+        #else
         let home = NSHomeDirectory()
         var candidates: [(String, String)] = []
         if let h = ProcessInfo.processInfo.environment["DOCKER_HOST"], h.hasPrefix("unix://") {
@@ -138,6 +146,7 @@ public final class DockerClient {
             if (try? c.http.request("GET", "/_ping", timeout: 1))?.status == 200 { return c }
         }
         return nil
+        #endif
     }
 
     func json(_ target: String, timeout: TimeInterval = 3) throws -> Any {

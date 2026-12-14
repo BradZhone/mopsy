@@ -4,7 +4,7 @@ import AppKit
 #endif
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
 #endif
 
@@ -39,7 +39,11 @@ public func shortCommand(_ p: Proc) -> String { shortCommand(argv: p.argv, fallb
 
 public func shortCommand(argv: [String], fallback: String) -> String {
     guard !argv.isEmpty else { return fallback }
+    #if os(Windows)
+    let base = { (s: String) in executableName(s) }
+    #else
     let base = { (s: String) in s.contains("/") ? (s as NSString).lastPathComponent : s }
+    #endif
     var words = argv
     if shells.contains(base(words[0])), words.count >= 3, words[1] == "-c" {
         return short(base(words[0]) + " -c " + words[2], 40)
@@ -135,7 +139,7 @@ public func responsiblePid(_ pid: pid_t) -> pid_t {
     return r > 0 ? r : pid
 }
 #else
-/// Linux has no app ownership to look up: each process is its own group.
+/// Linux and Windows have no app ownership to look up: each process is its own group.
 public func responsiblePid(_ pid: pid_t) -> pid_t { pid }
 #endif
 

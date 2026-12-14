@@ -1,6 +1,6 @@
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
 #endif
 import Foundation
@@ -27,7 +27,52 @@ public struct Proc {
     public var identity: ProcIdentity { ProcIdentity(pid: pid, startTime: startTime) }
     public var commandLine: String { argv.isEmpty ? (path.isEmpty ? comm : path) : argv.joined(separator: " ") }
     public var age: TimeInterval { Date().timeIntervalSince(startTime) }
-    public var name: String { path.isEmpty ? comm : (path as NSString).lastPathComponent }
+    public var name: String { path.isEmpty ? comm : executableName(path) }
+}
+
+/// The program name in a path: `node` for /usr/local/bin/node, and on Windows also for C:\nodejs\node.exe.
+public func executableName(_ path: String) -> String {
+    #if os(Windows)
+    let base = path.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) ?? path
+    return base.lowercased().hasSuffix(".exe") ? String(base.dropLast(4)) : base
+    #else
+    return (path as NSString).lastPathComponent
+    #endif
+}
+
+/// Path prefix test; Windows paths are case-insensitive (C:\Windows and C:\WINDOWS are the same folder).
+public func pathHasPrefix(_ path: String, _ prefix: String) -> Bool {
+    #if os(Windows)
+    return path.lowercased().hasPrefix(prefix.lowercased())
+    #else
+    return path.hasPrefix(prefix)
+    #endif
+}
+
+/// Splits a Windows command line the way the C runtime builds argv: spaces separate arguments outside double
+/// quotes, `\"` is a literal quote, and backslashes are literal unless they precede a quote.
+func windowsCommandLineArguments(_ line: String) -> [String] {
+    var out: [String] = [], current = "", quoted = false, started = false, slashes = 0
+    for ch in line {
+        if ch == "\\" { slashes += 1; continue }
+        if ch == "\"" {
+            current += String(repeating: "\\", count: slashes / 2)
+            if slashes % 2 == 1 { current.append("\"") } else { quoted.toggle() }
+            slashes = 0
+            started = true
+            continue
+        }
+        if slashes > 0 { current += String(repeating: "\\", count: slashes); slashes = 0; started = true }
+        if (ch == " " || ch == "\t") && !quoted {
+            if started { out.append(current); current = ""; started = false }
+        } else {
+            current.append(ch)
+            started = true
+        }
+    }
+    current += String(repeating: "\\", count: slashes)
+    if started || slashes > 0 { out.append(current) }
+    return out
 }
 
 /// A pid alone can be reused; pid + start time cannot.

@@ -4,7 +4,7 @@ import AppKit
 #endif
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
 #endif
 
@@ -75,6 +75,9 @@ public struct ScanInputs {
         if before == nil { Thread.sleep(forTimeInterval: wait) }
         let table = ProcTable.snapshot(.full)
         let uid = getuid()
+        #if os(Windows)
+        let windowed = pidsWithVisibleWindows()
+        #endif
         return ScanInputs(
             before: first, after: table,
             sockets: SocketMap.scan(table.procs.values.filter { $0.uid == uid }.map(\.pid)),
@@ -82,6 +85,8 @@ public struct ScanInputs {
             isRegisteredApp: { p in
                 #if canImport(AppKit)
                 return NSRunningApplication(processIdentifier: p.pid) != nil
+                #elseif os(Windows)
+                return windowed.contains(p.pid)
                 #else
                 return false
                 #endif
@@ -116,11 +121,25 @@ public struct Scanner {
         }
 
         func isProtected(_ p: Proc) -> Bool {
-            if settings.protectedPathPrefixes.contains(where: { p.path.hasPrefix($0) }) || isMultiplexer(p) { return true }
+            if settings.protectedPathPrefixes.contains(where: { pathHasPrefix(p.path, $0) }) || isMultiplexer(p) { return true }
             if protectRx.contains(where: { $0.matches(p.commandLine) || $0.matches(p.cwd) }) { return true }
             if input.launchd.manages(p) { return true }
+            #if os(Windows)
+            // No app bundles: a process with a window on screen is an app the user can see.
+            if input.isRegisteredApp(p) && !headlessRx.matches(p.commandLine) { return true }
+            #else
             if isAppMainExecutable(p.path) && input.isRegisteredApp(p) && !headlessRx.matches(p.commandLine) { return true }
+            #endif
             return false
+        }
+
+        /// Windows: apps started from a terminal are children of the shell, so a tree with a window in it is in use.
+        func windowedChild(_ p: Proc) -> Bool {
+            #if os(Windows)
+            return input.isRegisteredApp(p)
+            #else
+            return false
+            #endif
         }
 
         func logQuietFor(_ tree: [Proc]) -> TimeInterval? {
@@ -151,6 +170,7 @@ public struct Scanner {
             // A protected process anywhere in the tree (say postgres under a dev script) keeps the whole tree untouched.
             if tree.dropFirst().contains(where: { p in
                 input.launchd.manages(p) || isMultiplexer(p) || protectRx.contains { $0.matches(p.commandLine) || $0.matches(p.cwd) }
+                    || windowedChild(p)
             }) { continue }
             var helper: HelperStatus? = nil
             guard let kind = kinds.first(where: { k in
@@ -163,7 +183,11 @@ public struct Scanner {
             }) else { continue }
 
             var confidence = kind.confidence
+            #if os(Windows)
+            var reasons = [tr("父进程已退出", "Parent exited")]
+            #else
             var reasons = [tr("父进程已退出，现在挂在 launchd 下", "Parent exited; now running under launchd")]
+            #endif
             var blockers: [String] = []
             var keep: [Proc] = []
             if let helper {

@@ -11,6 +11,9 @@ public struct LaunchdPrograms {
 
     /// Re-reads the plists only when one of the folders changed: parsing them every scan was a noticeable cost.
     public static func load() -> LaunchdPrograms {
+        #if os(Windows)
+        return LaunchdPrograms(paths: [])
+        #else
         let dirs = [NSHomeDirectory() + "/Library/LaunchAgents", "/Library/LaunchAgents", "/Library/LaunchDaemons"]
         let stamp = dirs.map { (try? FileManager.default.attributesOfItem(atPath: $0))?[.modificationDate] as? Date ?? .distantPast }
         cacheLock.lock(); defer { cacheLock.unlock() }
@@ -18,6 +21,7 @@ public struct LaunchdPrograms {
         let value = read(dirs)
         cached = (stamp, value)
         return value
+        #endif
     }
 
     private static func read(_ dirs: [String]) -> LaunchdPrograms {

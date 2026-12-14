@@ -17,10 +17,15 @@ public struct Settings: Codable, Equatable {
         #"\b(mysqld|postgres|redis-server|mongod|clickhouse)\b"#,
         #"\bopencode serve\b"#,
     ]
+    #if os(Windows)
+    /// The Windows folder: Explorer, svchost and the rest of the OS.
+    public var protectedPathPrefixes: [String] = [windowsDirectory + "\\"]
+    #else
     public var protectedPathPrefixes: [String] = [
         "/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/Library/Apple/",
         "/usr/local/munki", "/usr/local/munkireport",
     ]
+    #endif
 
     // Automation.
     /// While on, rules set to auto only log what they would have cleaned.
@@ -171,6 +176,8 @@ public enum Paths {
         let base = ProcessInfo.processInfo.environment["XDG_DATA_HOME"].map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/share")
         return base.appendingPathComponent("mopsy")
+        #elseif os(Windows)
+        return windowsFolder("APPDATA", fallback: "AppData/Roaming").appendingPathComponent("Mopsy")
         #else
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Mopsy")
         #endif
@@ -181,10 +188,20 @@ public enum Paths {
         let base = ProcessInfo.processInfo.environment["XDG_STATE_HOME"].map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/state")
         return base.appendingPathComponent("mopsy")
+        #elseif os(Windows)
+        return windowsFolder("LOCALAPPDATA", fallback: "AppData/Local").appendingPathComponent("Mopsy/Logs")
         #else
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Mopsy")
         #endif
     }
+
+    #if os(Windows)
+    /// %APPDATA% or %LOCALAPPDATA%, or where they normally are under the profile.
+    private static func windowsFolder(_ variable: String, fallback: String) -> URL {
+        ProcessInfo.processInfo.environment[variable].map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(fallback)
+    }
+    #endif
     public static var journalFile: URL { logsDir.appendingPathComponent("journal.jsonl") }
     public static var restartLogsDir: URL { logsDir.appendingPathComponent("restarted") }
 

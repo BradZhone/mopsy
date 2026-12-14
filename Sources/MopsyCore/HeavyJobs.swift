@@ -1,6 +1,6 @@
 #if canImport(Darwin)
 import Darwin
-#else
+#elseif canImport(Glibc)
 import Glibc
 #endif
 import Foundation
@@ -40,7 +40,11 @@ func jobName(_ p: Proc) -> String? {
 }
 
 private let shellNames: Set<String> = ["zsh", "bash", "sh", "fish", "dash", "login"]
+#if os(Windows)
+private let systemPrefixes = [windowsDirectory + "\\"]
+#else
 private let systemPrefixes = ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/usr/bin/"]
+#endif
 
 /// A shell waiting for typed commands, as opposed to one running a script (`zsh build.sh`, `bash -c …`).
 func isInteractiveShell(_ p: Proc) -> Bool {
@@ -87,7 +91,7 @@ public func heavyJobs(_ table: ProcTable, before: ProcTable?, uid: uid_t = getui
     var out: [HeavyJob] = []
     for (r, g) in groups {
         guard let p = table.procs[r], !p.path.contains(".app/"), !isInteractiveShell(p),
-              !systemPrefixes.contains(where: { p.path.hasPrefix($0) }) else { continue }
+              !systemPrefixes.contains(where: { pathHasPrefix(p.path, $0) }) else { continue }
         let cpu: Double? = dt > 0 ? Double(g.nanos) / 1e9 / dt * 100 : nil
         guard g.bytes >= minBytes || (cpu ?? 0) >= minCPU else { continue }
         if !protect.isEmpty, g.members.contains(where: { id in
