@@ -1,0 +1,24 @@
+name: Feature request
+about: Suggest a user-visible improvement
+labels: enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the user problem first. Mopsy intentionally favors explicit, reversible behavior for process and system actions.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

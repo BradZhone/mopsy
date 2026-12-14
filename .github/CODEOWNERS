@@ -1,0 +1,5 @@
+# Changes to signalling, identity and the action gate need the maintainer's review.
+*                         @BradZhone
+/Sources/SweepCore/       @BradZhone
+/Sources/MopsyKit/    @BradZhone
+/scripts/                 @BradZhone

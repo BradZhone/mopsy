@@ -1,0 +1,127 @@
+<div align="center">
+
+<img src="docs/images/mopsy-logo.png" width="120" alt="Mopsy logo">
+
+# Mopsy
+
+**Find out why your Mac is slow, and safely take the memory back.**<br>
+Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway tasks: seen, explained, swept.
+
+**macOS** · Linux (planned) · Windows (planned)
+
+[English](README.md) · [中文](README.zh-CN.md)
+
+[![CI](https://github.com/BradZhone/mopsy/actions/workflows/macos.yml/badge.svg)](https://github.com/BradZhone/mopsy/actions/workflows/macos.yml)
+[![Release](https://img.shields.io/github/v/release/BradZhone/mopsy?color=0aa)](https://github.com/BradZhone/mopsy/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-black)](#quick-start)
+[![Stars](https://img.shields.io/github/stars/BradZhone/mopsy?style=social)](https://github.com/BradZhone/mopsy)
+
+<img src="docs/images/panel.png" width="440" alt="The Mopsy menu bar panel">
+
+</div>
+
+## Features
+
+- **One free tool instead of three.** What you would piece together from Activity Monitor, iStat Menus and
+  `kill -9`, in the menu bar. Unlike any of them, it knows about AI agents and containers.
+- **Tells you why it's slow.** It shows the **paging rate**, which is what actually freezes a Mac when memory
+  runs out, and names the running tasks causing it.
+- **Knows your AI tools.** See every Claude Code, Codex, Gemini CLI, Cursor or ZCode session with its memory and
+  MCP servers. Unload idle Ollama / LM Studio models in one click. Leftovers are traced back to the agent that
+  started them.
+- **Sweeps what nobody uses.** Dev servers, test runners, MCP servers and headless browsers whose parent has
+  exited. Also AI-agent background tasks, stale app helpers and long-running `caffeinate`.
+- **Pauses instead of kills.** Freeze a heavy build or indexer with one click and resume it later without
+  losing progress.
+- **Safe by design.** Dry run first. It checks each process's identity before every signal, keeps a journal you
+  can restart from, and never touches system or other users' processes.
+- **Built to extend.** Everything is a plugin behind one safety gate. More container engines, dev services and an
+  MCP server are next.
+
+## Quick Start
+
+```bash
+# Build from source (Swift command line tools only, no Xcode)
+git clone https://github.com/BradZhone/mopsy && cd mopsy
+./scripts/install.sh
+
+# Or install a release (verifies the SHA-256 of the download)
+curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
+```
+
+```bash
+mopsy sweep          # dry run: what could be cleaned, and how much memory it holds
+mopsy sweep --yes    # clean it, then print a one-line summary
+mopsy history        # what was cleaned, and when
+```
+
+The menu bar app starts right after installing. Release builds are ad-hoc signed, not notarized. If macOS
+blocks the first launch, open System Settings → Privacy & Security and click **Open Anyway**.
+
+**With an AI agent:** ask it to *"use mopsy to find out why my Mac is slow"*. [llms.txt](llms.txt) tells agents
+to stay read-only and to ask you before cleaning anything.
+
+## Safety
+
+| | |
+| --- | --- |
+| **Dry run first** | `mopsy sweep` only lists. Nothing is ended until you add `--yes` or click 清理 in the panel. |
+| **No pid mix-ups** | Every signal targets a `pid + start time` identity, re-checked right before sending. A recycled pid is never hit. |
+| **Whole trees, caught** | Process trees are frozen, re-scanned, asked to exit (SIGTERM), and only then force-ended. Children forked during the grace period are caught too. |
+| **In use means hands off** | Open connections, CPU activity, recent log writes or a fresh start keep a process out of cleanup. |
+| **Never touched** | tmux and screen sessions, launchd services, apps you have open, your protect patterns, and root or other users' processes. |
+| **Automation is opt-in** | Rules default to *ask*. *Auto* rules start in shadow mode, act only on the highest-confidence findings, and are rate-limited. |
+| **One gate for everything** | Panel, CLI and AI agents all go through the same `ActionBroker`. Agents can't confirm on your behalf. |
+| **Journal** | Every action is logged to `~/Library/Logs/Mopsy/journal.jsonl` (owner-only). Leftovers can be restarted from history. |
+
+## Features in Detail
+
+**Sweep leftovers** (made-up demo data):
+
+<img src="docs/images/mopsy-sweep.gif" width="640" alt="mopsy sweep: a dry run listing four leftover processes, then cleaning them">
+
+**See every resource and act on it through the safety gate:**
+
+```bash
+mopsy resources --json            # leftovers, running tasks, apps, containers, with actions and risk tiers
+mopsy act <resource-id> end --yes # the same checks as the panel
+mopsy plugins                     # installed plugins and the capabilities they declare
+mopsy docker                      # containers: memory, CPU, idle state, x86 emulation
+```
+
+**In the menu bar:**
+- Memory, swap, CPU and paging at a glance, with history.
+- "Who uses memory", grouped per app, with *Quit* and a separately confirmed *Force quit*.
+- Running tasks that slow the Mac down, with *Pause*, *Resume* and *End*.
+- Docker / OrbStack compose projects, with idle detection; stopping is always manual.
+- Notifications when memory is about to run out or a process keeps growing.
+
+> English and Chinese. Mopsy follows your macOS language; change it in Settings → General, or per run with
+> `mopsy --lang en|zh` (or `MOPSY_LANG`).
+
+## Roadmap
+
+- **More engines and services:** Podman, Colima, Rancher Desktop, minikube, k3d, UTM, Homebrew services,
+  simulators, Gradle daemons.
+- **Developer caches:** clean them with each tool's own command, or move them to the Trash. Always manual.
+  For full disk cleanup we recommend [Mole](https://github.com/tw93/Mole).
+- **MCP server:** agents check memory headroom before heavy work and register what they are running.
+- **Steward:** an optional built-in agent that uses *your own* OpenAI- or Anthropic-format API.
+- **Linux, then Windows.**
+
+## Contributing
+
+Plugins are the easiest way in. [docs/PLUGINS.md](docs/PLUGINS.md) walks through one, and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows how the pieces fit. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues
+privately as described in [SECURITY.md](SECURITY.md).
+
+## Support
+
+If Mopsy found something your Mac was hiding, a ⭐ helps others find it. A screenshot of your
+`mopsy sweep` result helps even more.
+
+## License
+
+[MIT](LICENSE). The name and logo identify official builds; see [TRADEMARK.md](TRADEMARK.md).

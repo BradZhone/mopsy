@@ -1,0 +1,42 @@
+name: Bug report
+about: Report a reproducible problem in Mopsy
+labels: bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove personal paths, process command lines, environment variables, tokens, and private logs before posting.
+  - type: input
+    id: version
+    attributes:
+      label: Mopsy version
+      description: Output of `mopsy --version`
+      placeholder: mopsy 0.7.0
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and architecture
+      placeholder: macOS 14.x, Apple Silicon
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: Include the exact safe commands or UI actions that reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Observed behavior
+    validations:
+      required: true

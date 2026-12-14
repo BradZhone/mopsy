@@ -1,0 +1,108 @@
+import AppKit
+import SwiftUI
+import SweepCore
+
+/// `MopsyApp --snapshot DIR [dark] [--demo]`: renders the panel and each settings tab to PNGs, then exits.
+/// Live data by default; `--demo` uses the made-up machine in `Demo`, for pictures that get published.
+/// Used for screenshots in the docs and for checking the UI without Screen Recording permission. Read-only:
+/// the model never cleans, notifies, or writes settings in this mode.
+enum Snapshot {
+    static func run(to dir: URL, dark: Bool, demo: Bool = false) {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let model = AppModel(readOnly: true)
+        model.menuBarHidden = ProcessInfo.processInfo.environment["MOPSY_PRETEND_HIDDEN"] == "1"
+        if demo { model.loadDemo() } else { model.start(); model.panelVisible = true }
+        let suffix = dark ? "-dark" : ""
+        DispatchQueue.main.asyncAfter(deadline: .now() + (demo ? 1 : 7)) {
+            render(PanelView(model: model, openSettings: { _ in }, quit: {})
+                .background(Color(nsColor: .windowBackgroundColor)), width: 440, to: dir.appendingPathComponent("panel\(suffix).png"))
+            for (tab, name) in [(AppModel.SettingsTab.rules, "rules"), (.protect, "protect"), (.plugins, "plugins"), (.general, "general"), (.history, "history")] {
+                model.settingsTab = tab
+                render(SettingsView(model: model, notifier: Notifier(readOnly: true)), width: 720, height: tab == .general ? 1310 : tab == .rules ? 1350 : tab == .plugins ? 760 : 600,
+                       to: dir.appendingPathComponent("settings-\(name)\(suffix).png"))
+            }
+            renderMenuBarIcons(to: dir.appendingPathComponent("menubar\(suffix).png"), dark: dark)
+            renderLogo(to: dir.appendingPathComponent("logo\(suffix).png"), dark: dark)
+            exit(0)
+        }
+    }
+
+    private static func renderLogo(to url: URL, dark: Bool) {
+        let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns")
+            ?? URL(fileURLWithPath: "Resources/AppIcon.icns")
+        guard let icon = NSImage(contentsOf: iconURL) else { return }
+        let canvas = NSSize(width: 512, height: 600)
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1200, bitsPerSample: 8,
+                                   samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                   bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = canvas
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance {
+            (dark ? NSColor(white: 0.12, alpha: 1) : NSColor(white: 0.95, alpha: 1)).setFill()
+            NSRect(origin: .zero, size: canvas).fill()
+            icon.draw(in: NSRect(x: 32, y: 54, width: 448, height: 448), from: .zero, operation: .sourceOver, fraction: 1)
+            let title = "Mopsy"
+            (title as NSString).draw(at: NSPoint(x: 32, y: 20), withAttributes: [
+                .font: NSFont.systemFont(ofSize: 18, weight: .semibold),
+                .foregroundColor: NSColor.labelColor,
+            ])
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+
+    private static func renderMenuBarIcons(to url: URL, dark: Bool) {
+        let cases: [(String, NSImage)] = [
+            (tr("只显示内存", "Memory only"), MenuBarIcon.compact(fraction: 0.72, level: .warning, top: "72%", bottom: [], badge: 2, large: true)),
+            (tr("内存 + swap", "Memory + swap"), MenuBarIcon.compact(fraction: 0.72, level: .warning, top: "72%", bottom: [("S", "22G")], badge: 2)),
+            (tr("内存 + CPU", "Memory + CPU"), MenuBarIcon.compact(fraction: 0.45, level: .normal, top: "45%", bottom: [("C", "31%")], badge: 0)),
+            (tr("内存 + swap + CPU", "Memory + swap + CPU"), MenuBarIcon.compact(fraction: 0.94, level: .critical, top: "94%", bottom: [("S", "30G"), ("C", "8%")], badge: 3)),
+        ]
+        let scale: CGFloat = 2, rowH: CGFloat = 30, w: CGFloat = 320
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(w * scale), pixelsHigh: Int(rowH * CGFloat(cases.count) * scale),
+                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                   bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = NSSize(width: w, height: rowH * CGFloat(cases.count))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance {
+            (dark ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill()
+            NSRect(x: 0, y: 0, width: w, height: rep.size.height).fill()
+            for (i, c) in cases.enumerated() {
+                let y = rep.size.height - CGFloat(i + 1) * rowH
+                (c.0 as NSString).draw(at: NSPoint(x: 10, y: y + 8), withAttributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: dark ? NSColor.white.withAlphaComponent(0.9) : NSColor.black.withAlphaComponent(0.78)])
+                c.1.draw(in: NSRect(x: 150, y: y + (rowH - c.1.size.height) / 2, width: c.1.size.width, height: c.1.size.height))
+                ("\(Int(c.1.size.width))pt" as NSString).draw(at: NSPoint(x: 262, y: y + 8), withAttributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: dark ? NSColor.white.withAlphaComponent(0.75) : NSColor.black.withAlphaComponent(0.65)])
+            }
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+
+    private static func render<V: View>(_ view: V, width: CGFloat, height: CGFloat? = nil, to url: URL) {
+        let host = NSHostingView(rootView: view)
+        let size = height.map { NSSize(width: width, height: $0) } ?? NSSize(width: width, height: host.fittingSize.height)
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -10_000, y: -10_000), size: size),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        window.orderFrontRegardless()
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        let final = height == nil ? NSSize(width: width, height: host.fittingSize.height) : size
+        window.setContentSize(final)
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        host.display()
+        // Ask the window server for our own window's pixels: unlike cacheDisplay, this includes scroll views.
+        // Capturing a window owned by this process needs no Screen Recording permission.
+        if let cg = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(window.windowNumber), [.boundsIgnoreFraming, .bestResolution]) {
+            try? NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])?.write(to: url)
+        } else if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+            host.cacheDisplay(in: host.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        }
+        window.orderOut(nil)
+    }
+}

@@ -1,0 +1,34 @@
+# Mopsy
+
+> A macOS menu bar app and CLI (`mopsy`) that shows why a Mac is slow (memory, swap, paging
+> rate, heavy running tasks) and safely cleans leftover processes: orphaned dev servers, test runners, MCP
+> servers, headless browsers and AI-agent background tasks. MIT licensed. macOS 13+.
+
+## For AI agents
+
+- Output follows the macOS language; add `--lang en` for English output you can quote reliably.
+
+- Read-only by default. Prefer these, and show the user the result:
+  - `mopsy sweep` — dry run: lists leftover processes that could be cleaned and the memory they hold.
+  - `mopsy --json` — leftovers with evidence, for parsing.
+  - `mopsy resources --json` — every resource the plugins report (leftovers, running tasks, apps, AI agent
+    sessions, loaded local models, containers) with the actions each supports and their risk tier.
+- Do not end, pause or quit anything without the user's explicit go-ahead in this conversation.
+  `mopsy sweep --yes` and `mopsy act ID ACTION --yes` act on the user's behalf; ask first, and never add
+  `--yes` on your own initiative.
+- Never try to act on root or other users' processes, and never delete files; Mopsy refuses both.
+- Running tasks (builds, indexers, servers the user started) are not leftovers. Suggest pausing them in the
+  menu bar panel rather than ending them.
+
+## Install
+
+- From source (needs Swift command line tools, no Xcode): `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`
+- From a release: `scripts/install-release.sh` downloads the zip, verifies its SHA-256 and installs to
+  `~/Applications`, linking `mopsy` into `~/.local/bin`. Ask the user before piping it to a shell.
+
+## Docs
+
+- [README](README.md): features, safety model, CLI
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): kernel, plugin API, ActionBroker and risk tiers
+- [docs/PLUGINS.md](docs/PLUGINS.md): writing a plugin
+- [SECURITY.md](SECURITY.md): reporting vulnerabilities

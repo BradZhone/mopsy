@@ -1,0 +1,641 @@
+import AppKit
+import Combine
+import MopsyKit
+import SweepCore
+import SweepPlugins
+
+/// All app state. Lives on the main thread; scans and reaps run on their own serial queues.
+final class AppModel: ObservableObject {
+    struct Sample { let memory: Double; let swap: Double; let cpu: Double }
+    enum Outcome { case cleaned(UInt64), gone, failed(String) }
+    enum SettingsTab: Hashable { case rules, protect, plugins, general, history }
+
+    @Published private(set) var stats = SystemStats.read()
+    @Published private(set) var cpu: Double = 0
+    @Published private(set) var history: [Sample] = []
+    @Published private(set) var apps: [AppUsage] = []
+    @Published private(set) var growth: [GrowthAlert] = []
+    /// The menu bar icon is not on screen (macOS hides icons that don't fit beside the notch).
+    @Published var menuBarHidden = false
+    @Published private(set) var findings: [Finding] = []
+    /// What automation is doing about each finding of a rule set to 自动.
+    @Published private(set) var autoStatus: [String: AutoStatus] = [:]
+    /// Big processes of other users (root services): the per-app list would otherwise miss them.
+    @Published private(set) var otherApps: [AppUsage] = []
+    /// Bytes per second moved between RAM and swap.
+    @Published private(set) var paging: Double = 0
+    /// The user's own running tasks that use the most memory or CPU (not leftovers), heaviest first.
+    @Published private(set) var jobs: [HeavyJob] = []
+    @Published private(set) var paused: [PausedJob] = []
+    /// AI agent sessions and loaded local models, while the panel is open.
+    @Published private(set) var aiResources: [Resource] = []
+    private let pagingSampler = PagingSampler()
+    private var lastOtherAppsRead = Date.distantPast
+    @Published private(set) var busy: Set<String> = []
+    @Published private(set) var lastScan: Date?
+    @Published private(set) var scanning = false
+    @Published private(set) var journalEntries: [JournalEntry] = []
+    @Published private(set) var toast: String?
+    @Published var settingsTab: SettingsTab = .rules
+    @Published var settings: Settings { didSet { settingsChanged(from: oldValue) } }
+
+    var pausedUntil: Date? { policy.pausedUntil.flatMap { $0 > Date() ? $0 : nil } }
+    let journal = Journal()
+    var onNotify: ((Notifier.Message) -> Void)?
+    var onTick: (() -> Void)?
+
+    private var policy = PolicyState()
+    private var pressure = PressureWatch()
+    private let cpuSampler = CPUSampler()
+    private var lastUsageTable: ProcTable?
+    private var timers: [Timer] = []
+    private var scanTimer: Timer?
+    private var saveWork: DispatchWorkItem?
+    private var rescanWork: DispatchWorkItem?
+    private var toastWork: DispatchWorkItem?
+    private let scanQueue = DispatchQueue(label: "mopsy.scan", qos: .utility)
+    private let reapQueue = DispatchQueue(label: "mopsy.reap", qos: .userInitiated)
+    // Every action goes through the broker, the same gate the CLI and agents use.
+    private let leftoversPlugin = LeftoversPlugin()
+    private lazy var jobsPlugin = JobsPlugin(store: readOnly ? PausedJobStore(url: nil) : PausedJobStore())
+    private let appsPlugin = AppsPlugin()
+    private lazy var registry = PluginRegistry([leftoversPlugin, jobsPlugin, appsPlugin, AgentsPlugin(), LocalModelsPlugin()])
+    /// Every installed plugin, for the settings screen. Containers are polled by the app itself, so their manifest
+    /// is listed here and their switch is `dockerEnabled`.
+    lazy var pluginManifests: [PluginManifest] = registry.plugins.map(\.manifest) + [ContainersPlugin().manifest]
+    private lazy var broker = ActionBroker(registry: registry, settings: { [settingsBox] in settingsBox.value },
+                                           journal: readOnly ? nil : journal)
+    /// The settings as plain data for the broker, which runs on the reap queue.
+    private let settingsBox = SettingsBox()
+    private let growthTracker = GrowthTracker()
+    /// While the panel is closed nobody sees the per-app list, so it is only refreshed right before each scan.
+    var panelVisible = false {
+        didSet { if panelVisible && !oldValue { refreshUsage(); pollDocker(force: true); refreshOtherApps() } }
+    }
+
+    @Published private(set) var docker: DockerStatus?
+    @Published private(set) var stoppingGroups: Set<String> = []
+    private lazy var dockerMonitor = DockerMonitor(storeURL: readOnly ? nil : Paths.supportDir.appendingPathComponent("docker-activity.json"))
+    private let dockerQueue = DispatchQueue(label: "mopsy.docker", qos: .utility)
+    private var dockerPolling = false
+    private var lastDockerPoll = Date.distantPast
+    private var lastScanTable: ProcTable?
+
+    /// Read-only models (used by `--snapshot`) never clean, notify, or save settings.
+    let readOnly: Bool
+
+    init(readOnly: Bool = false) {
+        self.readOnly = readOnly
+        settings = Settings.load()
+        L10n.language = settings.language
+        settingsBox.value = settings
+        policy.graceUntil = Date().addingTimeInterval(settings.graceAfterLaunchMinutes * 60)
+    }
+
+    // MARK: Timers
+
+    func start() {
+        // Nothing stays frozen behind the user's back: whatever an earlier run (or the CLI) paused is resumed.
+        if !readOnly { jobsPlugin.store.resumeAll() }
+        _ = cpuSampler.sample()
+        tick()
+        refreshUsage { [weak self] in self?.scan() }
+        timers = [every(2) { [weak self] in self?.tick() },
+                  every(5) { [weak self] in if self?.panelVisible == true { self?.refreshUsage(); self?.refreshOtherApps() } },
+                  every(15) { [weak self] in self?.pollDocker() }]
+        pollDocker(force: true)
+        rescheduleScan()
+        reloadJournal()
+    }
+
+    private func every(_ seconds: TimeInterval, _ body: @escaping () -> Void) -> Timer {
+        let t = Timer(timeInterval: seconds, repeats: true) { _ in body() }
+        t.tolerance = seconds / 5
+        RunLoop.main.add(t, forMode: .common)
+        return t
+    }
+
+    private func rescheduleScan() {
+        scanTimer?.invalidate()
+        // A fresh usage snapshot right before the scan gives the CPU baseline: the scan's CPU % is averaged over that gap.
+        scanTimer = every(max(10, settings.scanIntervalSeconds)) { [weak self] in
+            guard let self else { return }
+            if self.panelVisible { self.scan() } else { self.refreshUsage { self.rescanSoon(2) } }
+        }
+    }
+
+    private func tick() {
+        stats = SystemStats.read()
+        if let c = cpuSampler.sample() { cpu = c }
+        paging = pagingSampler.sample(stats)
+        history.append(Sample(memory: stats.memoryFraction, swap: stats.swapTotal == 0 ? 0 : 1 - stats.swapFreeFraction, cpu: cpu))
+        if history.count > 90 { history.removeFirst(history.count - 90) }
+        if pressure.update(stats, settings: settings, now: Date()) {
+            refreshOtherApps(force: true) { [weak self] in
+                guard let self else { return }
+                self.onNotify?(.pressure(self.stats, reclaimable: self.cleanable, idleContainers: self.idleContainerGroups,
+                                         top: Array(self.allApps.prefix(3)), jobs: Array(self.jobs.prefix(3)),
+                                         restartHint: self.memoryRisk.restartHint))
+            }
+        }
+        onTick?()
+    }
+
+    private func refreshUsage(then: (() -> Void)? = nil) {
+        let settings = self.settings
+        // Command lines and folders are only read when someone will look at the task list.
+        let wantJobs = panelVisible || memoryRisk.level != .none || !paused.isEmpty
+        let wantAI = panelVisible
+        let before = lastUsageTable
+        let pausedIDs = Set(paused.map(\.id))
+        scanQueue.async { [weak self] in
+            guard let self else { return }
+            let table = ProcTable.snapshot(wantJobs ? .full : .usage)
+            // Jobs run first and claim their processes, so the per-app totals don't count them again.
+            let ctx = CollectContext(settings: settings, table: table, before: before)
+            // AI sessions and local models only matter to someone looking (they cost an HTTP call to each local runtime).
+            let ai: Set<String> = wantAI ? [AgentsPlugin.id, LocalModelsPlugin.id] : []
+            let found = self.registry.collect(ctx, only: Set(wantJobs ? [JobsPlugin.id, AppsPlugin.id] : [AppsPlugin.id]).union(ai)).resources
+            let aiFound = found.filter { ai.contains($0.plugin) }
+            let jobs = found.compactMap(self.jobsPlugin.job).filter { !pausedIDs.contains($0.id) }
+            let usage = found.compactMap(self.appsPlugin.app)
+            let grown = self.growthTracker.update(table, uid: getuid(), settings: settings, now: Date())
+            let paused = self.jobsPlugin.store.all
+            DispatchQueue.main.async {
+                self.jobs = jobs
+                self.paused = paused
+                if wantAI { self.aiResources = aiFound }
+                self.lastUsageTable = table
+                self.apps = usage
+                self.growth = grown.all
+                if !grown.new.isEmpty && !self.readOnly { self.onNotify?(.growth(grown.new)) }
+                then?()
+            }
+        }
+    }
+
+    /// Own apps and other users' big processes, largest first.
+    var allApps: [AppUsage] { (apps + otherApps).sorted { $0.bytes > $1.bytes } }
+
+    var memoryRisk: MemoryRisk { MemoryRisk.assess(stats, uptime: systemUptime(), paging: paging) }
+
+    /// `top` costs about 0.4 s of CPU, so at most once a minute and only when someone looks.
+    func refreshOtherApps(force: Bool = false, then: (() -> Void)? = nil) {
+        guard force || Date().timeIntervalSince(lastOtherAppsRead) >= 60 else { then?(); return }
+        lastOtherAppsRead = Date()
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let big = otherUsersBigProcesses()
+            DispatchQueue.main.async { self?.otherApps = big; then?() }
+        }
+    }
+
+    // MARK: Scanning and policy
+
+    func scan() {
+        guard !scanning else { return }
+        scanning = true
+        let before = lastUsageTable
+        let settings = self.settings
+        scanQueue.async { [weak self] in
+            guard let self else { return }
+            let ctx = CollectContext(settings: settings, inputs: ScanInputs.live(before: before))
+            let found = self.registry.collect(ctx, only: [LeftoversPlugin.id]).resources.compactMap(self.leftoversPlugin.finding)
+            DispatchQueue.main.async {
+                self.lastScanTable = ctx.table
+                self.finishScan(found, at: ctx.now)
+            }
+        }
+    }
+
+    private func finishScan(_ found: [Finding], at takenAt: Date) {
+        scanning = false
+        lastScan = takenAt
+        let visible = visibleFindings(found, settings: settings).filter { !busy.contains($0.id) }
+        // Rows being cleaned stay on screen (marked 清理中) until their reap finishes.
+        findings = findings.filter { busy.contains($0.id) } + visible
+        pruneIgnored(liveKeys: Set(found.map(\.root.identity.key)))
+
+        guard !readOnly else {
+            var preview = policy
+            autoStatus = decide(visible, settings: settings, state: &preview, now: Date()).status
+            onTick?()
+            return
+        }
+        let d = decide(visible, settings: settings, state: &policy, now: Date())
+        autoStatus = d.status
+        for f in d.shadow { journal.append(JournalEntry(kind: .wouldClean, finding: f)) }
+        if !d.shadow.isEmpty { reloadJournal() }
+        if !d.autoClean.isEmpty { clean(d.autoClean, auto: true) }
+        if !d.notify.isEmpty { onNotify?(.findings(d.notify)) }
+        onTick?()
+    }
+
+    /// Ignored identities only matter while the process lives.
+    private func pruneIgnored(liveKeys: Set<String>) {
+        let kept = settings.ignoredIdentities.filter { key in
+            liveKeys.contains(key) || ProcIdentity(key: key).map(SweepCore.isAlive) == true
+        }
+        if kept.count != settings.ignoredIdentities.count { settings.ignoredIdentities = kept }
+    }
+
+    // MARK: Actions
+
+    var cleanable: [Finding] { findings.filter { $0.verdict != .observe && $0.cleanable && settings.mode($0.rule) != .list } }
+    var infoOnly: [Finding] {
+        let ids = Set(cleanable.map(\.id))
+        // A big process that already shows up as a running task is not repeated as a memory hog.
+        let inJobs = Set(jobs.flatMap { $0.members.map(\.pid) })
+        return findings.filter { !ids.contains($0.id) && !($0.rule == RuleID.memoryHog && inJobs.contains($0.root.pid)) }
+    }
+    /// Items waiting for automation will go away on their own; the badge counts what needs the user.
+    var badgeCount: Int { cleanable.filter { if case .due = autoStatus[$0.id] { return false }; return true }.count }
+    var pendingAutoCount: Int { cleanable.filter { if case .due = autoStatus[$0.id] { return true }; return false }.count }
+
+    func clean(_ items: [Finding], auto: Bool = false) {
+        guard !readOnly else { return }
+        let todo = items.filter { $0.cleanable && !busy.contains($0.id) }
+        guard !todo.isEmpty else { return }
+        busy.formUnion(todo.map(\.id))
+        if auto { for f in todo { policy.noteAutoClean(rule: f.rule, at: Date()) } }
+        reapQueue.async { [weak self] in
+            var outcomes: [(Finding, Outcome)] = []
+            guard let self else { return }
+            for f in todo {
+                // Manual cleans were confirmed in the panel; automatic ones are checked against the rule's suggestion.
+                let o = self.broker.perform(ActionRequest(resourceID: LeftoversPlugin.id + ":" + f.id, action: LeftoversPlugin.end.id,
+                                                          origin: auto ? .rule(f.rule) : .user, confirmed: !auto))
+                let outcome: Outcome = o.status == .gone ? .gone : o.status == .done ? .cleaned(f.reclaimBytes) : .failed(o.message)
+                outcomes.append((f, outcome))
+            }
+            DispatchQueue.main.async { self.finishClean(outcomes, auto: auto) }
+        }
+    }
+
+    private func finishClean(_ outcomes: [(Finding, Outcome)], auto: Bool) {
+        let ids = Set(outcomes.map { $0.0.id })
+        busy.subtract(ids)
+        findings.removeAll { ids.contains($0.id) }
+        var freed: UInt64 = 0, failed: [String] = []
+        for (f, o) in outcomes {
+            switch o {
+            case .cleaned(let b): freed += b
+            case .gone: break
+            case .failed(let why): failed.append(tr("\(f.displayName)：\(why)", "\(f.displayName): \(why)"))
+            }
+        }
+        let done = outcomes.count - failed.count
+        var msg = tr("已清理 \(done) 项，约 \(formatBytes(freed))", "Cleaned \(enCount(done, "item")), about \(formatBytes(freed))")
+        if !failed.isEmpty { msg += tr("；\(failed.count) 项失败", "; \(failed.count) failed") }
+        show(toast: msg)
+        if auto { onNotify?(.autoCleaned(outcomes.map(\.0), freed: freed, failed: failed)) }
+        reloadJournal()
+        refreshUsage()
+        rescanSoon(1.5)
+    }
+
+    func terminate(_ app: AppUsage, force: Bool = false) {
+        guard !readOnly, !app.otherUser, !app.members.isEmpty else { return }
+        let alert = NSAlert()
+        alert.alertStyle = force ? .critical : .warning
+        alert.messageText = force ? tr("强制结束「\(app.name)」？", "Force quit “\(app.name)”?") : tr("退出「\(app.name)」？", "Quit “\(app.name)”?")
+        let action = force ? tr("会直接结束这 \(app.processes) 个进程，未保存的数据会丢失。", "This ends \(app.processes == 1 ? "its process" : "these \(app.processes) processes") right away. Unsaved data will be lost.")
+            : tr("会先请求程序自己退出，再给它 \(formatAge(4)) 清理时间；不会自动强制结束。", "Mopsy asks the app to quit, then gives it \(formatAge(4)) to clean up. It is never force quit automatically.")
+        alert.informativeText = tr("约占 \(formatBytes(app.bytes))。\n\n\(action)", "Uses about \(formatBytes(app.bytes)).\n\n\(action)")
+            + (force ? tr("\n\n只会处理本次看到的进程，并逐一核对 PID 和启动时间，不会跟着 PID 复用误杀别的程序。", "\n\nOnly the processes seen just now are ended, each checked by PID and start time, so a reused PID never takes down another program.")
+                     : tr("\n\n如果它仍不退出，之后可以再点「强制结束」。", "\n\nIf it still doesn’t quit, you can click “Force Quit” afterwards."))
+        alert.addButton(withTitle: force ? tr("强制结束", "Force Quit") : tr("退出", "Quit"))
+        alert.addButton(withTitle: tr("取消", "Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        reapQueue.async { [weak self] in
+            guard let self else { return }
+            let o = self.broker.perform(ActionRequest(resourceID: AppsPlugin.id + ":" + app.id,
+                                                      action: force ? AppsPlugin.forceQuit.id : AppsPlugin.quit.id,
+                                                      origin: .user, confirmed: true))
+            DispatchQueue.main.async { self.finishTerminate(app, outcome: o, force: force) }
+        }
+    }
+
+    private func finishTerminate(_ app: AppUsage, outcome o: ActionOutcome, force: Bool) {
+        if o.status == .refused || o.status == .needsConfirmation {
+            show(toast: tr("不能结束 \(app.name)：\(o.message)", "Can’t quit \(app.name): \(o.message)"))
+        } else if o.status == .failed && !force {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = tr("「\(app.name)」\(o.message.components(separatedBy: "，").first ?? "还有进程没有退出")",
+                                   "“\(app.name)”: \(o.message.components(separatedBy: ", ").first ?? "some processes haven’t quit")")
+            alert.informativeText = tr("它可能正在保存数据，或者没有响应。要直接强制结束吗？\n\n强制结束会丢失未保存的数据。",
+                                       "It may be saving data, or it isn’t responding. Force quit it now?\n\nForce quitting loses unsaved data.")
+            alert.addButton(withTitle: tr("强制结束", "Force Quit"))
+            alert.addButton(withTitle: tr("稍后处理", "Later"))
+            NSApp.activate(ignoringOtherApps: true)
+            if alert.runModal() == .alertFirstButtonReturn { terminate(app, force: true) }
+        } else {
+            show(toast: o.status == .failed ? tr("强制结束 \(app.name) 时\(o.message)", "Force quitting \(app.name): \(o.message)")
+                                         : tr("\(o.message)（\(app.processes) 个进程）", "\(o.message) (\(enCount(app.processes, "process", "processes")))"))
+        }
+        reloadJournal()
+        refreshUsage()
+    }
+
+    // MARK: Heavy tasks
+
+    func pause(_ job: HeavyJob) {
+        guard !readOnly else { return }
+        let alert = NSAlert()
+        alert.messageText = tr("暂停「\(job.name)」？", "Pause “\(job.name)”?")
+        alert.informativeText = tr("\(job.root.commandLine)\n\(job.session.map { "tmux 会话：\($0)\n" } ?? "")目录：\(job.root.cwd)\n\n"
+            + "暂停后它不再占 CPU，系统可以把它的 \(formatBytes(job.bytes)) 内存慢慢挪到 swap，腾给你正在用的程序。"
+            + "它的进度不会丢，点「继续」就从停下的地方接着跑。\n\n"
+            + "如果它是个服务（比如别的程序连着的 API），暂停期间那些程序会一直等它的回应。退出 Mopsy 时会自动让它继续。",
+            "\(job.root.commandLine)\n\(job.session.map { "tmux session: \($0)\n" } ?? "")Folder: \(job.root.cwd)\n\n"
+            + "While paused it uses no CPU, and macOS can gradually move its \(formatBytes(job.bytes)) of memory to swap, freeing it for the apps you are using. "
+            + "Its progress is kept: click “Resume” and it continues where it stopped.\n\n"
+            + "If it is a service (say, an API other programs talk to), those programs will keep waiting for it while it is paused. Quitting Mopsy resumes it automatically.")
+        alert.addButton(withTitle: tr("暂停", "Pause"))
+        alert.addButton(withTitle: tr("取消", "Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        perform(ActionRequest(resourceID: JobsPlugin.id + ":" + job.id, action: JobsPlugin.pause.id, origin: .user))
+    }
+
+    func resume(_ p: PausedJob) {
+        perform(ActionRequest(resourceID: JobsPlugin.id + ":" + p.id, action: JobsPlugin.resume.id, origin: .user))
+    }
+
+    /// Runs one request on the reap queue. A resource the latest collection describes differently (a task paused a
+    /// moment ago still offers 暂停, not 继续) is collected again once before giving up.
+    private func perform(_ req: ActionRequest) {
+        guard !readOnly else { return }
+        let settings = self.settings, before = lastUsageTable
+        reapQueue.async { [weak self] in
+            guard let self else { return }
+            var o = self.broker.perform(req)
+            if o.status == .refused, let plugin = req.resourceID.split(separator: ":").first.map(String.init) {
+                let ctx = CollectContext(settings: settings, table: ProcTable.snapshot(.full), before: before)
+                _ = self.registry.collect(ctx, only: [plugin])
+                o = self.broker.perform(req)
+            }
+            DispatchQueue.main.async {
+                self.show(toast: o.message)
+                self.refreshUsage()
+            }
+        }
+    }
+
+    /// A button from a plugin section. Anything above 可撤销 is confirmed here first; the broker checks the rest.
+    func act(_ r: Resource, _ a: ActionDescriptor) {
+        guard !readOnly else { return }
+        if a.risk >= .restartable {
+            let alert = NSAlert()
+            alert.alertStyle = a.risk == .destructive ? .critical : .warning
+            alert.messageText = tr("\(a.title)「\(r.title)」？", "\(a.title) “\(r.title)”?")
+            alert.informativeText = [r.subtitle, r.cost.memory > 0 ? tr("约占 \(formatBytes(r.cost.memory))", "Uses about \(formatBytes(r.cost.memory))") : nil,
+                                     a.risk == .destructive ? tr("这个操作可能丢失未保存的数据。", "This may lose unsaved data.")
+                                                            : tr("之后需要的话可以重新启动它。", "You can start it again later if you need it.")]
+                .compactMap { $0 }.joined(separator: "\n\n")
+            alert.addButton(withTitle: a.title)
+            alert.addButton(withTitle: tr("取消", "Cancel"))
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        perform(ActionRequest(resourceID: r.id, action: a.id, origin: .user, confirmed: true))
+    }
+
+    func resumeAllPaused() {
+        jobsPlugin.store.resumeAll()
+        paused = []
+    }
+
+    func end(_ job: HeavyJob) {
+        end(identity: job.root.identity, name: job.name, bytes: job.bytes, detail: job.root.commandLine, resourceID: JobsPlugin.id + ":" + job.id)
+    }
+
+    func end(_ p: PausedJob) {
+        guard let id = ProcIdentity(key: p.root) else { return }
+        end(identity: id, name: p.name, bytes: p.bytes, detail: p.cwd, resourceID: JobsPlugin.id + ":" + p.id)
+    }
+
+    private func end(identity: ProcIdentity, name: String, bytes: UInt64, detail: String, resourceID: String) {
+        guard !readOnly else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = tr("结束「\(name)」？", "End “\(name)”?")
+        alert.informativeText = tr("\(detail)\n\n这是一个正在运行的任务，不是残留进程。结束后它没做完的工作就没了，要再跑得重新启动它。"
+            + "如果只是想先让电脑不卡，可以用「暂停」。",
+            "\(detail)\n\nThis is a running task, not a leftover process. Ending it loses any unfinished work; to run it again you have to start it over. "
+            + "If you only want the Mac to stop lagging for now, use “Pause”.")
+        alert.addButton(withTitle: tr("结束", "End"))
+        alert.addButton(withTitle: tr("取消", "Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        reapQueue.async { [weak self] in
+            guard let self else { return }
+            let o = self.broker.perform(ActionRequest(resourceID: resourceID, action: JobsPlugin.end.id, origin: .user, confirmed: true))
+            DispatchQueue.main.async {
+                self.paused.removeAll { $0.id == identity.key }
+                self.jobs.removeAll { $0.id == identity.key }
+                self.show(toast: o.succeeded ? tr("已结束 \(name)，约腾出 \(formatBytes(bytes))", "Ended \(name), freeing about \(formatBytes(bytes))")
+                                              : tr("结束 \(name) 失败：\(o.message)", "Couldn’t end \(name): \(o.message)"))
+                self.refreshUsage()
+            }
+        }
+    }
+
+    // MARK: Containers
+
+    var idleContainerGroups: [ContainerGroup] {
+        guard settings.dockerEnabled else { return [] }
+        return docker?.groups.filter { $0.isIdle(after: settings.dockerIdleHours) } ?? []
+    }
+
+    /// Every 15 s while the panel is open or an emulated container is running, otherwise every minute.
+    func pollDocker(force: Bool = false) {
+        guard settings.dockerEnabled, !dockerPolling else { if !settings.dockerEnabled { docker = nil }; return }
+        let busy = panelVisible || !(docker?.emulated.isEmpty ?? true)
+        guard force || busy || Date().timeIntervalSince(lastDockerPoll) >= 58 else { return }
+        dockerPolling = true
+        lastDockerPoll = Date()
+        let table = lastScanTable, withDisk = panelVisible
+        dockerQueue.async { [weak self] in
+            guard let self else { return }
+            let status = self.dockerMonitor.poll(procs: table, withDisk: withDisk)
+            let alerts = status.map { self.dockerMonitor.newEmulationAlerts($0) } ?? []
+            DispatchQueue.main.async {
+                self.dockerPolling = false
+                self.docker = status
+                if !alerts.isEmpty && !self.readOnly && self.settings.dockerEmulationAlert { self.onNotify?(.emulated(alerts)) }
+            }
+        }
+    }
+
+    func stopGroup(_ g: ContainerGroup) {
+        guard !readOnly, !stoppingGroups.contains(g.id) else { return }
+        let alert = NSAlert()
+        alert.messageText = tr("停止「\(g.project)」的 \(g.containers.count) 个容器？", "Stop \(enCount(g.containers.count, "container")) of “\(g.project)”?")
+        var info = tr("大约能腾出 \(formatBytes(g.memory)) 内存。容器和数据卷都会保留，数据不会丢。",
+                       "This frees about \(formatBytes(g.memory)) of memory. The containers and volumes are kept, so no data is lost.")
+        if g.connections > 0 { info += tr("\n\n⚠ 现在还有 \(g.connections) 个连接在用它，停了之后用它的程序会连不上。",
+                                         "\n\n⚠ \(enCount(g.connections, "connection")) still \(g.connections == 1 ? "uses" : "use") it. Programs using it won’t be able to connect once it stops.") }
+        else if let t = g.idleFor { info += tr("\n\n已经\(g.idleIsLowerBound ? "至少 " : " ")\(formatAge(t)) 没有程序连接它。",
+                                              "\n\nNothing has connected to it for \(g.idleIsLowerBound ? "at least " : "")\(formatAge(t)).") }
+        info += g.isSupabase ? tr("\n\n要再用时，在项目目录运行 supabase start，或在「清理记录」里点「重新启动」。",
+                                  "\n\nTo use it again, run supabase start in the project folder, or click “Restart” in History.")
+                             : tr("\n\n要再用时，在「清理记录」里点「重新启动」，或运行 docker start。",
+                                  "\n\nTo use it again, click “Restart” in History, or run docker start.")
+        alert.informativeText = info
+        alert.addButton(withTitle: tr("停止", "Stop"))
+        alert.addButton(withTitle: tr("取消", "Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        stoppingGroups.insert(g.id)
+        dockerQueue.async { [weak self] in
+            guard let self else { return }
+            let failures = self.dockerMonitor.stop(g)
+            DispatchQueue.main.async {
+                self.stoppingGroups.remove(g.id)
+                self.journal.append(JournalEntry(stopped: g, failures: failures))
+                self.show(toast: failures.isEmpty ? tr("已停止 \(g.project)，约腾出 \(formatBytes(g.memory))", "Stopped \(g.project), freeing about \(formatBytes(g.memory))")
+                                                  : tr("停止 \(g.project) 时有 \(failures.count) 个容器失败",
+                                                       "\(enCount(failures.count, "container")) of \(g.project) failed to stop"))
+                self.reloadJournal()
+                self.pollDocker(force: true)
+            }
+        }
+    }
+
+    func ignore(_ f: Finding, always: Bool) {
+        if always {
+            let pattern = Settings.protectPattern(for: f.root)
+            if !settings.protectPatterns.contains(pattern) { settings.protectPatterns.append(pattern) }
+            show(toast: tr("以后不再提示匹配「\(pattern)」的进程", "Processes matching “\(pattern)” won’t be reported again"))
+        } else {
+            settings.ignoredIdentities.append(f.root.identity.key)
+            show(toast: tr("这个进程不再提示，直到它退出", "This process won’t be reported again until it exits"))
+        }
+        findings.removeAll { $0.id == f.id }
+    }
+
+    func pause(hours: Double?) {
+        policy.pausedUntil = hours.map { Date().addingTimeInterval($0 * 3600) }
+        objectWillChange.send()
+        onTick?()
+    }
+
+    func didWake() {
+        policy.graceUntil = Date().addingTimeInterval(settings.graceAfterWakeMinutes * 60)
+        _ = cpuSampler.sample()
+        rescanSoon(5)
+    }
+
+    func restartEntry(_ e: JournalEntry) {
+        do {
+            let pid = try restart(e, journal: journal)
+            if e.isContainers {
+                show(toast: tr("已启动 \(e.argv.count) 个容器", "Started \(enCount(e.argv.count, "container"))"))
+                pollDocker(force: true)
+            } else {
+                show(toast: tr("已重新启动，新进程 \(pid)，输出在 ~/Library/Logs/Mopsy/restarted/", "Restarted as process \(pid); output goes to ~/Library/Logs/Mopsy/restarted/"))
+            }
+        } catch {
+            show(toast: tr("重新启动失败：\(error.localizedDescription)", "Restart failed: \(error.localizedDescription)"))
+        }
+        reloadJournal()
+    }
+
+    func reloadJournal() {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self else { return }
+            let entries = self.journal.recent(300)
+            DispatchQueue.main.async { self.journalEntries = entries }
+        }
+    }
+
+    func reloadSettingsFromDisk() { settings = Settings.load() }
+
+    /// "Would have auto-cleaned" counts per rule over the last 7 days, to help decide whether to turn a rule on.
+    func shadowCounts() -> [String: Int] {
+        let since = Date().addingTimeInterval(-7 * 86400)
+        return Dictionary(grouping: journalEntries.filter { $0.kind == .wouldClean && $0.time > since }, by: \.rule).mapValues(\.count)
+    }
+
+    /// Fills the model from `Demo` instead of the machine. Snapshot-only: nothing is scanned, timed or saved.
+    func loadDemo() {
+        precondition(readOnly, "demo data is for read-only snapshot models")
+        var demoSettings = Settings()
+        demoSettings.language = settings.language
+        settings = demoSettings
+        stats = Demo.stats
+        cpu = Demo.cpu
+        paging = Demo.paging
+        history = Demo.history.map { Sample(memory: $0.memory, swap: $0.swap, cpu: $0.cpu) }
+        apps = Demo.apps
+        otherApps = []
+        jobs = Demo.jobs
+        docker = Demo.docker
+        findings = visibleFindings(Demo.findings, settings: settings)
+        var preview = policy
+        autoStatus = decide(findings, settings: settings, state: &preview, now: Date()).status
+        journalEntries = Demo.journal
+        lastScan = Date().addingTimeInterval(-7)
+        aiResources = [
+            Resource(plugin: AgentsPlugin.id, localID: "demo-claude", kind: .agentSession, title: "Claude Code",
+                     subtitle: tr("storefront · 14 个进程 · 4 个 MCP 服务 · 运行 3 小时", "storefront · 14 processes · 4 MCP servers · running 3 h"), cost: Cost(memory: 1_150 << 20),
+                     actions: [AgentsPlugin.end]),
+            Resource(plugin: AgentsPlugin.id, localID: "demo-codex", kind: .agentSession, title: "Codex",
+                     subtitle: tr("billing-api · 5 个进程 · 1 个 MCP 服务 · 运行 40 分钟", "billing-api · 5 processes · 1 MCP server · running 40 min"), cost: Cost(memory: 420 << 20),
+                     actions: [AgentsPlugin.end]),
+            Resource(plugin: LocalModelsPlugin.id, localID: "ollama/qwen3:8b", kind: .model, title: "qwen3:8b",
+                     subtitle: tr("Ollama · 4 分钟后自动卸载", "Ollama · unloads automatically in 4 min"), state: .idle, cost: Cost(memory: 5_300 << 20),
+                     actions: [LocalModelsPlugin.unload]),
+        ]
+    }
+
+    // MARK: Helpers
+
+    private func settingsChanged(from old: Settings) {
+        L10n.language = settings.language
+        settingsBox.value = settings
+        guard !readOnly else { return }
+        saveWork?.cancel()
+        let s = settings
+        let work = DispatchWorkItem { try? s.save() }
+        saveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+        if old.scanIntervalSeconds != settings.scanIntervalSeconds { rescheduleScan() }
+        var a = old, b = settings
+        a.ignoredIdentities = []; b.ignoredIdentities = []
+        if a != b { rescanSoon(0.8) }
+        onTick?()
+    }
+
+    func rescanSoon(_ delay: TimeInterval) {
+        rescanWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.scan() }
+        rescanWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    func show(toast text: String) {
+        toast = text
+        toastWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.toast = nil }
+        toastWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: work)
+    }
+}
+
+/// "1 item", "3 items": English counts for `tr`.
+private func enCount(_ n: Int, _ one: String, _ many: String? = nil) -> String {
+    "\(n) \(n == 1 ? one : many ?? one + "s")"
+}
+
+/// Settings shared with the broker on the reap queue.
+private final class SettingsBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored = Settings()
+    var value: Settings {
+        get { lock.lock(); defer { lock.unlock() }; return stored }
+        set { lock.lock(); stored = newValue; lock.unlock() }
+    }
+}

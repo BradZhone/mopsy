@@ -1,0 +1,85 @@
+# Changelog
+
+All notable user-visible changes are recorded here. Versions are also stored in `VERSION` and embedded in the app bundle at build time.
+
+## [Unreleased]
+
+## [0.9.0] - 2026-12-15
+
+- **ProcSweep is now Mopsy.** The app is `Mopsy.app`, the command is `mopsy`, the plugin API module is `MopsyKit`.
+  Settings, history and the login item move to the new names automatically on first launch.
+- **English.** The menu bar app, notifications and the CLI now speak English as well as Chinese. Mopsy follows the
+  macOS language; change it in Settings → General, per run with `mopsy --lang en|zh`, or with `MOPSY_LANG`.
+- New app icon: a grid of process cells with one lane swept clean by a glowing mint blade; the amber cell is the next leftover.
+- README visuals use made-up demo data only: an animated `mopsy sweep` GIF, English and Chinese panels, and a
+  1280×640 social preview (`scripts/make-terminal-shot.swift`, `scripts/make-social.swift`).
+- `--json` reports memory pressure as a stable `normal` / `warning` / `critical`.
+
+## [0.8.0] - 2026-12-14
+
+- **AI tools.** A new 「AI 工具」 section lists running agent sessions (Claude Code, Codex, Gemini CLI, Cursor,
+  Copilot, opencode, Amp, ZCode and more) with their memory and how many MCP servers each runs, plus models
+  loaded in Ollama and LM Studio (one-click unload) and llama.cpp / MLX / vLLM / Jan servers.
+- Leftovers started by any recognized agent are traced to it, not just ZCode's. While that agent is still running,
+  automation waits for the idle period; once it has exited, the leftover says so.
+- Pause and resume go through the plugin system and a shared store, so a task paused from the CLI
+  (`procsweep act jobs:… pause`) is also resumed when the app quits or starts.
+- Settings → 插件: turn plugins on or off, see the capabilities each declares, and choose what AI agents may do
+  without asking (for the upcoming MCP server and steward).
+- `--snapshot DIR --demo` renders the UI from made-up data; README screenshots now use it.
+
+- Plugin architecture: new `ProcSweepKit` module with resources, actions, risk tiers, capabilities, a plugin
+  registry and an `ActionBroker` that every action goes through. Existing features are now built-in plugins
+  (`leftovers`, `jobs`, `apps`, `containers`); behavior is unchanged.
+- The menu bar app cleans leftovers, quits apps and ends running tasks through the broker. Ending a running
+  task is now recorded in the history.
+- New CLI commands: `procsweep plugins`, `procsweep resources [--json]`, `procsweep act ID ACTION [--yes]`.
+- New settings keys: `disabledPlugins`, `agentAutonomy` (for the upcoming MCP server and steward).
+- `psw` short command, `psw sweep` (dry run by default, `--yes` to clean, ends with a one-line summary),
+  `psw history` and `psw --version`.
+- `scripts/install-release.sh`: install a release without compiling, with SHA-256 verification,
+  `--version`, `--prefix`, `--uninstall`.
+- Plugin manifests declare the platforms they run on, ahead of Linux and Windows support.
+- English README is now the main page (`README.zh-CN.md` for Chinese); added `llms.txt` for AI agents,
+  TRADEMARK.md, CODEOWNERS, Dependabot for workflow actions and a gitleaks secret scan.
+- Docs: architecture overview, plugin guide, code of conduct, PR template, release workflow. Planning and
+  research documents moved out of the repository.
+
+## [0.7.0] - 2026-11-13
+
+- Replaced the generic app icon with the ProcSweep sweep-signal mark: scan ring, live memory waveform, and sweeping status arc.
+- Added a reproducible icon build step so app bundles always use the current icon source.
+- Added MIT licensing, contribution guidelines, security policy, and release metadata for future open-source distribution.
+- Added the logo as a documented PNG asset.
+
+## [0.6.0] - 2026-11-13
+
+- Added expandable controls for programs in “谁在占内存”.
+- Added graceful exit and separately confirmed force termination, with PID + start-time validation.
+- Kept root and other-user processes display-only.
+- Added journal entries for graceful exit, force termination, and failed termination.
+- Hardened adopted-child cleanup without crossing spared subtrees.
+
+## [0.5.0] - 2026-11-02
+
+- Added paging-rate diagnostics and the “正在拖慢电脑的任务” section.
+- Added pause, resume, and explicit end actions for running user tasks.
+- Protected tmux and other terminal multiplexer sessions from leftover classification.
+
+## [0.4.0] - 2026-11-02
+
+- Fixed automatic cleanup being suppressed by long-lived Agent host sessions.
+- Added memory-exhaustion warnings and large-process visibility for other users.
+- Added clearer per-finding automation status.
+
+## [0.3.0] - 2026-10-30
+
+- Added Docker, OrbStack, and Colima container visibility, idle detection, and manual project stop/restart.
+
+## [0.2.0] - 2026-10-30
+
+- Added settings, history, login launch, notifications, growth alerts, and the four rule modes.
+
+## [0.1.0] - 2026-10-30
+
+- Initial menu-bar app, CLI, scanner, safe process-tree reaper, and test suite.
