@@ -35,7 +35,11 @@ done
 say() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-[ "$(uname -s)" = "Darwin" ] || die "Mopsy currently runs on macOS only (Linux and Windows are planned)."
+OS=$(uname -s)
+case "$OS" in
+  Darwin|Linux) ;;
+  *) die "Mopsy runs on macOS and Linux (Windows is planned)." ;;
+esac
 
 quit_app() {
   [ "$LAUNCH" = 1 ] || return 0
@@ -49,6 +53,42 @@ quit_app() {
 remove_link() {
   if [ -L "$1" ] && readlink "$1" | grep -q "Mopsy.app/"; then rm -f "$1"; fi
 }
+
+# Linux: just the command-line tool (with its MCP server and assistant), installed to --prefix.
+if [ "$OS" = Linux ]; then
+  if [ "$UNINSTALL" = 1 ]; then
+    rm -f "$PREFIX/mopsy"
+    say "mopsy removed. Settings and history are kept in ~/.local/share/mopsy and ~/.local/state/mopsy."
+    exit 0
+  fi
+  case "$(uname -m)" in
+    x86_64|amd64) ARCH=x86_64 ;;
+    aarch64|arm64) ARCH=aarch64 ;;
+    *) die "no Linux build for $(uname -m) yet" ;;
+  esac
+  if [ -z "$VERSION" ]; then
+    TAG=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
+    VERSION="${TAG#v}"
+    [ -n "$VERSION" ] || die "could not find the latest release of $REPO"
+  fi
+  TGZ="mopsy-$VERSION-linux-$ARCH.tar.gz"
+  BASE="${MOPSY_DOWNLOAD_BASE:-https://github.com/$REPO/releases/download/v$VERSION}"
+  TMP=$(mktemp -d "${TMPDIR:-/tmp}/mopsy-install.XXXXXX")
+  trap 'rm -rf "$TMP"' EXIT
+  say "Downloading mopsy ${VERSION} for Linux ${ARCH}..."
+  curl -fsSL "$BASE/$TGZ" -o "$TMP/$TGZ" || die "download failed: $BASE/$TGZ"
+  curl -fsSL "$BASE/$TGZ.sha256" -o "$TMP/$TGZ.sha256" || die "checksum download failed"
+  EXPECTED=$(awk '{print $1}' "$TMP/$TGZ.sha256")
+  ACTUAL=$(sha256sum "$TMP/$TGZ" | awk '{print $1}')
+  [ -n "$EXPECTED" ] && [ "$EXPECTED" = "$ACTUAL" ] || die "checksum mismatch for $TGZ"
+  tar -xzf "$TMP/$TGZ" -C "$TMP"
+  mkdir -p "$PREFIX"
+  install -m 0755 "$TMP/mopsy" "$PREFIX/mopsy"
+  say "Installed mopsy $VERSION to $PREFIX/mopsy"
+  case ":$PATH:" in *":$PREFIX:"*) ;; *) say "Add $PREFIX to your PATH to use mopsy." ;; esac
+  say "Try: mopsy sweep    (a dry run; nothing is ended until you add --yes)"
+  exit 0
+fi
 
 if [ "$UNINSTALL" = 1 ]; then
   quit_app

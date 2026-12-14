@@ -7,7 +7,7 @@
 **看清 Mac 为什么卡，安全地把内存要回来。**<br>
 没人用的 dev server、孤儿 MCP 服务、AI agent 丢在后台的任务、跑飞的进程：看得见、说得清、清得掉。
 
-**macOS** · Linux（计划中）· Windows（计划中）
+**macOS** · **Linux**（命令行）· Windows（计划中）
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -41,6 +41,9 @@ brew tap bradzhone/tap && brew trust bradzhone/tap
 brew install --cask mopsy
 
 # 或者用安装脚本（会校验下载文件的 SHA-256）
+curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
+
+# Linux：同一个脚本会把 mopsy 命令（x86_64 或 aarch64）装到 ~/.local/bin
 curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
 
 # 或者从源码安装（只需要 Swift 命令行工具，不需要 Xcode）
@@ -192,7 +195,7 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 ## 后续计划
 
-- **Linux**：先让命令行、MCP 服务和助手在 Linux 上跑起来（无界面的服务器和远程开发机上，agent 留下的东西最多），再做托盘图标。
+- **Linux 托盘图标和面板**（命令行、MCP 服务和助手已经能在 Linux 上用了）。
 - **Windows**：在 Linux 之后。
 - **签名和公证**：有了 Apple 开发者账号之后做，再加上原地自动更新。
 

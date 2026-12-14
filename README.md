@@ -7,7 +7,7 @@
 **Find out why your Mac is slow, and safely take the memory back.**<br>
 Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway tasks: seen, explained, swept.
 
-**macOS** · Linux (planned) · Windows (planned)
+**macOS** · **Linux** (command line) · Windows (planned)
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -52,6 +52,9 @@ brew tap bradzhone/tap && brew trust bradzhone/tap
 brew install --cask mopsy
 
 # Or the install script (verifies the SHA-256 of the download)
+curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
+
+# Linux: the same script installs the mopsy command (x86_64 or aarch64) into ~/.local/bin
 curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
 
 # Or build from source (Swift command line tools only, no Xcode)
@@ -124,8 +127,7 @@ mopsy                             # in a terminal: a small menu of the above
 
 ## Roadmap
 
-- **Linux:** the CLI, MCP server and assistant on Linux first (headless servers and remote dev boxes are where
-  agents leave the most behind), then a tray icon.
+- **Linux tray icon** and panel (the command line, MCP server and assistant already run on Linux).
 - **Windows** after Linux.
 - **Signed and notarized builds** once there is an Apple Developer account, then in-place updates.
 

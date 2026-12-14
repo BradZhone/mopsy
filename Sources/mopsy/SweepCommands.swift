@@ -20,10 +20,10 @@ enum SweepCommands {
 
     /// The version of the app bundle this CLI ships in; "dev" for a plain `swift build`.
     static var version: String {
-        guard let exe = Bundle.main.executableURL?.resolvingSymlinksInPath() else { return "dev" }
+        guard let exe = Bundle.main.executableURL?.resolvingSymlinksInPath() else { return builtVersion }
         // …/Mopsy.app/Contents/Resources/mopsy → …/Mopsy.app/Contents/Info.plist
         let plist = exe.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Info.plist")
-        guard let d = NSDictionary(contentsOf: plist), let v = d["CFBundleShortVersionString"] as? String else { return "dev" }
+        guard let d = NSDictionary(contentsOf: plist), let v = d["CFBundleShortVersionString"] as? String else { return builtVersion }
         return v
     }
 

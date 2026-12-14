@@ -65,11 +65,16 @@ enum LifecycleCommands {
             print(tr("这份 Mopsy 是用 Homebrew 装的，请运行：brew upgrade --cask mopsy", "This Mopsy was installed with Homebrew; run: brew upgrade --cask mopsy"))
             return 0
         }
+        #if os(Linux)
+        print(tr("运行这条命令更新：", "To update, run:") + "\n  curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash -s -- --prefix \(linkDirectory)")
+        return 0
+        #else
         guard let app = appBundle else {
             print(tr("这是开发版本，请用 git pull && ./scripts/install.sh 更新。", "This is a development build; update with git pull && ./scripts/install.sh."))
             return 1
         }
         return installer(["--version", latest, "--apps", app.deletingLastPathComponent().path, "--prefix", linkDirectory])
+        #endif
     }
 
     static func remove(yes: Bool) -> Int32 {
@@ -77,6 +82,15 @@ enum LifecycleCommands {
             print(tr("这份 Mopsy 是用 Homebrew 装的，请运行：brew uninstall --cask mopsy", "This Mopsy was installed with Homebrew; run: brew uninstall --cask mopsy"))
             return 0
         }
+        #if os(Linux)
+        let exe = Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? ""
+        guard yes else {
+            print(tr("会删除 \(exe)；设置和清理记录会保留。确认请运行：mopsy remove --yes", "This deletes \(exe); settings and history are kept. To confirm: mopsy remove --yes"))
+            return 3
+        }
+        do { try FileManager.default.removeItem(atPath: exe); print(tr("已删除 \(exe)", "Removed \(exe)")); return 0 }
+        catch { print(error.localizedDescription); return 1 }
+        #else
         guard let app = appBundle else { print(tr("这是开发版本，没有安装可以移除。", "This is a development build; nothing is installed.")); return 1 }
         guard yes else {
             print(tr("会退出并删除 \(app.path)、命令行链接和开机自启；设置和清理记录会保留。确认请运行：mopsy remove --yes",
@@ -84,6 +98,7 @@ enum LifecycleCommands {
             return 3
         }
         return installer(["--uninstall", "--apps", app.deletingLastPathComponent().path, "--prefix", linkDirectory])
+        #endif
     }
 
     /// Where the `mopsy` link that launched us lives (~/.local/bin by default).

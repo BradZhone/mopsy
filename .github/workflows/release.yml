@@ -9,7 +9,38 @@ permissions:
   contents: write
 
 jobs:
+  linux:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    container: swift:6.1-noble
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build a self-contained CLI
+        run: swift build -c release --product mopsy --static-swift-stdlib
+      - name: Test
+        run: swift test
+        env:
+          MOPSY_LANG: zh
+      - name: Package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist && cp .build/release/mopsy dist/
+          dist/mopsy --version
+          tar -czf "dist/mopsy-$VERSION-linux-${{ matrix.arch }}.tar.gz" -C dist mopsy
+          (cd dist && sha256sum "mopsy-$VERSION-linux-${{ matrix.arch }}.tar.gz" > "mopsy-$VERSION-linux-${{ matrix.arch }}.tar.gz.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/mopsy-*-linux-*
+
   release:
+    needs: linux
     # The runner image's own Xcode toolchain (Swift 6.1 or newer); the package needs no specific version.
     runs-on: macos-latest
     steps:
@@ -44,6 +75,11 @@ jobs:
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$T/bin/mopsy" mcp | grep -q can_start
           bash scripts/install-release.sh --uninstall --apps "$T/Applications" --prefix "$T/bin" --no-launch
           test ! -e "$T/Applications/Mopsy.app"
+      - name: Fetch the Linux builds
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/linux
+          merge-multiple: true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -52,5 +88,5 @@ jobs:
           NOTES=RELEASE_NOTES_$VERSION.md
           if [ -f "$NOTES" ]; then ARGS=(--notes-file "$NOTES"); else ARGS=(--generate-notes); fi
           case "$VERSION" in *-*) ARGS+=(--prerelease) ;; esac
-          gh release create "$GITHUB_REF_NAME" "dist/Mopsy-$VERSION.zip" "dist/Mopsy-$VERSION.zip.sha256" \
+          gh release create "$GITHUB_REF_NAME" "dist/Mopsy-$VERSION.zip" "dist/Mopsy-$VERSION.zip.sha256" dist/linux/* \
             --title "Mopsy $VERSION" "${ARGS[@]}"

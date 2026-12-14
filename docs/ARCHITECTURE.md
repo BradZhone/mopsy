@@ -51,6 +51,7 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 
 | Path | What |
 | --- | --- |
+| `Sources/SweepCore/Linux.swift` | the Linux kernel: the same `ProcTable`, `SystemStats`, `SocketMap`, `startTime(of:)` and `systemUptime()` read from /proc, PSI and /proc/net/tcp |
 | `Sources/SweepCore` | kernel: `Agents` (AI agent recognition), `ProcTable`, `System`, `Sockets`, `Launchd`, `Rules`, `Scanner`, `Policy`, `Reaper`, `HeavyJobs`, `AppControl`, `Docker*`, `Journal`, `Settings`, `Present` |
 | `Sources/MopsyKit` | `Model` (resources, actions, outcomes), `Plugin` (manifest, capabilities, contexts), `Registry`, `Broker`, `Coordination` (tasks agents register, requests waiting for the user; small owner-only JSON files shared by the app, CLI and MCP server) |
 | `Sources/SweepPlugins` | built-in plugins and `Builtins.plugins()` |

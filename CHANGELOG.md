@@ -4,6 +4,17 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+- **Linux.** The `mopsy` command, its MCP server and the assistant now run on Linux (x86_64 and aarch64), built on
+  a /proc kernel: process table, identities from `/proc/<pid>/stat` start times, memory (RSS + swap), paging from
+  `/proc/vmstat`, memory pressure from PSI, TCP sockets from `/proc/net/tcp`. Leftovers, running tasks, AI agent
+  sessions, local models, containers, developer caches and plugins work there too; data lives under XDG paths
+  (`~/.local/share/mopsy`, `~/.local/state/mopsy`) and the Trash is the freedesktop one.
+- Install on Linux with the same script (`curl … install-release.sh | bash`), which now fetches a self-contained
+  `mopsy-<version>-linux-<arch>.tar.gz` and checks its SHA-256.
+- CI builds, tests and smoke-tests the CLI on Linux for every push; releases ship Linux builds alongside the Mac app.
+
 ## [1.0.0] - 2026-12-15
 
 Mopsy 1.0: everything planned for the Mac is in.
