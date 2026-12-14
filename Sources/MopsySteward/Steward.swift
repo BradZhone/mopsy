@@ -1,7 +1,9 @@
 import Foundation
 import MopsyKit
 import MopsyMCP
+#if canImport(Security)
 import Security
+#endif
 import SweepCore
 
 /// The built-in assistant: the user's own model, given Mopsy's MCP tools plus a small memory. It acts as an agent
@@ -173,23 +175,34 @@ public enum Redactor {
     }
 }
 
-/// The assistant's API key, in the login Keychain.
+/// The assistant's API key: the login Keychain on macOS, an owner-only file under ~/.config/mopsy on Linux.
 public enum Keychain {
     static let service = "io.github.bradzhone.mopsy.assistant"
 
     /// `MOPSY_LLM_KEY` in the environment wins, so the CLI can run without a Keychain prompt.
     public static var apiKey: String? {
         if let env = ProcessInfo.processInfo.environment["MOPSY_LLM_KEY"], !env.isEmpty { return env }
+        #if canImport(Security)
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                 kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
         var item: CFTypeRef?
         guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
         return String(data: data, encoding: .utf8)
+        #else
+        return (try? String(contentsOfFile: keyFile, encoding: .utf8)).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+        #endif
     }
+
+    #if !canImport(Security)
+    static var keyFile: String {
+        (ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"] ?? NSHomeDirectory() + "/.config") + "/mopsy/assistant-key"
+    }
+    #endif
 
     /// Saves (or with an empty key, deletes) the key.
     @discardableResult
     public static func setAPIKey(_ key: String) -> Bool {
+        #if canImport(Security)
         let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
         SecItemDelete(base as CFDictionary)
         guard !key.isEmpty else { return true }
@@ -197,6 +210,13 @@ public enum Keychain {
         add[kSecValueData as String] = Data(key.utf8)
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
         return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+        #else
+        guard !key.isEmpty else { try? FileManager.default.removeItem(atPath: keyFile); return true }
+        let dir = (keyFile as NSString).deletingLastPathComponent
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        guard FileManager.default.createFile(atPath: keyFile, contents: Data(key.utf8), attributes: [.posixPermissions: 0o600]) else { return false }
+        return true
+        #endif
     }
 
     public static var hasKey: Bool { apiKey != nil }

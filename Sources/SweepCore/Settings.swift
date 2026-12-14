@@ -165,11 +165,24 @@ public struct Settings: Codable, Equatable {
 
 public enum Paths {
     public static var supportDir: URL {
+        #if os(Linux)
+        // XDG: ~/.local/share/mopsy unless XDG_DATA_HOME says otherwise.
+        let base = ProcessInfo.processInfo.environment["XDG_DATA_HOME"].map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/share")
+        return base.appendingPathComponent("mopsy")
+        #else
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Mopsy")
+        #endif
     }
     public static var settingsFile: URL { supportDir.appendingPathComponent("settings.json") }
     public static var logsDir: URL {
+        #if os(Linux)
+        let base = ProcessInfo.processInfo.environment["XDG_STATE_HOME"].map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/state")
+        return base.appendingPathComponent("mopsy")
+        #else
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Mopsy")
+        #endif
     }
     public static var journalFile: URL { logsDir.appendingPathComponent("journal.jsonl") }
     public static var restartLogsDir: URL { logsDir.appendingPathComponent("restarted") }

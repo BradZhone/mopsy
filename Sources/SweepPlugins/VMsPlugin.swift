@@ -10,7 +10,7 @@ public final class VMsPlugin: ResourcePlugin {
     public var manifest: PluginManifest {
         PluginManifest(id: Self.id, name: tr("虚拟机与集群", "VMs and clusters"),
                        summary: tr("Colima、Podman、Lima、minikube、k3d、UTM、Tart、Parallels 里正在运行的虚拟机", "Running VMs in Colima, Podman, Lima, minikube, k3d, UTM, Tart and Parallels"),
-                       kinds: [.vm], audience: .developer, capabilities: [.runCommands])
+                       kinds: [.vm], audience: .developer, capabilities: [.runCommands], platforms: [.macOS])
     }
     public static var stop: ActionDescriptor { ActionDescriptor(id: "stop", title: tr("停止", "Stop"), risk: .restartable, automatable: false) }
     /// Saves the VM's state to disk and frees its memory; resuming picks up where it was.

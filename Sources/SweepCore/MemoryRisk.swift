@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 
 /// How close the Mac is to the "Your system has run out of application memory" dialog, where macOS pauses
@@ -46,17 +50,22 @@ public struct MemoryRisk: Equatable {
     }
 }
 
+#if os(macOS)
 public func systemUptime(now: Date = Date()) -> TimeInterval {
     var tv = timeval()
     var size = MemoryLayout<timeval>.size
     guard sysctlbyname("kern.boottime", &tv, &size, nil, 0) == 0, tv.tv_sec > 0 else { return 0 }
     return now.timeIntervalSince1970 - Double(tv.tv_sec)
 }
+#endif
 
 /// Big processes owned by other users (root services, other accounts). proc_pid_rusage refuses those for an
 /// unprivileged app, but `top` is setuid root and reports the same footprint number Activity Monitor shows.
 /// About 0.4 s of CPU, so callers run it at most once a minute.
 public func otherUsersBigProcesses(minBytes: UInt64 = 300 << 20, limit: Int = 4) -> [AppUsage] {
+    #if os(Linux)
+    return linuxOtherUsersBigProcesses(minBytes: minBytes, limit: limit)
+    #else
     let task = Process()
     task.executableURL = URL(fileURLWithPath: "/usr/bin/top")
     task.arguments = ["-l", "1", "-o", "mem", "-n", "25", "-stats", "pid,uid,mem"]
@@ -68,6 +77,7 @@ public func otherUsersBigProcesses(minBytes: UInt64 = 300 << 20, limit: Int = 4)
     task.waitUntilExit()
     return parseTopOtherUsers(String(decoding: data, as: UTF8.self), me: getuid(), minBytes: minBytes, limit: limit,
                               path: pidPath)
+    #endif
 }
 
 func parseTopOtherUsers(_ text: String, me: uid_t, minBytes: UInt64, limit: Int, path: (pid_t) -> String?) -> [AppUsage] {
@@ -105,7 +115,17 @@ private func systemOwned(_ path: String) -> Bool {
     ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/usr/bin/"].contains { path.hasPrefix($0) }
 }
 
+#if os(macOS)
 private func pidPath(_ pid: pid_t) -> String? {
     var buf = [CChar](repeating: 0, count: 4096)
     return proc_pidpath(pid, &buf, 4096) > 0 ? String(cString: buf) : nil
+}
+#endif
+
+/// Other users' big processes from a process table (Linux: /proc shows every user's memory without root).
+func bigProcessesOfOtherUsers(_ table: ProcTable, me: uid_t, minBytes: UInt64, limit: Int) -> [AppUsage] {
+    table.procs.values.filter { $0.uid != me && $0.footprint >= minBytes && !systemOwned($0.path) }
+        .sorted { $0.footprint > $1.footprint }.prefix(limit)
+        .map { p in AppUsage(name: p.name + (p.uid == 0 ? tr("（系统服务）", " (system service)") : tr("（其他用户）", " (other user)")),
+                             bytes: p.footprint, processes: 1, ownerGone: false, otherUser: true) }
 }

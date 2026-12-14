@@ -1,5 +1,11 @@
+#if canImport(AppKit)
 import AppKit
+#endif
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 
 /// Result of asking one memory group to exit. A graceful exit never escalates to SIGKILL; the user can choose
@@ -48,9 +54,11 @@ public func terminateAppUsage(_ app: AppUsage, force: Bool, grace: TimeInterval 
         for id in live where isAlive(id) { kill(id.pid, SIGKILL) }
     } else {
         var askedApp = false
+        #if canImport(AppKit)
         if let primary, isAlive(primary), let running = NSRunningApplication(processIdentifier: primary.pid) {
             askedApp = running.terminate()
         }
+        #endif
         for id in live where isAlive(id) {
             // Let NSRunningApplication perform the GUI app's graceful shutdown. Its helpers and command-line
             // groups still need an ordinary TERM, and a failed terminate request falls back to TERM for the app.

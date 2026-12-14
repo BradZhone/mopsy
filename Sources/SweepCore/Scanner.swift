@@ -1,5 +1,11 @@
+#if canImport(AppKit)
 import AppKit
+#endif
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 
 public struct Finding: Identifiable {
     public let rule: String
@@ -72,7 +78,13 @@ public struct ScanInputs {
             before: first, after: table,
             sockets: SocketMap.scan(table.procs.values.filter { $0.uid == uid }.map(\.pid)),
             launchd: LaunchdPrograms.load(), uid: uid, now: Date(),
-            isRegisteredApp: { NSRunningApplication(processIdentifier: $0.pid) != nil },
+            isRegisteredApp: { p in
+                #if canImport(AppKit)
+                return NSRunningApplication(processIdentifier: p.pid) != nil
+                #else
+                return false
+                #endif
+            },
             isAlive: { kill($0, 0) == 0 || errno == EPERM },
             fileModified: { (try? FileManager.default.attributesOfItem(atPath: $0))?[.modificationDate] as? Date })
     }

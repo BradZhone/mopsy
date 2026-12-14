@@ -10,7 +10,7 @@ public final class DevServicesPlugin: ResourcePlugin {
     public var manifest: PluginManifest {
         PluginManifest(id: Self.id, name: tr("开发服务", "Dev services"),
                        summary: tr("brew services、模拟器、Android 模拟器、Gradle / Kotlin 守护进程", "brew services, simulators, Android emulators, Gradle / Kotlin daemons"),
-                       kinds: [.service], audience: .developer, capabilities: [.readProcesses, .runCommands, .signalProcesses])
+                       kinds: [.service], audience: .developer, capabilities: [.readProcesses, .runCommands, .signalProcesses], platforms: [.macOS])
     }
     public static var stop: ActionDescriptor { ActionDescriptor(id: "stop", title: tr("停止", "Stop"), risk: .restartable, automatable: false) }
 

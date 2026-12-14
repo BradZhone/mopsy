@@ -1,0 +1,34 @@
+name: Linux
+
+on:
+  push:
+    branches: [main, linux]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: swift:6.1-noble
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+      - name: Show toolchain
+        run: swift --version && uname -a
+      - name: Build
+        run: swift build -c release --product mopsy
+      - name: Test
+        run: swift test
+        env:
+          MOPSY_LANG: zh
+      - name: Smoke test the CLI on a real Linux process table
+        run: |
+          B=.build/release/mopsy
+          MOPSY_LANG=en $B status
+          MOPSY_LANG=en $B plugins
+          MOPSY_LANG=en $B resources --plugin jobs,apps,leftovers
+          ( cd /tmp && nohup python3 -m http.server 0 >/dev/null 2>&1 & ) ; sleep 2
+          MOPSY_LANG=en $B sweep --min-age 0
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","arguments":{}}}' | $B mcp | head -c 400

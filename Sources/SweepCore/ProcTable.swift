@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 
 public struct Proc {
@@ -65,6 +69,21 @@ public struct ProcTable {
         self.takenAt = takenAt
     }
 
+    public func tree(_ root: pid_t) -> [pid_t] {
+        var out: [pid_t] = [], stack = [root]
+        while let p = stack.popLast() { out.append(p); stack.append(contentsOf: children[p] ?? []) }
+        return out
+    }
+
+    public func ancestors(_ pid: pid_t) -> [pid_t] {
+        var out: [pid_t] = [], cur = procs[pid]?.ppid ?? 0
+        while cur > 1, let p = procs[cur], !out.contains(cur) { out.append(cur); cur = p.ppid }
+        return out
+    }
+}
+
+#if os(macOS)
+extension ProcTable {
     public static func snapshot(_ detail: Detail = .full, uid: uid_t = getuid()) -> ProcTable {
         var out: [Proc] = []
         for kp in kinfoAll() {
@@ -87,18 +106,6 @@ public struct ProcTable {
             out.append(p)
         }
         return ProcTable(procs: out)
-    }
-
-    public func tree(_ root: pid_t) -> [pid_t] {
-        var out: [pid_t] = [], stack = [root]
-        while let p = stack.popLast() { out.append(p); stack.append(contentsOf: children[p] ?? []) }
-        return out
-    }
-
-    public func ancestors(_ pid: pid_t) -> [pid_t] {
-        var out: [pid_t] = [], cur = procs[pid]?.ppid ?? 0
-        while cur > 1, let p = procs[cur], !out.contains(cur) { out.append(cur); cur = p.ppid }
-        return out
     }
 }
 
@@ -147,6 +154,7 @@ private func fillDetails(_ p: inout Proc) {
     guard sysctl(&mib, 3, &buf, &size, nil, 0) == 0 else { return }
     (p.argv, p.env) = parseProcArgs(Array(buf.prefix(size)))
 }
+#endif
 
 /// KERN_PROCARGS2 layout: int32 argc, exec path, NUL padding, argv[argc], env..., then "apple" strings.
 func parseProcArgs(_ buf: [UInt8]) -> ([String], [String: String]) {

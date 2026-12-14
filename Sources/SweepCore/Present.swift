@@ -1,5 +1,11 @@
+#if canImport(AppKit)
 import AppKit
+#endif
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 
 public func formatBytes(_ b: UInt64) -> String {
     let g = Double(b) / 1_073_741_824
@@ -114,6 +120,7 @@ public struct AppUsage: Identifiable {
     }
 }
 
+#if os(macOS)
 private typealias ResponsibleFn = @convention(c) (pid_t) -> pid_t
 private let responsibleFn: ResponsibleFn? = {
     guard let sym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid") else { return nil }
@@ -126,6 +133,10 @@ public func responsiblePid(_ pid: pid_t) -> pid_t {
     let r = fn(pid)
     return r > 0 ? r : pid
 }
+#else
+/// Linux has no app ownership to look up: each process is its own group.
+public func responsiblePid(_ pid: pid_t) -> pid_t { pid }
+#endif
 
 /// Groups processes by responsible app. The group a process belongs to never changes during its life,
 /// so it is looked up once per process identity: LaunchServices queries were most of the app's idle CPU.
@@ -171,6 +182,10 @@ public final class AppUsageCache {
     }
 
     private func lookup(_ p: Proc, _ table: ProcTable) -> Owner {
+        #if !canImport(AppKit)
+        // No app bundles: group by program name (all the `node` processes together, and so on).
+        return Owner(base: p.name, restarted: nil, gone: false, responsible: nil)
+        #else
         let rp = responsiblePid(p.pid)
         let owner = table.procs[rp]
         let live = NSRunningApplication(processIdentifier: rp)
@@ -185,6 +200,7 @@ public final class AppUsageCache {
         let mains = String(p.path[..<r.lowerBound]) + ".app/Contents/MacOS/"
         let restarted = table.procs.values.contains { $0.path.hasPrefix(mains) && $0.startTime > p.startTime }
         return Owner(base: name, restarted: restarted, gone: restarted, responsible: owner?.identity)
+        #endif
     }
 }
 

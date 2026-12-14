@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import MopsyKit
 import SweepCore
 
@@ -140,7 +143,9 @@ public final class LocalModelsPlugin: ResourcePlugin {
         let done = DispatchSemaphore(value: 0)
         var result: (Int, Any?)?
         let config = URLSessionConfiguration.ephemeral
+        #if os(macOS)
         config.connectionProxyDictionary = [:]  // never route loopback through a proxy
+        #endif
         let session = URLSession(configuration: config)
         session.dataTask(with: req) { data, response, _ in
             if let http = response as? HTTPURLResponse {

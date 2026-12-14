@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 
 public enum DockerError: Error, CustomStringConvertible {
@@ -21,7 +25,11 @@ struct UnixHTTP {
     struct Response { let status: Int; let body: Data }
 
     func request(_ method: String, _ target: String, timeout: TimeInterval = 3) throws -> Response {
+        #if os(Linux)
+        let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue), 0)
+        #else
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        #endif
         guard fd >= 0 else { throw DockerError.unavailable("socket()") }
         defer { close(fd) }
         var tv = timeval(tv_sec: Int(timeout), tv_usec: Int32((timeout - floor(timeout)) * 1e6))
@@ -34,7 +42,9 @@ struct UnixHTTP {
         let bytes = Array(path.utf8)
         guard bytes.count < MemoryLayout.size(ofValue: addr.sun_path) else { throw DockerError.unavailable("socket path too long") }
         addr.sun_family = sa_family_t(AF_UNIX)
+        #if os(macOS)
         addr.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
+        #endif
         withUnsafeMutableBytes(of: &addr.sun_path) { raw in
             for (i, b) in bytes.enumerated() { raw[i] = b }
             raw[bytes.count] = 0
@@ -113,7 +123,9 @@ public final class DockerClient {
         candidates += [("OrbStack", home + "/.orbstack/run/docker.sock"),
                        ("Docker Desktop", home + "/.docker/run/docker.sock"),
                        ("Colima", home + "/.colima/default/docker.sock"),
-                       ("Docker", "/var/run/docker.sock")]
+                       ("Docker", "/var/run/docker.sock"),
+                       ("Docker (rootless)", (ProcessInfo.processInfo.environment["XDG_RUNTIME_DIR"] ?? "/run/user/\(getuid())") + "/docker.sock"),
+                       ("Podman", (ProcessInfo.processInfo.environment["XDG_RUNTIME_DIR"] ?? "/run/user/\(getuid())") + "/podman/podman.sock")]
         for (name, path) in candidates where FileManager.default.fileExists(atPath: path) {
             let c = DockerClient(engine: name, socket: path)
             if (try? c.http.request("GET", "/_ping", timeout: 1))?.status == 200 { return c }

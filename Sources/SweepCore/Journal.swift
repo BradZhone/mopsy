@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 
 /// One line of `~/Library/Logs/Mopsy/journal.jsonl`. Environment variables are deliberately not stored:

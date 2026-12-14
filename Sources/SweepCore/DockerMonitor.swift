@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 
 /// Polls the Docker engine and keeps what one poll cannot know on its own: the previous CPU sample (for CPU %),

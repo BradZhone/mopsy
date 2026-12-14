@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 
 public struct TCPEndpoint: Hashable {
     public let localPort: Int
@@ -34,6 +38,7 @@ public struct SocketMap {
         ownerOfListen = listen
     }
 
+    #if os(macOS)
     public static func scan(_ pids: [pid_t]) -> SocketMap {
         var byPid: [pid_t: SocketInfo] = [:]
         for pid in pids {
@@ -62,6 +67,7 @@ public struct SocketMap {
         }
         return SocketMap(byPid: byPid)
     }
+    #endif
 
     /// Inbound connections to the tree's listening ports whose other end is outside the tree.
     /// A peer we cannot see (other uid, or a remote host) counts as outside.
@@ -98,9 +104,11 @@ public struct SocketMap {
     }
 }
 
+#if os(macOS)
 private func isWildcard(_ ini: in_sockinfo) -> Bool {
     if ini.insi_vflag & UInt8(INI_IPV6) != 0 {
         return withUnsafeBytes(of: ini.insi_laddr.ina_6) { $0.allSatisfy { $0 == 0 } }
     }
     return ini.insi_laddr.ina_46.i46a_addr4.s_addr == 0
 }
+#endif

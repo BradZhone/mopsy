@@ -38,7 +38,7 @@ public final class DiskPlugin: ResourcePlugin {
 
     /// `trasher`: moves a folder to the Trash; tests pass one that doesn't touch the user's Trash.
     public init(home: String = NSHomeDirectory(), projectRoots: [String]? = nil, sizer: @escaping Sizer = DiskPlugin.du,
-                trasher: @escaping Trasher = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) {
+                trasher: @escaping Trasher = DiskPlugin.moveToTrash) {
         self.home = home
         self.sizer = sizer
         self.trasher = trasher
@@ -51,6 +51,23 @@ public final class DiskPlugin: ResourcePlugin {
         guard let r = runCommand("/usr/bin/du", ["-sk", "-x", path], timeout: 10), r.status == 0,
               let kb = r.out.split(whereSeparator: { $0 == "\t" || $0 == " " }).first.flatMap({ UInt64($0) }) else { return nil }
         return kb * 1024
+    }
+
+    /// The Finder's Trash on macOS; the freedesktop.org Trash (~/.local/share/Trash) on Linux.
+    public static let moveToTrash: Trasher = { url in
+        #if os(macOS)
+        try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+        #else
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let trash = (ProcessInfo.processInfo.environment["XDG_DATA_HOME"] ?? home + "/.local/share") + "/Trash"
+        try FileManager.default.createDirectory(atPath: trash + "/files", withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: trash + "/info", withIntermediateDirectories: true)
+        var name = url.lastPathComponent, n = 1
+        while FileManager.default.fileExists(atPath: trash + "/files/" + name) { n += 1; name = url.lastPathComponent + ".\(n)" }
+        let stamp = ISO8601DateFormatter().string(from: Date()).prefix(19)
+        try "[Trash Info]\nPath=\(url.path)\nDeletionDate=\(stamp)\n".write(toFile: trash + "/info/" + name + ".trashinfo", atomically: true, encoding: .utf8)
+        try FileManager.default.moveItem(atPath: url.path, toPath: trash + "/files/" + name)
+        #endif
     }
 
     public func capability(for action: String) -> Capability? {

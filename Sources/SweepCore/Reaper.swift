@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 
 public struct ReapReport: Codable {
@@ -130,6 +134,7 @@ public func reap(_ target: ProcIdentity, sparing: [ProcIdentity] = [], grace: Ti
     return report
 }
 
+#if os(macOS)
 /// Start time of a live, non-zombie pid. Zombies and dead pids return nil.
 public func startTime(of pid: pid_t) -> Date? {
     var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
@@ -139,6 +144,7 @@ public func startTime(of pid: pid_t) -> Date? {
     let t = kp.kp_proc.p_un.__p_starttime
     return Date(timeIntervalSince1970: Double(t.tv_sec) + Double(t.tv_usec) / 1e6)
 }
+#endif
 
 public func isAlive(_ id: ProcIdentity) -> Bool { isSame(id.pid, id.startTime) }
 

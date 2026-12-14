@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// The two wire formats the assistant speaks. Between them they cover OpenAI, OpenRouter, DeepSeek, Qwen, Kimi, GLM,
 /// company gateways and local servers (Ollama, LM Studio, llama.cpp) on one side, and Anthropic and its gateways on

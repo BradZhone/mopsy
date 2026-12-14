@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 
 /// A task of the user's that is running right now and using a lot of memory or CPU. Not a leftover, so it is

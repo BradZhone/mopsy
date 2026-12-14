@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 
 public enum PressureLevel: Int, Codable, Comparable {
@@ -31,6 +35,10 @@ public struct SystemStats {
     public var memoryFraction: Double { totalMemory == 0 ? 0 : min(1, Double(memoryUsed) / Double(totalMemory)) }
     public var swapFreeFraction: Double { swapTotal == 0 ? 1 : Double(swapTotal - min(swapUsed, swapTotal)) / Double(swapTotal) }
 
+}
+
+#if os(macOS)
+extension SystemStats {
     public static func read() -> SystemStats {
         var total: UInt64 = 0
         var size = MemoryLayout<UInt64>.size
@@ -74,6 +82,11 @@ public struct SystemStats {
 
 private let hostPort = mach_host_self()
 
+/// Bytes in one VM page.
+public let pageSize = UInt64(vm_kernel_page_size)
+#endif
+
+
 /// Bytes per second moved between RAM and swap, smoothed over the last few samples.
 public final class PagingSampler {
     private var last: (ins: UInt64, outs: UInt64, at: Date)?
@@ -84,7 +97,7 @@ public final class PagingSampler {
         defer { last = (s.swapIns, s.swapOuts, now) }
         guard let last, now > last.at, s.swapIns >= last.ins, s.swapOuts >= last.outs else { return smoothed }
         let pages = Double(s.swapIns - last.ins + s.swapOuts - last.outs)
-        let rate = pages * Double(vm_kernel_page_size) / now.timeIntervalSince(last.at)
+        let rate = pages * Double(pageSize) / now.timeIntervalSince(last.at)
         smoothed = smoothed == 0 ? rate : smoothed * 0.6 + rate * 0.4
         return smoothed
     }
@@ -97,6 +110,16 @@ public final class CPUSampler {
 
     /// 0...1, or nil on the first call.
     public func sample() -> Double? {
+        guard let now = cpuTicks() else { return nil }
+        defer { last = now }
+        guard let last, now.total > last.total else { return nil }
+        return Double(now.busy - last.busy) / Double(now.total - last.total)
+    }
+}
+
+#if os(macOS)
+/// Busy and total CPU ticks since boot, all cores.
+func cpuTicks() -> (busy: UInt64, total: UInt64)? {
         var info = host_cpu_load_info()
         var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info>.size / MemoryLayout<integer_t>.size)
         let kr = withUnsafeMutablePointer(to: &info) {
@@ -105,9 +128,6 @@ public final class CPUSampler {
         guard kr == KERN_SUCCESS else { return nil }
         let t = info.cpu_ticks
         let user = UInt64(t.0), system = UInt64(t.1), idle = UInt64(t.2), nice = UInt64(t.3)
-        let now = (busy: user + system + nice, total: user + system + nice + idle)
-        defer { last = now }
-        guard let last, now.total > last.total else { return nil }
-        return Double(now.busy - last.busy) / Double(now.total - last.total)
-    }
+        return (busy: user + system + nice, total: user + system + nice + idle)
 }
+#endif
