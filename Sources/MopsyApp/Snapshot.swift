@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import SweepCore
+import MopsyCore
 
 /// `MopsyApp --snapshot DIR [dark] [--demo]`: renders the panel and each settings tab to PNGs, then exits.
 /// Live data by default; `--demo` uses the made-up machine in `Demo`, for pictures that get published.

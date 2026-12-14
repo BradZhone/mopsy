@@ -47,7 +47,7 @@ swift scripts/make-icon.swift /tmp/mopsy-icon.png 1024 && swift scripts/make-soc
 
 ## Code style
 
-Match the surrounding Swift style: small focused types, comments where a platform behavior is non-obvious, and no unnecessary abstraction. Prefer the existing Swift Testing suite over XCTest. Keep the CLI and app on the same `SweepCore` behavior instead of duplicating process logic.
+Match the surrounding Swift style: small focused types, comments where a platform behavior is non-obvious, and no unnecessary abstraction. Prefer the existing Swift Testing suite over XCTest. Keep the CLI and app on the same `MopsyCore` behavior instead of duplicating process logic.
 
 ## Architecture and plugins
 

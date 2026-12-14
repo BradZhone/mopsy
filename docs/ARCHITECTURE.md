@@ -10,17 +10,17 @@ A short map for contributors. It describes the code as it is; [PLUGINS.md](PLUGI
  Plugin API  MopsyKit: Resource · ActionDescriptor · RiskTier · Capability
                            PluginRegistry · ActionBroker
              ───────────────┴──────────────────────┴──────
- Plugins     SweepPlugins: leftovers · jobs · apps · ai-agents · local-models · containers
+ Plugins     MopsyPlugins: leftovers · jobs · apps · ai-agents · local-models · containers
              ─────────────────────────────────────────────
- Kernel      SweepCore: ProcTable · SystemStats · Scanner/Rules/Policy · Reaper · Journal · Settings
+ Kernel      MopsyCore: ProcTable · SystemStats · Scanner/Rules/Policy · Reaper · Journal · Settings
 ```
 
-- **Kernel (`SweepCore`)** reads the machine and owns the dangerous primitives: process snapshots,
+- **Kernel (`MopsyCore`)** reads the machine and owns the dangerous primitives: process snapshots,
   `pid@start-time` identities, freezing and ending process trees, pausing jobs, quitting apps, the Docker API
   client, the journal and the settings file.
 - **Plugin API (`MopsyKit`)** is what a plugin sees. A plugin reports `Resource`s, each with the
   `ActionDescriptor`s it supports, and carries out an action when the broker asks.
-- **Plugins (`SweepPlugins`)** wrap kernel features as resource families. They hold no UI code.
+- **Plugins (`MopsyPlugins`)** wrap kernel features as resource families. They hold no UI code.
 - **Surfaces** never call plugins' actions directly. They send an `ActionRequest` to the `ActionBroker`.
 
 ## The broker is the only way to act
@@ -51,13 +51,14 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 
 | Path | What |
 | --- | --- |
-| `Sources/SweepCore/Linux.swift` | the Linux kernel: the same `ProcTable`, `SystemStats`, `SocketMap`, `startTime(of:)` and `systemUptime()` read from /proc, PSI and /proc/net/tcp |
-| `Sources/SweepCore` | kernel: `Agents` (AI agent recognition), `ProcTable`, `System`, `Sockets`, `Launchd`, `Rules`, `Scanner`, `Policy`, `Reaper`, `HeavyJobs`, `AppControl`, `Docker*`, `Journal`, `Settings`, `Present` |
+| `Sources/MopsyCore/Linux.swift` | the Linux kernel: the same `ProcTable`, `SystemStats`, `SocketMap`, `startTime(of:)` and `systemUptime()` read from /proc, PSI and /proc/net/tcp |
+| `Sources/MopsyCore` | kernel: `Agents` (AI agent recognition), `ProcTable`, `System`, `Sockets`, `Launchd`, `Rules`, `Scanner`, `Policy`, `Reaper`, `HeavyJobs`, `AppControl`, `Docker*`, `Journal`, `Settings`, `Present` |
 | `Sources/MopsyKit` | `Model` (resources, actions, outcomes), `Plugin` (manifest, capabilities, contexts), `Registry`, `Broker`, `Coordination` (tasks agents register, requests waiting for the user; small owner-only JSON files shared by the app, CLI and MCP server) |
-| `Sources/SweepPlugins` | built-in plugins and `Builtins.plugins()` |
+| `Sources/MopsyPlugins` | built-in plugins and `Builtins.plugins()` |
 | `Sources/MopsyApp` | menu bar app: `AppModel` (timers, scans, broker calls), `PanelView`, `SettingsView`, `Notifier` |
 | `Sources/MopsyMCP` | `mopsy mcp`: MCP server over stdio; agents act with `ActionOrigin.agent`, and requests beyond `agentAutonomy` become `PendingAction`s the app shows for approval |
 | `Sources/MopsySteward` | the optional assistant: `LLMClient` (OpenAI and Anthropic wire formats), `Steward` (tool loop over the MCP tools, memory, daily budget), `Redactor`, `Keychain` |
 | `Sources/mopsy` | CLI; `PluginCommands` handles `plugins`, `resources` and `act` |
-| `Tests/SweepCoreTests` | Swift Testing suites; `ReaperTests`, `HeavyJobTests` and `AppControlTests` start real throwaway processes |
-| `scripts/` | `build-app.sh`, `install.sh`, `regression.sh` (end-to-end with real orphan processes), `make-icon.swift` |
+| `Tests/MopsyTests` | Swift Testing suites; `ReaperTests`, `HeavyJobTests` and `AppControlTests` start real throwaway processes |
+| `scripts/` | `build-app.sh`, `install.sh`, `install-release.sh`, `regression.sh` (end-to-end with real orphan processes), `update-tap.sh`, and generators for the icon, terminal GIFs and social preview |
+| `docs/releases/` | release notes, one file per version; the release workflow publishes `docs/releases/<version>.md` |

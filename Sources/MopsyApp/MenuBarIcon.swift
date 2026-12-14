@@ -1,5 +1,5 @@
 import AppKit
-import SweepCore
+import MopsyCore
 
 /// Images drawn into the menu bar item. Shared with `--snapshot` so the icon can be checked offscreen.
 enum MenuBarIcon {

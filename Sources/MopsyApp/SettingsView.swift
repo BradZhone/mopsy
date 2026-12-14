@@ -1,7 +1,7 @@
 import MopsyKit
 import SwiftUI
-import SweepCore
-import SweepPlugins
+import MopsyCore
+import MopsyPlugins
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel

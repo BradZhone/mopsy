@@ -1,5 +1,5 @@
 import Foundation
-import SweepCore
+import MopsyCore
 
 /// `mopsy update`, `mopsy remove` and `mopsy status`, plus the menu bare `mopsy` shows in a terminal.
 enum LifecycleCommands {

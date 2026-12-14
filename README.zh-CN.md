@@ -186,12 +186,16 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 | 位置 | 内容 |
 |---|---|
-| `Sources/SweepCore` | 核心逻辑，App 和命令行共用：进程快照（`ProcTable`）、TCP 连接（`Sockets`）、系统指标（`System`）、launchd 服务（`Launchd`）、规则（`Rules`）、扫描和判断（`Scanner`）、自动清理策略（`Policy`）、安全结束进程树（`Reaper`）、设置（`Settings`）、清理记录和重新启动（`Journal`）、显示用的文字（`Present`）、内存快用完的判断和其他用户的大进程（`MemoryRisk`）、正在跑的大任务和暂停/继续（`HeavyJobs`） |
+| `Sources/MopsyCore` | 核心逻辑，App 和命令行共用：进程快照（`ProcTable`）、TCP 连接（`Sockets`）、系统指标（`System`）、launchd 服务（`Launchd`）、规则（`Rules`）、扫描和判断（`Scanner`）、自动清理策略（`Policy`）、安全结束进程树（`Reaper`）、设置（`Settings`）、清理记录和重新启动（`Journal`）、显示用的文字（`Present`）、内存快用完的判断和其他用户的大进程（`MemoryRisk`）、正在跑的大任务和暂停/继续（`HeavyJobs`） |
 | `Sources/MopsyKit` | 插件 API：资源（`Resource`）、操作和风险分级（`ActionDescriptor`、`RiskTier`）、权限（`Capability`）、插件注册表（`PluginRegistry`）、统一执行操作的安全关卡（`ActionBroker`） |
-| `Sources/SweepPlugins` | 内置插件：残留进程（`leftovers`）、正在拖慢电脑的任务（`jobs`）、谁在占内存（`apps`）、容器（`containers`） |
+| `Sources/MopsyPlugins` | 内置插件：残留进程（`leftovers`）、正在跑的任务（`jobs`）、谁在占内存（`apps`）、AI agent 会话（`ai-agents`）、本地模型（`local-models`）、容器（`containers`）、虚拟机（`vms`）、开发服务（`dev-services`）、开发缓存（`disk`），以及 JSON 规则包和外部插件 |
+| `Sources/MopsyMCP` | `mopsy mcp`：给 agent 用的 MCP 服务 |
+| `Sources/MopsySteward` | 可选的内置助手：OpenAI / Anthropic 两种接口格式、工具循环、记忆、每日预算、脱敏 |
 | `Sources/MopsyApp` | 菜单栏 App：`AppModel`（定时器、扫描、清理），`AppDelegate`（菜单栏图标和弹出面板），`PanelView`，`SettingsView`，`Notifier`，`LoginItem` |
 | `Sources/mopsy` | 命令行 |
-| `Tests/SweepCoreTests` | 单元测试，用伪造的进程表测试规则；`ReaperTests` 会起真实的子进程来测 |
+| `Tests/MopsyTests` | 单元测试，用伪造的进程表测试规则；`ReaperTests` 会起真实的子进程来测 |
+| `scripts/` | 打包、安装、端到端回归、生成图标和宣传图 |
+| `docs/` | 架构、插件开发、截图，`docs/releases/` 是每个版本的发布说明 |
 
 ## 后续计划
 

@@ -1,5 +1,5 @@
 import Foundation
-import SweepCore
+import MopsyCore
 
 /// A small JSON array kept in a file under the support folder, shared between the menu bar app, the CLI and the MCP
 /// server (each its own process). Writes are atomic, the file is owner-only, and a lock file serialises updates.
@@ -84,7 +84,7 @@ public final class AgentTaskStore {
     public init(url: URL? = Paths.supportDir.appendingPathComponent("agent-tasks.json")) { list = SharedList(url: url) }
 
     /// Live registrations only: a task whose process exited, or that went quiet without a process, is dropped.
-    public func live(now: Date = Date(), isAlive: (ProcIdentity) -> Bool = SweepCore.isAlive) -> [AgentTask] {
+    public func live(now: Date = Date(), isAlive: (ProcIdentity) -> Bool = MopsyCore.isAlive) -> [AgentTask] {
         list.update { items in
             items.removeAll { t in
                 if let p = t.process { return !isAlive(p) }

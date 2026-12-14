@@ -1,7 +1,7 @@
 import Foundation
 import MopsyKit
-import SweepCore
-import SweepPlugins
+import MopsyCore
+import MopsyPlugins
 
 /// `mopsy plugins`, `mopsy resources` and `mopsy act`: the plugin registry from the command line.
 /// Everything goes through the same `ActionBroker` as the menu bar app.

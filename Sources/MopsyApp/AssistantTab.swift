@@ -1,6 +1,6 @@
 import MopsySteward
 import SwiftUI
-import SweepCore
+import MopsyCore
 
 /// Settings → Assistant: connect the user's own model, set limits and standing instructions, and see what it remembers.
 struct AssistantTab: View {
@@ -42,6 +42,11 @@ struct AssistantTab: View {
                     Text(tr("Anthropic 格式（/v1/messages）", "Anthropic format (/v1/messages)")).tag("anthropic")
                 }
                 TextField("Base URL", text: $model.settings.assistantBaseURL)
+                if LLMClient.sendsKeyInPlaintext(model.settings.assistantBaseURL) {
+                    Label(tr("这是 http 地址，Key 和对话会明文经过网络。只在可信的内网里这样用。",
+                             "This is a plain http address: the key and the conversation cross the network unencrypted. Use it only on a network you trust."),
+                          systemImage: "exclamationmark.triangle").font(.system(size: 11)).foregroundStyle(.orange)
+                }
                 TextField(tr("模型名", "Model"), text: $model.settings.assistantModel, prompt: Text("gpt-5-mini, claude-sonnet-4-5, qwen3:14b…"))
                 HStack {
                     SecureField(keySaved ? tr("已保存在钥匙串里（输入新的会替换）", "Saved in the Keychain (type to replace)") : "API Key", text: $key)

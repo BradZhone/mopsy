@@ -1,5 +1,5 @@
 import SwiftUI
-import SweepCore
+import MopsyCore
 
 /// First launch: what Mopsy does, a starting point to pick, and the two system permissions that help.
 /// Skipping keeps the cautious defaults; every choice stays adjustable in Settings.
@@ -7,7 +7,7 @@ struct OnboardingView: View {
     @ObservedObject var model: AppModel
     let notifier: Notifier
     let done: () -> Void
-    @State private var preset: SweepCore.Settings.Preset = .developer
+    @State private var preset: MopsyCore.Settings.Preset = .developer
     @State private var launchAtLogin = true
 
     var body: some View {
@@ -59,7 +59,7 @@ struct OnboardingView: View {
         }
     }
 
-    private func choice(_ p: SweepCore.Settings.Preset, _ title: String, _ detail: String) -> some View {
+    private func choice(_ p: MopsyCore.Settings.Preset, _ title: String, _ detail: String) -> some View {
         Button { preset = p } label: {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: preset == p ? "largecircle.fill.circle" : "circle").foregroundStyle(preset == p ? Color.accentColor : .secondary)

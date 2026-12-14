@@ -1,7 +1,7 @@
 import Foundation
 import MopsyKit
-import SweepCore
-import SweepPlugins
+import MopsyCore
+import MopsyPlugins
 
 /// `mopsy sweep`, `mopsy history` and `mopsy --version`: the one-command flow. `sweep` is a dry run unless `--yes`.
 enum SweepCommands {

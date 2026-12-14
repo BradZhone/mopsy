@@ -1,5 +1,5 @@
 import Foundation
-import SweepCore
+import MopsyCore
 
 /// The plugin API's version. A plugin built for another major version is not loaded.
 public let pluginAPIVersion = 1

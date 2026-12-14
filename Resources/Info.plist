@@ -26,6 +26,13 @@
 	<true/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<!-- The assistant talks to an endpoint the user types in, which can be a local server or a plain-HTTP company
+	     gateway. Settings warns when a key would travel unencrypted. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
 	<key>NSHumanReadableCopyright</key>
 	<string>BradZhone</string>
 </dict>

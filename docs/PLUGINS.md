@@ -8,7 +8,7 @@ There are three ways to add one:
 
 1. **A JSON pack** (no code): recognize your own processes by command line and offer Stop.
 2. **An external plugin** (any language): an executable that answers JSON-RPC on stdin/stdout.
-3. **A Swift plugin** compiled into Mopsy (`Sources/SweepPlugins`), for anything that needs the full API.
+3. **A Swift plugin** compiled into Mopsy (`Sources/MopsyPlugins`), for anything that needs the full API.
 
 Packs and external plugins go in `~/Library/Application Support/Mopsy/plugins/` and load at the next launch
 (the CLI loads them every run). `mopsy plugins` lists them, with any errors.
@@ -128,6 +128,6 @@ swift run mopsy resources --plugin example.uptime
 
 ## Tests
 
-Add Swift Testing tests next to `Tests/SweepCoreTests/PluginKitTests.swift`. Feed `collect` a synthetic
+Add Swift Testing tests next to `Tests/MopsyTests/PluginKitTests.swift`. Feed `collect` a synthetic
 `CollectContext` (see the `context()` helper there) so tests never depend on what runs on your machine, and
 never signal processes you did not start in the test.

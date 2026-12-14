@@ -1,6 +1,6 @@
 import Foundation
 import MopsyMCP
-import SweepCore
+import MopsyCore
 
 /// `mopsy mcp` runs the MCP server on stdio; `mopsy mcp config` prints how to add it to common agents.
 enum MCPCommands {

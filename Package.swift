@@ -7,21 +7,21 @@ import PackageDescription
 var products: [Product] = [.executable(name: "mopsy", targets: ["mopsy"])]
 var targets: [Target] = [
     // Kernel: process table, system stats, signalling, journal, settings.
-    .target(name: "SweepCore"),
+    .target(name: "MopsyCore"),
     // Plugin API: resources, actions, the registry and the action broker.
-    .target(name: "MopsyKit", dependencies: ["SweepCore"]),
+    .target(name: "MopsyKit", dependencies: ["MopsyCore"]),
     // Plugins that ship with Mopsy.
-    .target(name: "SweepPlugins", dependencies: ["MopsyKit", "SweepCore"]),
+    .target(name: "MopsyPlugins", dependencies: ["MopsyKit", "MopsyCore"]),
     // The MCP server agents talk to (`mopsy mcp`).
-    .target(name: "MopsyMCP", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins"]),
+    .target(name: "MopsyMCP", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins"]),
     // The optional built-in assistant: the user's own OpenAI- or Anthropic-format model, using the MCP tools.
-    .target(name: "MopsySteward", dependencies: ["SweepCore", "MopsyKit", "MopsyMCP"]),
-    .executableTarget(name: "mopsy", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP", "MopsySteward"]),
-    .testTarget(name: "SweepCoreTests", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP", "MopsySteward"]),
+    .target(name: "MopsySteward", dependencies: ["MopsyCore", "MopsyKit", "MopsyMCP"]),
+    .executableTarget(name: "mopsy", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward"]),
+    .testTarget(name: "MopsyTests", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward"]),
 ]
 #if os(macOS)
 products.append(.executable(name: "MopsyApp", targets: ["MopsyApp"]))
-targets.append(.executableTarget(name: "MopsyApp", dependencies: ["SweepCore", "MopsyKit", "SweepPlugins", "MopsyMCP", "MopsySteward"]))
+targets.append(.executableTarget(name: "MopsyApp", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward"]))
 #endif
 
 let package = Package(name: "Mopsy", platforms: [.macOS(.v13)], products: products, targets: targets)

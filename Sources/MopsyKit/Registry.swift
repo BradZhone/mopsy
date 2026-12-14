@@ -1,5 +1,5 @@
 import Foundation
-import SweepCore
+import MopsyCore
 
 /// The plugins a host loaded, and the resources they reported last.
 public final class PluginRegistry {

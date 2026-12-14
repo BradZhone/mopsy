@@ -1,6 +1,6 @@
 import MopsyKit
 import SwiftUI
-import SweepCore
+import MopsyCore
 
 struct PanelView: View {
     @ObservedObject var model: AppModel

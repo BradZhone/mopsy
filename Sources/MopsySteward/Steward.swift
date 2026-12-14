@@ -4,7 +4,7 @@ import MopsyMCP
 #if canImport(Security)
 import Security
 #endif
-import SweepCore
+import MopsyCore
 
 /// The built-in assistant: the user's own model, given Mopsy's MCP tools plus a small memory. It acts as an agent
 /// (`ActionOrigin.agent("Mopsy assistant")`), so it can only do what `agentAutonomy` allows; anything more becomes a

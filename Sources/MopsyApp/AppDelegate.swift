@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import SweepCore
+import MopsyCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem!

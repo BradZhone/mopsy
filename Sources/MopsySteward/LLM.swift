@@ -66,8 +66,17 @@ public struct LLMClient {
         case .openai: return URL(string: base.hasSuffix("/chat/completions") ? base : base + "/chat/completions")
         case .anthropic:
             if base.hasSuffix("/messages") { return URL(string: base) }
-            return URL(string: base.hasSuffix("/v1") ? base + "/messages" : base + "/v1/messages")
+            // A base that already ends in a version ("/v1", or a gateway's "/v2") only needs the resource.
+            let last = base.split(separator: "/").last ?? ""
+            let versioned = last.count > 1 && last.first == "v" && last.dropFirst().allSatisfy(\.isNumber)
+            return URL(string: versioned ? base + "/messages" : base + "/v1/messages")
         }
+    }
+
+    /// True when the key would cross the network unencrypted: plain http to anything but this machine.
+    public static func sendsKeyInPlaintext(_ baseURL: String) -> Bool {
+        guard let u = URL(string: baseURL.trimmingCharacters(in: .whitespaces)), u.scheme?.lowercased() == "http" else { return false }
+        return !["localhost", "127.0.0.1", "::1", "[::1]"].contains(u.host?.lowercased() ?? "")
     }
 
     /// Tools in MCP's shape (name, description, inputSchema), converted per format.

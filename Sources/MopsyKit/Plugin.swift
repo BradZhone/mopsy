@@ -1,5 +1,5 @@
 import Foundation
-import SweepCore
+import MopsyCore
 
 /// What a plugin is allowed to touch. The broker refuses actions whose capability the manifest does not declare.
 public enum Capability: String, Codable, CaseIterable {

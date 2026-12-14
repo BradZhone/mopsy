@@ -2,8 +2,8 @@ import AppKit
 import Combine
 import MopsyKit
 import MopsySteward
-import SweepCore
-import SweepPlugins
+import MopsyCore
+import MopsyPlugins
 
 /// All app state. Lives on the main thread; scans and reaps run on their own serial queues.
 final class AppModel: ObservableObject {
@@ -285,7 +285,7 @@ final class AppModel: ObservableObject {
     /// Ignored identities only matter while the process lives.
     private func pruneIgnored(liveKeys: Set<String>) {
         let kept = settings.ignoredIdentities.filter { key in
-            liveKeys.contains(key) || ProcIdentity(key: key).map(SweepCore.isAlive) == true
+            liveKeys.contains(key) || ProcIdentity(key: key).map(MopsyCore.isAlive) == true
         }
         if kept.count != settings.ignoredIdentities.count { settings.ignoredIdentities = kept }
     }

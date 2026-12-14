@@ -4,6 +4,19 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-15
+
+- **Assistant: company gateways.** An Anthropic-format base URL that already ends in its own version (`…/v2`, not
+  just `/v1`) gets `/messages` appended instead of `/v1/messages`. Plain-http endpoints now work in the app too;
+  Settings warns when the key would cross the network unencrypted (anything but localhost).
+- **`mopsy ask --set-key`** stores the API key from stdin (hidden when typed), so it never appears in shell history
+  or `ps`. `mopsy ask` says when it is waiting on a Keychain prompt instead of seeming to hang.
+- The assistant's default daily budget is 200k tokens (was 50k, which covered only two or three questions with
+  tool calls). Existing settings keep their value.
+- Repository layout: release notes moved to `docs/releases/<version>.md`; the `SweepCore` and `SweepPlugins`
+  modules are now `MopsyCore` and `MopsyPlugins` (Swift plugins written against the old names need the new
+  imports), and the test target is `MopsyTests`.
+
 ## [1.1.0] - 2026-12-15
 
 - **Linux.** The `mopsy` command, its MCP server and the assistant now run on Linux (x86_64 and aarch64), built on

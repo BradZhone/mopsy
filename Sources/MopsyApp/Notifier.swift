@@ -1,6 +1,6 @@
 import AppKit
 import MopsyKit
-import SweepCore
+import MopsyCore
 import UserNotifications
 
 /// System notifications with 清理 / 忽略 buttons. If the user (or ad-hoc signing) denies them,

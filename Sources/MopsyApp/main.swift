@@ -1,5 +1,5 @@
 import AppKit
-import SweepCore
+import MopsyCore
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)

@@ -1,5 +1,5 @@
 import Foundation
-import SweepCore
+import MopsyCore
 
 public struct ActionRequest: Codable, Equatable {
     public let resourceID: String

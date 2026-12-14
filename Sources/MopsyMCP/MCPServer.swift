@@ -1,7 +1,7 @@
 import Foundation
 import MopsyKit
-import SweepCore
-import SweepPlugins
+import MopsyCore
+import MopsyPlugins
 
 /// `mopsy mcp`: a Model Context Protocol server over stdio (newline-delimited JSON-RPC 2.0), so AI agents can ask why
 /// the Mac is slow, check memory headroom before heavy work, register what they run, and request actions.
