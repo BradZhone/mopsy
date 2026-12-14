@@ -4,6 +4,21 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
+- **Windows (x64).** The `mopsy` command, its MCP server, the assistant and `mopsy panel` run on Windows. The
+  kernel reads the process table (Toolhelp, process times as identities, private bytes, token owners), memory and
+  commit charge, CPU and TCP sockets (`GetExtendedTcpTable`). Ending sends WM_CLOSE to a process's windows first and
+  then terminates it; pausing suspends it. Every signal still re-checks pid + start time, and other users' and
+  SYSTEM processes stay display-only.
+- Windows never reparents, so a process whose parent is gone is treated as orphaned. Anything under `%SystemRoot%`
+  or with a visible window in its tree is never a leftover.
+- Plugins on Windows: leftovers, running tasks, apps, AI agent sessions, local models, developer caches, packs and
+  external plugins. Docker, VMs and dev services are not there yet.
+- Releases ship `mopsy-<version>-windows-x86_64.zip` (mopsy.exe with its runtime DLLs); CI builds, tests and
+  smoke-tests on `windows-latest`.
+- The local-models probe now has a hard timeout everywhere, so an unreachable model server can't stall a scan.
+
 ## [1.2.0] - 2026-12-15
 
 - **`mopsy panel`: the panel in a browser.** Memory, swap and paging with the same diagnosis as the menu bar,
