@@ -10,6 +10,7 @@ All notable user-visible changes are recorded here. Versions are also stored in 
   assistant (on/off, format, base URL, model, daily tokens), agent permissions, language and update checks. Values
   are validated before anything is written.
 - The menu bar app picks up settings changed outside it (`mopsy config`, a hand edit) instead of overwriting them.
+- Opening Settings → Assistant no longer reads the API key itself, so it doesn't raise a Keychain prompt after an update.
 - `MOPSY_HOME` keeps settings and logs in a folder of its own, for trying things out and tests.
 
 ## [1.3.0] - 2026-12-15

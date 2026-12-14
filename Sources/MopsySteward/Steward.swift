@@ -244,5 +244,16 @@ public enum Keychain {
         #endif
     }
 
-    public static var hasKey: Bool { apiKey != nil }
+    /// Whether a key is saved. On macOS this asks for the item's attributes only: reading the secret itself can raise
+    /// a Keychain prompt (after every update of an ad-hoc signed app), which settings pages shouldn't trigger.
+    public static var hasKey: Bool {
+        if let env = ProcessInfo.processInfo.environment["MOPSY_LLM_KEY"], !env.isEmpty { return true }
+        #if canImport(Security)
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        return SecItemCopyMatching(q as CFDictionary, nil) == errSecSuccess
+        #else
+        return apiKey != nil
+        #endif
+    }
 }
