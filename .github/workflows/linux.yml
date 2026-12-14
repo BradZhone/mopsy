@@ -29,12 +29,15 @@ jobs:
           MOPSY_LANG=en $B status
           MOPSY_LANG=en $B plugins
           MOPSY_LANG=en $B resources --plugin jobs,apps,leftovers
-          ( cd /tmp && nohup python3 -m http.server 0 >/dev/null 2>&1 & ) ; sleep 2
+          # A throwaway orphan that looks like a static file server (the image has no python3).
+          ( cd /tmp && nohup bash -c 'exec -a "python3 -m http.server 8000" sleep 600' >/dev/null 2>&1 & ) ; sleep 2
           MOPSY_LANG=en $B sweep --min-age 0
-          # End the test server through the broker, the way the app would, and check it is gone.
-          pid=$(pgrep -f "http.server 0" | head -1)
-          id=$($B resources --plugin leftovers --json | python3 -c "import json,sys; print(next(r['id'] for r in json.load(sys.stdin)['resources'] if 'http.server' in r['title']))")
+          # End it through the broker, the way the app would, and check it is gone.
+          pid=$(pgrep -f "http.server 8000" | head -1)
+          id=$(MOPSY_LANG=en $B resources --plugin leftovers | awk '/http.server/ {f=1} f && $1=="id" {print $2; exit}')
+          echo "pid=$pid id=$id"
           MOPSY_LANG=en $B act "$id" end --yes
-          sleep 1; ! kill -0 "$pid" 2>/dev/null || [ "$(cut -d' ' -f3 /proc/$pid/stat)" = Z ]
+          sleep 1
+          if kill -0 "$pid" 2>/dev/null && [ "$(cut -d' ' -f3 /proc/$pid/stat)" != Z ]; then echo "still running"; exit 1; fi
           echo "reaped $pid"
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","arguments":{}}}' | $B mcp | head -c 400
