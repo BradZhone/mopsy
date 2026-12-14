@@ -35,6 +35,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy docker stop 项目    停止一个 compose 项目的全部容器（保留容器和数据卷，记入清理记录）
       mopsy docker start 名字…  重新启动容器
       mopsy status             内存、swap、换页和占内存最多的程序
+      mopsy disk               能清理的开发缓存（npm、pip、Homebrew、Xcode 等）；用 mopsy act 资源id clean|trash --yes 清理
       mopsy update [--check]   更新到最新版（Homebrew 安装的请用 brew upgrade）
       mopsy remove --yes       卸载 App 和命令行（保留设置和清理记录）
       mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp config 打印接入命令
@@ -61,6 +62,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy docker stop PROJECT      Stop all containers of a compose project (keeps containers and volumes; logged)
       mopsy docker start NAME...     Start containers again
       mopsy status                   Memory, swap, paging and the biggest users
+      mopsy disk                     Developer caches Mopsy can clean (npm, pip, Homebrew, Xcode…); clean with mopsy act ID clean|trash --yes
       mopsy update [--check]         Update to the latest release (Homebrew installs: brew upgrade)
       mopsy remove --yes             Uninstall the app and CLI (keeps settings and history)
       mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp config prints setup

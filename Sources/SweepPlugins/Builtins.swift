@@ -6,6 +6,6 @@ public enum Builtins {
     /// `recordContainerActivity`: the menu bar app records when each compose project was last used; the CLI doesn't.
     public static func plugins(recordContainerActivity: URL? = nil) -> [ResourcePlugin] {
         [LeftoversPlugin(), JobsPlugin(), AppsPlugin(), AgentsPlugin(), LocalModelsPlugin(),
-         ContainersPlugin(storeURL: recordContainerActivity), VMsPlugin(), DevServicesPlugin()]
+         ContainersPlugin(storeURL: recordContainerActivity), VMsPlugin(), DevServicesPlugin(), DiskPlugin()]
     }
 }

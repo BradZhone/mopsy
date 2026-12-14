@@ -31,6 +31,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var aiResources: [Resource] = []
     /// Running VMs, clusters and developer services, while the panel is open.
     @Published private(set) var devResources: [Resource] = []
+    /// Rebuildable developer caches on disk. Sized in the background, at most every ten minutes.
+    @Published private(set) var diskResources: [Resource] = []
+    private var diskSizing = false
+    private var lastDiskRead = Date.distantPast
     /// Actions agents asked for over MCP that wait for the user, and the work they registered.
     @Published private(set) var agentRequests: [PendingAction] = []
     @Published private(set) var agentTasks: [AgentTask] = []
@@ -70,7 +74,7 @@ final class AppModel: ObservableObject {
     private let appsPlugin = AppsPlugin()
     // Containers are polled by the app's own monitor; the plugin is here so approved agent requests can stop them.
     private lazy var registry = PluginRegistry([leftoversPlugin, jobsPlugin, appsPlugin, AgentsPlugin(), LocalModelsPlugin(),
-                                                ContainersPlugin(), VMsPlugin(), DevServicesPlugin()])
+                                                ContainersPlugin(), VMsPlugin(), DevServicesPlugin(), DiskPlugin()])
     /// Every installed plugin, for the settings screen. Containers are polled by the app itself, so their manifest
     /// is listed here and their switch is `dockerEnabled`.
     lazy var pluginManifests: [PluginManifest] = registry.plugins.map(\.manifest) + [ContainersPlugin().manifest]
@@ -81,7 +85,25 @@ final class AppModel: ObservableObject {
     private let growthTracker = GrowthTracker()
     /// While the panel is closed nobody sees the per-app list, so it is only refreshed right before each scan.
     var panelVisible = false {
-        didSet { if panelVisible && !oldValue { refreshUsage(); pollDocker(force: true); refreshOtherApps() } }
+        didSet { if panelVisible && !oldValue { refreshUsage(); pollDocker(force: true); refreshOtherApps(); refreshDisk() } }
+    }
+
+    /// `du` over large caches takes seconds, so it runs on its own queue and never holds up the panel.
+    func refreshDisk(force: Bool = false) {
+        guard !readOnly, !diskSizing, force || Date().timeIntervalSince(lastDiskRead) > 600,
+              !settings.disabledPlugins.contains(DiskPlugin.id) else { return }
+        diskSizing = true
+        let settings = self.settings
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self else { return }
+            let ctx = CollectContext(settings: settings, table: ProcTable(procs: []), before: nil)
+            let found = self.registry.collect(ctx, only: [DiskPlugin.id]).resources
+            DispatchQueue.main.async {
+                self.diskSizing = false
+                self.lastDiskRead = Date()
+                self.diskResources = found
+            }
+        }
     }
 
     @Published private(set) var docker: DockerStatus?

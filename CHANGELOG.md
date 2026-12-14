@@ -4,6 +4,15 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-15
+
+- **Developer caches on disk.** The `disk` plugin, a panel section (shown once there is 1 GB or more) and
+  `mopsy disk` list rebuildable caches with their size:
+  - cleaned with each tool's own command: npm, pnpm, Yarn, Bun, pip, uv, Homebrew, Go, SwiftPM, CocoaPods;
+  - moved to the Trash: Xcode DerivedData, device support files, simulator caches, Gradle caches, and
+    `node_modules` / `target` / `.build` / `.venv` in projects untouched for 30 days.
+  Always manual; nothing is deleted outright; sizes are measured in the background at most every ten minutes.
+
 ## [0.12.0] - 2026-12-15
 
 - **Welcome window** on first launch: pick Everyday, Developer or AI-heavy (which sections show, and whether

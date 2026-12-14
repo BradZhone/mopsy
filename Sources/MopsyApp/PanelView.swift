@@ -55,6 +55,12 @@ struct PanelView: View {
                                       note: tr("你启动的服务、模拟器和虚拟机，停掉就能腾出内存", "Services, simulators and VMs you started; stopping them frees memory"),
                                       resources: model.devResources, act: { model.act($0, $1) }).padding(12)
                     }
+                    if model.diskResources.reduce(0, { $0 + ($1.cost.disk ?? 0) }) >= 1 << 30 {
+                        Divider()
+                        PluginSection(title: tr("磁盘：开发缓存", "Disk: developer caches"),
+                                      note: tr("共 \(formatBytes(model.diskResources.reduce(0) { $0 + ($1.cost.disk ?? 0) }))，都能重建", "\(formatBytes(model.diskResources.reduce(0) { $0 + ($1.cost.disk ?? 0) })) in total, all rebuildable"),
+                                      resources: model.diskResources, act: { model.act($0, $1) }).padding(12)
+                    }
                     if model.settings.dockerEnabled, let d = model.docker {
                         Divider()
                         ContainersSection(status: d, idleHours: model.settings.dockerIdleHours, stopping: model.stoppingGroups,
@@ -344,6 +350,7 @@ struct PluginSection: View {
                     Spacer(minLength: 6)
                     if let cpu = r.cost.cpu, cpu >= 1 { Text("CPU \(Int(cpu))%").monospacedDigit().foregroundStyle(.secondary) }
                     if r.cost.memory > 0 { Text(formatBytes(r.cost.memory)).monospacedDigit() }
+                    else if let d = r.cost.disk, d > 0 { Text(formatBytes(d)).monospacedDigit().foregroundStyle(.secondary) }
                     ForEach(r.actions, id: \.id) { a in
                         Button(a.risk >= .restartable ? a.title + "…" : a.title) { act(r, a) }.controlSize(.small)
                     }

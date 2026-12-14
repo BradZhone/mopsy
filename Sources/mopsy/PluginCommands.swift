@@ -10,6 +10,8 @@ enum PluginCommands {
         switch args.first {
         case "plugins": return plugins(json: args.contains("--json"))
         case "resources": return resources(args)
+        // `mopsy disk`: the developer caches Mopsy can clean, biggest first.
+        case "disk": return resources(["resources", "--plugin", "disk"] + args.dropFirst().filter { $0 == "--json" })
         case "act": return act(args)
         default: return nil
         }
@@ -50,7 +52,8 @@ enum PluginCommands {
             print(tr("\n## \(plugin)（\(rows.count)）", "\n## \(plugin) (\(rows.count))"))
             for r in rows {
                 let cpu = r.cost.cpu.map { String(format: "  CPU %.0f%%", $0) } ?? ""
-                print("\(r.title)  \(formatBytes(r.cost.memory))\(cpu)  \(r.owner == .user ? "" : tr("（\(r.owner.rawValue)）", "(\(r.owner.rawValue))"))")
+                let size = r.cost.memory == 0 && (r.cost.disk ?? 0) > 0 ? tr("磁盘 ", "disk ") + formatBytes(r.cost.disk!) : formatBytes(r.cost.memory)
+                print("\(r.title)  \(size)\(cpu)  \(r.owner == .user ? "" : tr("（\(r.owner.rawValue)）", "(\(r.owner.rawValue))"))")
                 print("  id  \(r.id)")
                 if let s = r.subtitle, !s.isEmpty { print("  \(s)") }
                 if let s = r.suggestion { print(tr("  建议", "  suggest") + "[\(s.strength.rawValue)] " + (s.blockers.first.map { "✗ " + $0 } ?? s.reasons.prefix(2).joined(separator: " · "))) }

@@ -110,6 +110,8 @@ mopsy                             # in a terminal: a small menu of the above
 - "Who uses memory", grouped per app, with *Quit* and a separately confirmed *Force quit*.
 - Running tasks that slow the Mac down, with *Pause*, *Resume* and *End*.
 - Docker / OrbStack compose projects, with idle detection; stopping is always manual.
+- Developer caches on disk (npm, pnpm, pip, Homebrew, Xcode, Gradle, stale `node_modules`…), cleaned with each tool's
+  own command or moved to the Trash. For whole-disk cleanup we recommend [Mole](https://github.com/tw93/Mole).
 - Dev services and VMs: Homebrew services, simulators, Android emulators, Gradle daemons, and machines in Colima,
   Podman, Lima, minikube, k3d, UTM, Tart and Parallels.
 - Notifications when memory is about to run out or a process keeps growing.
@@ -119,8 +121,6 @@ mopsy                             # in a terminal: a small menu of the above
 
 ## Roadmap
 
-- **Developer caches:** clean them with each tool's own command, or move them to the Trash. Always manual.
-  For full disk cleanup we recommend [Mole](https://github.com/tw93/Mole).
 - **Steward:** an optional built-in agent that uses *your own* OpenAI- or Anthropic-format API.
 - **Linux, then Windows.**
 

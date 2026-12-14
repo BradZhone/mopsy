@@ -26,6 +26,7 @@
 - **告诉你为什么卡**：显示真正让 Mac 卡住的「换页速率」，并指出是哪个正在跑的任务造成的。
 - **认得你的 AI 工具**：列出每个 Claude Code、Codex、Gemini CLI、Cursor、ZCode 会话占的内存和开着的 MCP 服务；闲着的 Ollama / LM Studio 模型一键卸载；残留进程能追溯到是哪个 agent 留下的。
 - **清理没人用的残留**：父进程已退出的 dev server、测试进程、MCP 服务、无头浏览器、Agent 后台任务、App 重启后留下的旧辅助进程、一直阻止休眠的 `caffeinate`。
+- **顺手清开发缓存**：npm、pnpm、pip、Homebrew、Xcode、Gradle 和很久没动的 node_modules，用各工具自带的命令清理或移到废纸篓，永远手动确认。整机磁盘清理推荐 [Mole](https://github.com/tw93/Mole)。
 - **能暂停就不杀**：一键冻结占资源的构建或索引任务，之后接着跑，进度不丢。
 - **安全是默认的**：先预演；每次发信号前都核对进程身份；每次操作都有记录，能从记录里重新启动；从不碰系统和其他用户的进程。
 - **和你的 agent 协作（MCP）**：`mopsy mcp` 让 Claude Code、Codex、Cursor 在跑大任务前先问内存够不够、登记自己在跑什么、请求清理。超出你允许范围的操作，会在菜单栏里等你点「批准」；agent 不能替你确认。
@@ -151,6 +152,7 @@ App 重启后留下的旧后台（比如 ZCode 重启后的旧 `zcode-host`）�
 mopsy sweep [--yes] [--json] # 预演 / 清理残留进程，最后打印一句总结
 mopsy history [条数]          # 清理记录
 mopsy status                 # 内存、swap、换页和占内存最多的程序
+mopsy disk                   # 能清理的开发缓存（npm、pip、Homebrew、Xcode、很久没动的 node_modules 等）
 mopsy update                 # 更新到最新版（Homebrew 安装的用 brew upgrade --cask mopsy）
 mopsy remove --yes           # 卸载 App 和命令行（保留设置和清理记录）
 mopsy                        # 在终端里直接运行：一个小菜单
@@ -189,7 +191,6 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 ## 后续计划
 
-- **开发缓存**：优先用各工具自带的清理命令，没有的才移到废纸篓；永远要你手动确认。要整机清理磁盘，推荐 [Mole](https://github.com/tw93/Mole)。
 - **内置管家**（可选）：接你自己的 OpenAI 或 Anthropic 格式 API。
 - **之后支持 Linux，再支持 Windows。**
 

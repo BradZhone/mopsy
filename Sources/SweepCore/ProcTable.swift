@@ -53,7 +53,7 @@ public struct ProcTable {
     public let children: [pid_t: [pid_t]]
     public let takenAt: Date
 
-    init(procs: [Proc], takenAt: Date = Date()) {
+    public init(procs: [Proc], takenAt: Date = Date()) {
         var byPid: [pid_t: Proc] = [:]
         byPid.reserveCapacity(procs.count)
         for p in procs { byPid[p.pid] = p }
