@@ -16,8 +16,10 @@ var targets: [Target] = [
     .target(name: "MopsyMCP", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins"]),
     // The optional built-in assistant: the user's own OpenAI- or Anthropic-format model, using the MCP tools.
     .target(name: "MopsySteward", dependencies: ["MopsyCore", "MopsyKit", "MopsyMCP"]),
-    .executableTarget(name: "mopsy", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward"]),
-    .testTarget(name: "MopsyTests", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward"]),
+    // `mopsy panel`: the panel as a local web page (Linux, remote machines).
+    .target(name: "MopsyPanel", dependencies: ["MopsyCore", "MopsyKit"]),
+    .executableTarget(name: "mopsy", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel"]),
+    .testTarget(name: "MopsyTests", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel"]),
 ]
 #if os(macOS)
 products.append(.executable(name: "MopsyApp", targets: ["MopsyApp"]))

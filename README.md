@@ -7,7 +7,7 @@
 **Find out why your Mac is slow, and safely take the memory back.**<br>
 Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway tasks: seen, explained, swept.
 
-**macOS** · **Linux** (command line) · Windows (planned)
+**macOS** · **Linux** (command line + web panel) · Windows (planned)
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -80,6 +80,19 @@ codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
 Then ask *"why is my Mac slow?"* or tell it to call `can_start` before big builds. Without MCP, agents can still use
 the CLI; [llms.txt](llms.txt) tells them to stay read-only and ask you before cleaning anything.
 
+**On Linux, or a machine you reach over SSH:** `mopsy panel` opens the same panel in your browser (made-up demo data):
+
+<img src="docs/images/web-panel.png" width="560" alt="The Mopsy web panel: memory, swap and paging, an agent's request waiting for approval, leftovers and running tasks">
+
+```bash
+mopsy panel                 # start it and open the browser
+mopsy panel --install       # add Mopsy to the app menu (--autostart: start at login, notify on agent requests)
+ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # a remote machine, opened locally
+```
+
+It listens on 127.0.0.1 only, and every call needs the token from the address it prints (new on each start), so
+other programs and web pages can't use it.
+
 ## Safety
 
 | | |
@@ -127,8 +140,8 @@ mopsy                             # in a terminal: a small menu of the above
 
 ## Roadmap
 
-- **Linux tray icon** and panel (the command line, MCP server and assistant already run on Linux).
-- **Windows** after Linux.
+- **Windows**: the kernel (no signals or reparenting there; pausing via job objects), then the same web panel.
+- **A native Linux tray icon**, if there is demand (the web panel, app menu entry and notifications cover it today).
 - **Signed and notarized builds** once there is an Apple Developer account, then in-place updates.
 
 Ideas and votes are welcome in [Discussions](https://github.com/BradZhone/mopsy/discussions).

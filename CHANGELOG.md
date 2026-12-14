@@ -4,6 +4,22 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+- **`mopsy panel`: the panel in a browser.** Memory, swap and paging with the same diagnosis as the menu bar,
+  agents' requests waiting for approval, and every plugin's resources with their actions (pause, end, unload, stop,
+  clean), all through the same `ActionBroker` and confirmations. Made for Linux desktops and for machines reached
+  over SSH (`ssh -L` the port, open it locally); it works on a Mac too.
+- Locked to the user who started it: it listens on 127.0.0.1 only, every API call needs a token that is new on
+  each start, the Host header must be the loopback address (no DNS rebinding), cross-origin requests and non-JSON
+  posts are refused, and the page ships a strict Content Security Policy. The browser is opened through an
+  owner-only file, so the token never appears in another process's arguments.
+- **Linux desktop:** `mopsy panel --install` adds Mopsy to the app menu; `--autostart` also starts the panel at
+  login, where it sends a desktop notification (`notify-send`) when an agent asks for approval. `--stop` and
+  `--uninstall` undo it. Running `mopsy panel` again reopens the panel already running.
+- `mopsy panel --demo` shows made-up data, for screenshots.
+- On Linux the memory warning names the OOM killer instead of macOS's Force Quit window.
+
 ## [1.1.1] - 2026-12-15
 
 - **Assistant: company gateways.** An Anthropic-format base URL that already ends in its own version (`…/v2`, not

@@ -35,11 +35,16 @@ public struct MemoryRisk: Equatable {
         else { headline = tr("内存紧张，再多开几个程序就可能卡住", "Memory is tight; opening a few more programs could make things freeze") }
         var detail = tr("\(formatBytes(s.totalMemory)) 内存已用 \(formatBytes(s.memoryUsed))（含压缩的 \(formatBytes(s.compressed))），另有 \(formatBytes(s.swapUsed)) 写到了磁盘 swap。",
                     "\(formatBytes(s.memoryUsed)) of \(formatBytes(s.totalMemory)) memory used (\(formatBytes(s.compressed)) of it compressed), plus \(formatBytes(s.swapUsed)) written to swap on disk. ")
+        #if os(macOS)
+        let worst = tr("严重时 macOS 会暂停 App 并弹出「强制退出」窗口。", "At worst, macOS pauses apps and shows the Force Quit window.")
+        let full = tr("这些都满了以后，macOS 会暂停 App 并弹出「强制退出」窗口。", "Once all of these are full, macOS pauses apps and shows the Force Quit window.")
+        #else
+        let worst = tr("严重时内核会直接结束占内存最多的进程（OOM killer）。", "At worst, the kernel ends the biggest process outright (the OOM killer).")
+        let full = tr("这些都满了以后，内核会直接结束占内存最多的进程（OOM killer）。", "Once all of these are full, the kernel ends the biggest process outright (the OOM killer).")
+        #endif
         detail += paging >= 15 * mb
-            ? tr("内存不够时，系统要不停地把数据在内存和磁盘之间搬来搬去，所有程序都会跟着变慢；严重时 macOS 会暂停 App 并弹出「强制退出」窗口。",
-                 "When memory runs short, the system keeps moving data between memory and disk, and every program slows down. At worst, macOS pauses apps and shows the Force Quit window.")
-            : tr("这些都满了以后，macOS 会暂停 App 并弹出「强制退出」窗口。",
-                 "Once all of these are full, macOS pauses apps and shows the Force Quit window.")
+            ? tr("内存不够时，系统要不停地把数据在内存和磁盘之间搬来搬去，所有程序都会跟着变慢；", "When memory runs short, the system keeps moving data between memory and disk, and every program slows down. ") + worst
+            : full
         var hint: String? = nil
         let days = Int(uptime / 86400)
         if days >= 7 && Double(s.swapUsed) > 0.25 * Double(s.totalMemory) {

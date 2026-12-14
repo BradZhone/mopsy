@@ -39,6 +39,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy update [--check]   更新到最新版（Homebrew 安装的请用 brew upgrade）
       mopsy remove --yes       卸载 App 和命令行（保留设置和清理记录）
       mopsy ask "问题"          问内置助手（用你自己的模型，先在设置 → 助手里接入）；--steps 显示它调用了哪些工具；mopsy ask --set-key 从标准输入保存 Key
+      mopsy panel              在浏览器里打开面板（Linux 和远程机器用；--install 加到应用菜单，--stop 停止）
       mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp config 打印接入命令
       mopsy plugins            列出插件、它们声明的权限和是否启用
       mopsy resources          列出所有插件报告的资源和可做的操作（--json、--plugin id、--others）
@@ -67,6 +68,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy update [--check]         Update to the latest release (Homebrew installs: brew upgrade)
       mopsy remove --yes             Uninstall the app and CLI (keeps settings and history)
       mopsy ask "question"           Ask the built-in assistant (your own model; set it up in Settings → Assistant); --steps shows its tool calls; mopsy ask --set-key stores the key from stdin
+      mopsy panel                    Open the panel in a browser (for Linux and remote machines; --install adds it to the app menu, --stop stops it)
       mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp config prints setup
       mopsy plugins                  List plugins, the permissions they declare, and whether they are on
       mopsy resources                List resources from all plugins and their actions (--json, --plugin id, --others)
@@ -78,7 +80,7 @@ if args.contains("-h") || args.contains("--help") {
     exit(0)
 }
 
-if let code = LifecycleCommands.menuIfInteractive(args) ?? MCPCommands.run(args) ?? AskCommand.run(args) ?? LifecycleCommands.run(args)
+if let code = LifecycleCommands.menuIfInteractive(args) ?? MCPCommands.run(args) ?? AskCommand.run(args) ?? PanelCommand.run(args) ?? LifecycleCommands.run(args)
     ?? SweepCommands.run(args) ?? PluginCommands.run(args) { exit(code) }
 
 if args.first == "id", args.count == 2, let pid = pid_t(args[1]) {

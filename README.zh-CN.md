@@ -7,7 +7,7 @@
 **看清 Mac 为什么卡，安全地把内存要回来。**<br>
 没人用的 dev server、孤儿 MCP 服务、AI agent 丢在后台的任务、跑飞的进程：看得见、说得清、清得掉。
 
-**macOS** · **Linux**（命令行）· Windows（计划中）
+**macOS** · **Linux**（命令行 + 网页面板）· Windows（计划中）
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -68,6 +68,18 @@ codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
 ```
 
 然后直接问「我的 Mac 为什么卡」，或者让它在跑大构建前先调用 `can_start`。不接 MCP 也能用命令行；[llms.txt](llms.txt) 会告诉 agent 只做只读检查，清理前要先问你。
+
+**在 Linux 上，或者通过 SSH 连的机器：** `mopsy panel` 会在浏览器里打开同样的面板（图里是演示数据）：
+
+<img src="docs/images/web-panel-zh.png" width="560" alt="Mopsy 网页面板：内存、交换区和换页，等待批准的 agent 请求，残留进程和正在跑的任务">
+
+```bash
+mopsy panel                 # 启动并打开浏览器
+mopsy panel --install       # 加到应用菜单（--autostart：登录时启动，agent 请求批准时发桌面通知）
+ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # 远程机器，在本地打开
+```
+
+面板只监听 127.0.0.1。每次启动都会生成新的令牌，每个请求都要带上它打印出来的地址里的令牌，所以其他程序和网页用不了它。
 
 **看不到菜单栏图标？** 在有刘海的 MacBook 上，菜单栏图标太多时 macOS 会把放不下的藏起来。这时打开 Mopsy（⌘ 空格搜索，或在访达里双击）会弹出一个独立窗口，里面有同样的面板和腾位置的办法。图标出现后按住 ⌘ 往右拖，它会记住位置。
 
@@ -199,8 +211,8 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 ## 后续计划
 
-- **Linux 托盘图标和面板**（命令行、MCP 服务和助手已经能在 Linux 上用了）。
-- **Windows**：在 Linux 之后。
+- **Windows**：先做内核（Windows 没有信号和进程收养，暂停用 Job Object），再复用同一个网页面板。
+- **Linux 原生托盘图标**：看需求再做。现在网页面板、应用菜单和桌面通知已经能覆盖。
 - **签名和公证**：有了 Apple 开发者账号之后做，再加上原地自动更新。
 
 欢迎到 [Discussions](https://github.com/BradZhone/mopsy/discussions) 提想法、投票。

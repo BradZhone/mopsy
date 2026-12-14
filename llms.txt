@@ -29,6 +29,11 @@
   `register_task` for long work. `request_action` may return `pending`: tell the user to approve it in the Mopsy
   menu bar, then poll `get_request`. Never say the user approved something they did not.
 
+## Web panel
+
+- `mopsy panel` serves the panel on 127.0.0.1 with a per-start token. Don't start it, open it or read its token
+  for the user unless they ask; it is their control surface, like the menu bar.
+
 ## Install
 
 - From source (needs Swift command line tools, no Xcode): `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`

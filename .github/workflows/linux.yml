@@ -41,3 +41,22 @@ jobs:
           if kill -0 "$pid" 2>/dev/null && [ "$(cut -d' ' -f3 /proc/$pid/stat)" != Z ]; then echo "still running"; exit 1; fi
           echo "reaped $pid"
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","arguments":{}}}' | $B mcp | head -c 400
+      - name: Smoke test the web panel
+        run: |
+          command -v curl >/dev/null || (apt-get update -qq && apt-get install -y -qq curl >/dev/null)
+          B=.build/release/mopsy
+          MOPSY_LANG=en $B panel --no-open --port 47390 > /tmp/panel.log 2>&1 &
+          for i in $(seq 1 20); do grep -q token= /tmp/panel.log && break; sleep 0.5; done
+          cat /tmp/panel.log
+          token=$(grep -o 'token=[0-9a-f]*' /tmp/panel.log | head -1 | cut -d= -f2)
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          [ "$(code http://127.0.0.1:47390/)" = 200 ]
+          [ "$(code http://127.0.0.1:47390/api/state)" = 401 ]
+          [ "$(code -H "X-Mopsy-Token: $token" -H 'Host: evil.example:47390' http://127.0.0.1:47390/api/state)" = 403 ]
+          for i in $(seq 1 30); do
+            curl -s -H "X-Mopsy-Token: $token" http://127.0.0.1:47390/api/state > /tmp/state.json
+            grep -q '"scanning":false' /tmp/state.json && break; sleep 1
+          done
+          head -c 600 /tmp/state.json; echo
+          grep -q '"groups"' /tmp/state.json
+          $B panel --stop
