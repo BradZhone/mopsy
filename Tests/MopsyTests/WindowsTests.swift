@@ -60,6 +60,8 @@ import Testing
         let table = ProcTable.snapshot(.usage)
         let root = try #require(table.procs[id.pid])
         let job = HeavyJob(root: root, members: table.tree(root.pid).compactMap { table.procs[$0]?.identity }, bytes: 0, cpu: 0, session: nil)
+        // NtSuspendProcess and NtResumeProcess were found and accepted the handle.
+        #expect(kill(id.pid, SIGSTOP) == 0 && kill(id.pid, SIGCONT) == 0)
         let paused = pauseJob(job)
         #expect(paused.members.contains(id.key))
         #expect(resumeJob(paused) == paused.members.count)
