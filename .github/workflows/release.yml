@@ -39,8 +39,40 @@ jobs:
           name: linux-${{ matrix.arch }}
           path: dist/mopsy-*-linux-*
 
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+      - name: Install Swift
+        uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
+        with:
+          swift-version: swift-6.1-release
+          swift-build: 6.1-RELEASE
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Build a self-contained CLI
+        run: swift build -c release --product mopsy --static-swift-stdlib
+      - name: Test
+        run: swift test
+        env:
+          MOPSY_LANG: zh
+      - name: Package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist && cp .build/release/mopsy.exe dist/
+          dist/mopsy.exe --version
+          (cd dist && 7z a -tzip "mopsy-$VERSION-windows-x86_64.zip" mopsy.exe > /dev/null)
+          (cd dist && sha256sum "mopsy-$VERSION-windows-x86_64.zip" > "mopsy-$VERSION-windows-x86_64.zip.sha256")
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-x86_64
+          path: dist/mopsy-*-windows-*
+
   release:
-    needs: linux
+    needs: [linux, windows]
     # The runner image's own Xcode toolchain (Swift 6.1 or newer); the package needs no specific version.
     runs-on: macos-latest
     steps:
@@ -75,10 +107,10 @@ jobs:
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$T/bin/mopsy" mcp | grep -q can_start
           bash scripts/install-release.sh --uninstall --apps "$T/Applications" --prefix "$T/bin" --no-launch
           test ! -e "$T/Applications/Mopsy.app"
-      - name: Fetch the Linux builds
+      - name: Fetch the Linux and Windows builds
         uses: actions/download-artifact@v4
         with:
-          path: dist/linux
+          path: dist/cli
           merge-multiple: true
       - name: Publish
         env:
@@ -91,5 +123,5 @@ jobs:
           # Runs can finish out of order (re-runs after runner shortages): only the highest version is "Latest".
           HIGHEST=$(git tag -l 'v*' --sort=-v:refname | grep -v -- - | head -1)
           [ "$GITHUB_REF_NAME" = "$HIGHEST" ] && ARGS+=(--latest) || ARGS+=(--latest=false)
-          gh release create "$GITHUB_REF_NAME" "dist/Mopsy-$VERSION.zip" "dist/Mopsy-$VERSION.zip.sha256" dist/linux/* \
+          gh release create "$GITHUB_REF_NAME" "dist/Mopsy-$VERSION.zip" "dist/Mopsy-$VERSION.zip.sha256" dist/cli/* \
             --title "Mopsy $VERSION" "${ARGS[@]}"
