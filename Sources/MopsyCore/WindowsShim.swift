@@ -14,7 +14,6 @@ public typealias uid_t = UInt32
 public let currentUserID: uid_t = 1000
 public let otherUserID: uid_t = 2
 public func getuid() -> uid_t { currentUserID }
-public func getpid() -> pid_t { pid_t(bitPattern: GetCurrentProcessId()) }
 
 public let SIGKILL: Int32 = 9
 public let SIGCONT: Int32 = 18
@@ -31,8 +30,6 @@ public func usleep(_ microseconds: UInt32) -> Int32 {
     Sleep(DWORD(microseconds / 1000))
     return 0
 }
-
-public func isatty(_ fd: Int32) -> Int32 { _isatty(fd) }
 
 @discardableResult
 public func setenv(_ name: String, _ value: String, _ overwrite: Int32) -> Int32 {
