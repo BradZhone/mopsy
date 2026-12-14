@@ -134,7 +134,8 @@ public final class LocalModelsPlugin: ResourcePlugin {
     /// as not running, so a hung server never stalls a scan.
     public static func loopback(_ method: String, _ url: String, _ body: [String: Any]?) -> (status: Int, json: Any?)? {
         guard let u = URL(string: url), u.host == "127.0.0.1" || u.host == "localhost" else { return nil }
-        var req = URLRequest(url: u, timeoutInterval: method == "GET" ? 0.8 : 10)
+        let timeout: TimeInterval = method == "GET" ? 0.8 : 10
+        var req = URLRequest(url: u, timeoutInterval: timeout)
         req.httpMethod = method
         if let body {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -143,17 +144,24 @@ public final class LocalModelsPlugin: ResourcePlugin {
         let done = DispatchSemaphore(value: 0)
         var result: (Int, Any?)?
         let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = timeout
+        config.timeoutIntervalForResource = timeout
         #if os(macOS)
         config.connectionProxyDictionary = [:]  // never route loopback through a proxy
         #endif
         let session = URLSession(configuration: config)
-        session.dataTask(with: req) { data, response, _ in
+        let task = session.dataTask(with: req) { data, response, _ in
             if let http = response as? HTTPURLResponse {
                 result = (http.statusCode, data.flatMap { try? JSONSerialization.jsonObject(with: $0) })
             }
             done.signal()
-        }.resume()
-        done.wait()
+        }
+        task.resume()
+        // On Windows a connection to a closed port can outlast the request timeout; never wait much longer than it.
+        if done.wait(timeout: .now() + timeout + 0.5) == .timedOut {
+            task.cancel()
+            _ = done.wait(timeout: .now() + 1)
+        }
         session.finishTasksAndInvalidate()
         return result.map { (status: $0.0, json: $0.1) }
     }
