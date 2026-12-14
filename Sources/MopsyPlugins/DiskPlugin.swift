@@ -49,7 +49,7 @@ public final class DiskPlugin: ResourcePlugin {
     /// `du -sk`: fast, and counts what is actually allocated. Ten seconds at most per folder.
     public static let du: Sizer = { path in
         #if os(Windows)
-        return walkSize(path, deadline: Date().addingTimeInterval(10))
+        return directorySize(path, deadline: Date().addingTimeInterval(10))
         #else
         guard let r = runCommand("/usr/bin/du", ["-sk", "-x", path], timeout: 10), r.status == 0,
               let kb = r.out.split(whereSeparator: { $0 == "\t" || $0 == " " }).first.flatMap({ UInt64($0) }) else { return nil }
@@ -57,19 +57,6 @@ public final class DiskPlugin: ResourcePlugin {
         #endif
     }
 
-    #if os(Windows)
-    /// Windows has no du: add up the file sizes, giving up (nil) at the deadline rather than stalling a scan.
-    static func walkSize(_ path: String, deadline: Date) -> UInt64? {
-        guard let files = FileManager.default.enumerator(at: URL(fileURLWithPath: path), includingPropertiesForKeys: [.fileSizeKey]) else { return nil }
-        var total: UInt64 = 0, n = 0
-        for case let url as URL in files {
-            total += UInt64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
-            n += 1
-            if n % 512 == 0 && Date() > deadline { return nil }
-        }
-        return total
-    }
-    #endif
 
     /// The Finder's Trash on macOS; the freedesktop.org Trash (~/.local/share/Trash) on Linux.
     public static let moveToTrash: Trasher = { url in

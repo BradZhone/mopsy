@@ -146,6 +146,33 @@ public func openWithDefaultApp(_ path: String) -> Bool {
     return Int(bitPattern: result) > 32
 }
 
+/// Windows has no du: adds up file sizes under `path` with FindFirstFileEx (far faster than FileManager there), not
+/// following junctions or symlinks. Nil if it runs past `deadline`, so a huge cache never stalls a scan.
+public func directorySize(_ path: String, deadline: Date) -> UInt64? {
+    var total: UInt64 = 0, seen = 0, stack = [path]
+    var data = WIN32_FIND_DATAW()
+    while let dir = stack.popLast() {
+        let found = (dir + #"\*"#).withCString(encodedAs: UTF16.self) {
+            FindFirstFileExW($0, FindExInfoBasic, &data, FindExSearchNameMatch, nil, DWORD(FIND_FIRST_EX_LARGE_FETCH))
+        }
+        guard let h = found, h != INVALID_HANDLE_VALUE else { continue }
+        defer { FindClose(h) }
+        repeat {
+            let name = withUnsafeBytes(of: data.cFileName) { String(decoding: $0.bindMemory(to: UInt16.self).prefix { $0 != 0 }, as: UTF16.self) }
+            if name == "." || name == ".." { continue }
+            let attributes = data.dwFileAttributes
+            if attributes & DWORD(FILE_ATTRIBUTE_DIRECTORY) != 0 {
+                if attributes & DWORD(FILE_ATTRIBUTE_REPARSE_POINT) == 0 { stack.append(dir + #"\"# + name) }
+            } else {
+                total += UInt64(data.nFileSizeHigh) << 32 | UInt64(data.nFileSizeLow)
+            }
+            seen += 1
+            if seen % 1024 == 0 && Date() > deadline { return nil }
+        } while FindNextFileW(h, &data)
+    }
+    return total
+}
+
 /// The Windows folder (C:\Windows), where the OS's own programs live.
 public let windowsDirectory: String = ProcessInfo.processInfo.environment["SystemRoot"] ?? #"C:\Windows"#
 #endif
