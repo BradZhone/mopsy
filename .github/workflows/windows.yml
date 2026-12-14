@@ -36,6 +36,10 @@ jobs:
           MOPSY_LANG=en $B status
           MOPSY_LANG=en $B plugins
           MOPSY_LANG=en $B resources --plugin jobs,apps,leftovers
+          # How long each plugin takes to collect: the panel's scan is all of them in a row.
+          for p in leftovers jobs apps ai-agents local-models disk; do
+            s=$(date +%s); MOPSY_LANG=en $B resources --plugin $p > /dev/null; echo "$p: $(( $(date +%s) - s ))s"
+          done
           # A throwaway orphan that looks like a static file server: its parent (pwsh) exits right away.
           pwsh -NoProfile -Command "Start-Process python -ArgumentList '-m','http.server','8765' -WindowStyle Hidden"
           sleep 3
