@@ -36,23 +36,17 @@ import Testing
     #endif
 
     @Test func otherLanguagesComeFromTheCatalogAndFallBack() {
-        let before = L10n.language
-        defer { L10n.language = before }
-        L10n.language = .en
-        #expect(tr("停止", "Stop") == "Stop")
-        L10n.language = .zh
-        #expect(tr("停止", "Stop") == "停止")
+        #expect(L10n.text("停止", "Stop", in: .en) == "Stop")
+        #expect(L10n.text("停止", "Stop", in: .zh) == "停止")
         // A sentence no catalog has: English, or Simplified Chinese for Traditional.
-        L10n.language = .ja
-        #expect(tr("一句没人翻译的话 \(1)", "A sentence nobody translated \(1)") == "A sentence nobody translated 1")
-        L10n.language = .zhHant
-        #expect(tr("一句没人翻译的话 \(1)", "A sentence nobody translated \(1)") == "一句没人翻译的话 1")
-        L10n.language = .de
-        #expect(plural(2, "frobnicator", "frobnicators") == "2 frobnicators")
+        #expect(L10n.text("一句没人翻译的话 \(1)", "A sentence nobody translated \(1)", in: .ja) == "A sentence nobody translated 1")
+        #expect(L10n.text("一句没人翻译的话 \(1)", "A sentence nobody translated \(1)", in: .zhHant) == "一句没人翻译的话 1")
+        #expect(plural(2, "frobnicator", "frobnicators", in: .de) == "2 frobnicators")
+        #expect(plural(1, "process", "processes", in: .en) == "1 process")
     }
 
-    /// The compiled catalogs only hold keys the code still uses, with the same placeholders: anything else would
-    /// silently show English (or the wrong value in the wrong place).
+    /// Every compiled translation has the same placeholders as its English key: otherwise a value would show in
+    /// the wrong place, or go missing.
     @Test func catalogsMatchTheSourceStrings() throws {
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Localization")
@@ -61,8 +55,8 @@ import Testing
         for lang in Language.allCases where ![.system, .en, .zh].contains(lang) {
             guard let json = L10nCatalogs.json(lang) else { continue }
             let cat = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: String])
-            for (k, v) in cat {
-                #expect(strings[k] != nil, "\(lang.rawValue): stale key \(k)")
+            // Keys the code no longer uses are harmless (never looked up); `l10n.swift check` lists them.
+            for (k, v) in cat where strings[k] != nil {
                 let want = k.hasPrefix("plural|") ? 1 : k.components(separatedBy: "%@").count - 1
                 let got = v.components(separatedBy: "%@").count - 1 + (v.range(of: #"%\d+\$@"#, options: .regularExpression) != nil ? 0 : 0)
                 if !v.contains("$@") { #expect(got == want, "\(lang.rawValue): \(k) → \(v)") }
