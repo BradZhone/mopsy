@@ -43,6 +43,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy remove --yes       卸载 App 和命令行（保留设置和清理记录）
       mopsy ask "问题"          问内置助手（用你自己的模型，先在设置 → 助手里接入）；--steps 显示它调用了哪些工具；mopsy ask --set-key 从标准输入保存 Key
       mopsy config [键 [值]]     查看或修改设置（助手、每日 token 额度、agent 权限、语言）；不带参数列出全部
+      mopsy tray               Linux 托盘图标：图标上显示内存占用，菜单里直接批准请求、清理残留、暂停任务
       mopsy remote             通过 SSH 管理其他机器：mopsy remote add 名字 [ssh 地址]，然后 mopsy remote 一次看所有机器
       mopsy panel              在浏览器里打开面板（Linux 和远程机器用；--install 加到应用菜单，--stop 停止）
       mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp config 打印接入命令
@@ -74,6 +75,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy remove --yes             Uninstall the app and CLI (keeps settings and history)
       mopsy ask "question"           Ask the built-in assistant (your own model; set it up in Settings → Assistant); --steps shows its tool calls; mopsy ask --set-key stores the key from stdin
       mopsy config [KEY [VALUE]]     Show or change settings (assistant, daily token limit, agent permissions, language); no arguments lists them
+      mopsy tray                     Linux tray icon: memory use on the icon; approve requests, clean leftovers and pause tasks from its menu
       mopsy remote                   Manage other machines over SSH: mopsy remote add NAME [TARGET], then mopsy remote shows them all
       mopsy panel                    Open the panel in a browser (for Linux and remote machines; --install adds it to the app menu, --stop stops it)
       mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp config prints setup
@@ -90,7 +92,7 @@ if args.contains("-h") || args.contains("--help") {
 /// Each subcommand returns nil when the arguments aren't its own; the first that answers wins.
 let commands: [([String]) -> Int32?] = [
     LifecycleCommands.menuIfInteractive, MCPCommands.run, AskCommand.run, ConfigCommand.run, RemoteCommand.run,
-    ServeCommand.run, PanelCommand.run, LifecycleCommands.run, SweepCommands.run, PluginCommands.run,
+    ServeCommand.run, PanelCommand.run, TrayCommand.run, LifecycleCommands.run, SweepCommands.run, PluginCommands.run,
 ]
 for command in commands { if let code = command(args) { exit(code) } }
 

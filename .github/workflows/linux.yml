@@ -17,10 +17,14 @@ jobs:
         uses: actions/checkout@v5
       - name: Show toolchain
         run: swift --version && uname -a
+      # dbus-daemon for the tray's integration test and smoke test; gdbus (glib) as an independent D-Bus client.
+      - name: Install dbus and gdbus
+        run: apt-get update -qq && apt-get install -y -qq dbus libglib2.0-bin curl >/dev/null && dbus-uuidgen --ensure
       - name: Build
         run: swift build -c release --product mopsy
       - name: Test
         run: swift test
+        timeout-minutes: 15
         env:
           MOPSY_LANG: zh
       - name: Smoke test the CLI on a real Linux process table
@@ -43,7 +47,6 @@ jobs:
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","arguments":{}}}' | $B mcp | head -c 400
       - name: Smoke test the web panel
         run: |
-          command -v curl >/dev/null || (apt-get update -qq && apt-get install -y -qq curl >/dev/null)
           B=.build/release/mopsy
           MOPSY_LANG=en $B panel --no-open --port 47390 > /tmp/panel.log 2>&1 &
           for i in $(seq 1 20); do grep -q token= /tmp/panel.log && break; sleep 0.5; done
@@ -60,3 +63,49 @@ jobs:
           head -c 600 /tmp/state.json; echo
           grep -q '"groups"' /tmp/state.json
           $B panel --stop
+      - name: Smoke test the tray over D-Bus, checked with gdbus
+        timeout-minutes: 5
+        run: |
+          B=.build/release/mopsy
+          # The tray speaks D-Bus itself: no libdbus, GTK or appindicator in the binary.
+          if ldd $B | grep -Ei 'libdbus|libgtk|appindicator|libglib|libgio'; then echo "the binary links a desktop library"; exit 1; fi
+          dbus-daemon --session --fork --print-address=3 3>/tmp/bus.addr --print-pid=4 4>/tmp/bus.pid
+          export DBUS_SESSION_BUS_ADDRESS=$(cat /tmp/bus.addr)
+          echo "bus: $DBUS_SESSION_BUS_ADDRESS"
+          # No desktop shell here: a stand-in StatusNotifierWatcher, started after the tray to check it registers late.
+          MOPSY_LANG=en $B tray --demo --no-open > /tmp/tray.log 2>&1 &
+          tray=$!
+          for i in $(seq 1 20); do grep -q "no tray host" /tmp/tray.log && break; sleep 0.5; done
+          MOPSY_LANG=en $B tray --fake-watcher > /tmp/watcher.log 2>&1 &
+          watcher=$!
+          for i in $(seq 1 30); do grep -q '^registered' /tmp/watcher.log && break; sleep 0.5; done
+          cat /tmp/tray.log /tmp/watcher.log
+          grep -q "no tray host" /tmp/tray.log
+          grep -q "^registered org.kde.StatusNotifierItem-$tray-1 id=mopsy menu=/MenuBar" /tmp/watcher.log
+          name=org.kde.StatusNotifierItem-$tray-1
+          gdbus call --session --dest $name --object-path /StatusNotifierItem \
+            --method org.freedesktop.DBus.Properties.GetAll org.kde.StatusNotifierItem > /tmp/getall.txt
+          head -c 1500 /tmp/getall.txt; echo
+          grep -q "'Id': <'mopsy'>" /tmp/getall.txt
+          grep -q "'Category': <'SystemServices'>" /tmp/getall.txt
+          grep -q "'Status': <'NeedsAttention'>" /tmp/getall.txt
+          grep -q "'ItemIsMenu': <true>" /tmp/getall.txt
+          grep -q "'Menu': <objectpath '/MenuBar'>" /tmp/getall.txt
+          grep -q "'IconPixmap': <\[(22, 22, \[byte 0x" /tmp/getall.txt
+          grep -q "'XAyatanaLabel': <'[0-9]*%'>" /tmp/getall.txt
+          gdbus call --session --dest $name --object-path /MenuBar --method com.canonical.dbusmenu.GetLayout -- 0 -1 '[]' > /tmp/layout.txt
+          cat /tmp/layout.txt; echo
+          grep -q "'label': <'Open the panel'>" /tmp/layout.txt
+          grep -q "'label': <'Waiting for you (1)'>" /tmp/layout.txt
+          gdbus call --session --dest $name --object-path /MenuBar --method org.freedesktop.DBus.Properties.Get com.canonical.dbusmenu Version | grep -q "uint32 3"
+          gdbus introspect --session --dest $name --object-path /StatusNotifierItem | grep -q "interface org.kde.StatusNotifierItem"
+          gdbus introspect --session --dest $name --object-path /MenuBar | grep -q "interface com.canonical.dbusmenu"
+          gdbus introspect --session --dest $name --object-path / | grep -q StatusNotifierItem
+          # A click on Quit, sent by gdbus, reaches the tray's handler and ends it.
+          quit=$(grep -o "<([0-9]*, {[^}]*'label': <'Quit'>" /tmp/layout.txt | grep -o '^<([0-9]*' | tr -dc 0-9)
+          echo "quit item: $quit"
+          gdbus call --session --dest $name --object-path /MenuBar --method com.canonical.dbusmenu.Event -- "$quit" clicked '<0>' 0
+          for i in $(seq 1 20); do kill -0 $tray 2>/dev/null || break; sleep 0.5; done
+          if kill -0 $tray 2>/dev/null; then echo "tray still running after Quit"; exit 1; fi
+          echo "tray quit from the menu"
+          kill $watcher "$(cat /tmp/bus.pid)"

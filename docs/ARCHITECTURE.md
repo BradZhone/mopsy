@@ -60,7 +60,9 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 | `Sources/MopsyMCP` | `mopsy mcp`: MCP server over stdio; agents act with `ActionOrigin.agent`, and requests beyond `agentAutonomy` become `PendingAction`s the app shows for approval |
 | `Sources/MopsySteward` | the optional assistant: `LLMClient` (OpenAI and Anthropic wire formats), `Steward` (tool loop over the MCP tools, memory, daily budget), `Redactor`, `Keychain` |
 | `Sources/MopsyPanel` | `mopsy panel`: a loopback-only HTTP server (`HTTPServer`), the API over the broker (`Panel`: token, Host and Origin checks), the page (`PanelAssets`, `PanelScript`) and `PanelDemo` |
-| `Sources/mopsy` | CLI; `PluginCommands` handles `plugins`, `resources` and `act` |
+| `Sources/MopsyDBus` | a small D-Bus client in Swift, so the static Linux binary needs no libdbus: `Wire` (marshalling, bounds-checked parsing of untrusted bytes), `Message`, `Address`, `Objects` (exported objects with Properties, Introspectable and Peer), `Connection` (Unix socket, SASL EXTERNAL, replies by serial, signals) |
+| `Sources/MopsyTray` | `mopsy tray`: `StatusNotifierItem`, `DBusMenu` (com.canonical.dbusmenu), `TrayMenu` (the menu built from `Panel.Snapshot`), `TrayIcon` (the icon, memory percent and pressure gauge drawn in code), `Tray` (registration with the watcher, refresh, clicks through the panel's broker), `FakeWatcher` (tests and CI) |
+| `Sources/mopsy` | CLI; `PluginCommands` handles `plugins`, `resources` and `act`; `PanelCommand`, `PanelDesktop` and `TrayCommand` the panel, the Linux app-menu entries and the tray |
 | `Tests/MopsyTests` | Swift Testing suites; `ReaperTests`, `HeavyJobTests` and `AppControlTests` start real throwaway processes |
 | `scripts/` | `build-app.sh`, `install.sh`, `install-release.sh`, `regression.sh` (end-to-end with real orphan processes), `update-tap.sh`, and generators for the icon, terminal GIFs and social preview |
 | `docs/releases/` | release notes, one file per version; the release workflow publishes `docs/releases/<version>.md` |

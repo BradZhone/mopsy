@@ -175,8 +175,13 @@ public final class Panel {
 
     // MARK: Actions
 
-    /// The user's own action. The resource's plugin is collected again first, so the identity checked is current.
     func act(_ id: String, _ action: String, confirmed: Bool) -> [String: Any] {
+        let o = outcome(id, action, confirmed: confirmed)
+        return ["status": o.status.rawValue, "message": o.message, "freed": o.freedBytes]
+    }
+
+    /// The user's own action. The resource's plugin is collected again first, so the identity checked is current.
+    func outcome(_ id: String, _ action: String, confirmed: Bool) -> ActionOutcome {
         let o: ActionOutcome = scan.sync {
             if let plugin = id.split(separator: ":").first.map(String.init) { _ = machine.collect(registry, settings(), [plugin]) }
             return broker.perform(ActionRequest(resourceID: id, action: action, origin: .user, confirmed: confirmed))
@@ -186,21 +191,69 @@ public final class Panel {
         if o.succeeded, action != "pause", action != "resume" { cached?.resources.removeAll { $0.id == id } }
         cached?.at = .distantPast
         lock.unlock()
-        return ["status": o.status.rawValue, "message": o.message, "freed": o.freedBytes]
+        return o
     }
 
     func answer(_ id: String, approve: Bool, confirmed: Bool) -> HTTPResponse {
-        guard let p = pending.get(id), p.status == .pending else { return .error(409, tr("这个请求已经处理过或过期了", "This request was already answered or has expired")) }
+        switch decide(id, approve: approve, confirmed: confirmed) {
+        case .stale: return .error(409, tr("这个请求已经处理过或过期了", "This request was already answered or has expired"))
+        case .needsConfirmation: return .error(400, "Confirmation required")
+        case .denied: return .json(["status": "denied"])
+        case .acted(let o): return .json(["status": o.status.rawValue, "message": o.message, "freed": o.freedBytes])
+        }
+    }
+
+    /// What answering an agent's request did.
+    public enum Answer {
+        case stale, needsConfirmation, denied
+        case acted(ActionOutcome)
+    }
+
+    func decide(_ id: String, approve: Bool, confirmed: Bool) -> Answer {
+        guard let p = pending.get(id), p.status == .pending else { return .stale }
         guard approve else {
             pending.set(id, status: .denied, outcome: tr("用户拒绝了", "The user declined"))
-            return .json(["status": "denied"])
+            return .denied
         }
         // Destructive requests need the page's extra confirmation, as the menu bar asks with an alert.
-        if p.risk == .destructive && !confirmed { return .error(400, "Confirmation required") }
+        if p.risk == .destructive && !confirmed { return .needsConfirmation }
         pending.set(id, status: .approved)
-        let o = act(p.resourceID, p.action, confirmed: true)
-        let ok = (o["status"] as? String).map { $0 == "done" || $0 == "gone" } ?? false
-        pending.set(id, status: ok ? .done : .failed, outcome: o["message"] as? String)
-        return .json(o)
+        let o = outcome(p.resourceID, p.action, confirmed: true)
+        pending.set(id, status: o.succeeded ? .done : .failed, outcome: o.message)
+        return .acted(o)
+    }
+
+    // MARK: For the tray
+
+    /// What the tray menu shows, read the same way as the page's state.
+    public struct Snapshot {
+        public var stats: SystemStats
+        public var paging: Double
+        public var risk: MemoryRisk
+        /// Nil until the first collection has finished.
+        public var resources: [Resource]?
+        public var pending: [PendingAction]
+        public init(stats: SystemStats, paging: Double, risk: MemoryRisk, resources: [Resource]?, pending: [PendingAction]) {
+            self.stats = stats; self.paging = paging; self.risk = risk; self.resources = resources; self.pending = pending
+        }
+    }
+
+    public func snapshot() -> Snapshot {
+        work.sync {
+            let stats = machine.stats(), paging = machine.paging()
+            return Snapshot(stats: stats, paging: paging, risk: MemoryRisk.assess(stats, uptime: machine.uptime(), paging: paging),
+                            resources: collection()?.resources, pending: pending.waiting)
+        }
+    }
+
+    /// A click in the tray menu: the user's own action, through the same broker as the page's buttons.
+    /// `confirmed` is the click itself, for the few actions the menu offers above 可撤销.
+    public func perform(_ id: String, _ action: String, confirmed: Bool) -> ActionOutcome {
+        work.sync { outcome(id, action, confirmed: confirmed) }
+    }
+
+    /// Approves or denies an agent's request from the tray. Never confirms a destructive one: those go to the page.
+    public func answer(_ id: String, approve: Bool) -> Answer {
+        work.sync { decide(id, approve: approve, confirmed: false) }
     }
 }
