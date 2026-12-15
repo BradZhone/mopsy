@@ -47,6 +47,8 @@ import PanelSections
         if let s = model.servers.first(where: { $0.status == "ok" && $0.leftovers > 0 }) {
             model.toggle(server: s.name)
             guard await until(30, { !model.details.isEmpty }) else { fail("server \(s.name) showed nothing") }
+            // The window redraws on the next frame.
+            await sleep(0.8)
             await step("server", dir)
             model.toggle(server: s.name)
         }
