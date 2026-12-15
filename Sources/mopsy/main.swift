@@ -6,14 +6,14 @@ prepareConsole()
 #endif
 Paths.migrateFromProcSweep()
 var args = Array(CommandLine.arguments.dropFirst())
-// `--lang zh|en` (or `--lang=en`) picks the language for this run only, over the setting and MOPSY_LANG.
+// `--lang ja` (or `--lang=ja`) picks the language for this run only, over the setting and MOPSY_LANG.
 // L10n reads MOPSY_LANG once, on the first `tr`, so this runs before anything that may call it (Settings.load).
 var langFlag: Language?
 if let i = args.firstIndex(where: { $0 == "--lang" || $0.hasPrefix("--lang=") }) {
     let inline = args[i].hasPrefix("--lang=")
     let value = inline ? String(args[i].dropFirst("--lang=".count)) : (i + 1 < args.count ? args[i + 1] : "")
-    guard let lang = Language(rawValue: value), lang != .system else {
-        fputs("--lang 只能是 zh 或 en / --lang must be zh or en\n", stderr); exit(2)
+    guard let lang = Language(code: value), lang != .system else {
+        fputs("--lang: \(Language.codes)\n", stderr); exit(2)
     }
     args.removeSubrange(i...(inline ? i : i + 1))
     setenv("MOPSY_LANG", lang.rawValue, 1)
@@ -33,7 +33,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy --json             输出 JSON，给脚本和 agent 用
       mopsy --defaults         忽略设置文件，用默认规则
       mopsy --min-age 秒       调整"刚启动不动"的门槛
-      mopsy --lang zh|en       这次运行用中文或英文（默认跟随设置里的语言）
+      mopsy --lang 代码         这次运行用的语言：en、zh、zh-Hant、ja、ko、es、fr、de、pt-BR、ru（默认跟随设置）
       mopsy docker             看 Docker / OrbStack 容器：资源、是否闲置、是否在模拟运行
       mopsy docker stop 项目    停止一个 compose 项目的全部容器（保留容器和数据卷，记入清理记录）
       mopsy docker start 名字…  重新启动容器
@@ -65,7 +65,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy --json                   Output JSON for scripts and agents
       mopsy --defaults               Ignore the settings file and use the default rules
       mopsy --min-age SECONDS        Leave processes younger than this alone
-      mopsy --lang zh|en             Use Chinese or English for this run (default: the language in settings)
+      mopsy --lang CODE              Language for this run: en, zh, zh-Hant, ja, ko, es, fr, de, pt-BR, ru (default: settings)
       mopsy docker                   Docker / OrbStack containers: resources, idle or not, emulated or not
       mopsy docker stop PROJECT      Stop all containers of a compose project (keeps containers and volumes; logged)
       mopsy docker start NAME...     Start containers again
@@ -138,8 +138,8 @@ if args.first == "docker" {
         let idle: String
         if g.connections > 0 { idle = tr("正在被使用（\(g.connections) 个连接）", "In use (\(countNoun(g.connections, "connection")))") }
         else if let t = g.idleFor {
-            idle = tr((g.idleIsLowerBound ? "至少 " : "") + "\(formatAge(t)) 没有连接",
-                      "No connections for " + (g.idleIsLowerBound ? "at least " : "") + formatAge(t))
+            idle = g.idleIsLowerBound ? tr("至少 \(formatAge(t)) 没有连接", "No connections for at least \(formatAge(t))")
+                                      : tr("\(formatAge(t)) 没有连接", "No connections for \(formatAge(t))")
                 + (g.isIdle(after: settings.dockerIdleHours) ? tr("  ← 闲置", "  ← idle") : "")
         }
         else { idle = tr("没有映射端口，判断不了是否在用", "No published ports, so Mopsy can't tell whether it's in use") }

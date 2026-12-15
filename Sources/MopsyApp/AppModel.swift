@@ -403,14 +403,11 @@ final class AppModel: ObservableObject {
         guard !readOnly else { return }
         let alert = NSAlert()
         alert.messageText = tr("暂停「\(job.name)」？", "Pause “\(job.name)”?")
-        alert.informativeText = tr("\(job.root.commandLine)\n\(job.session.map { "tmux 会话：\($0)\n" } ?? "")目录：\(job.root.cwd)\n\n"
-            + "暂停后它不再占 CPU，系统可以把它的 \(formatBytes(job.bytes)) 内存慢慢挪到 swap，腾给你正在用的程序。"
-            + "它的进度不会丢，点「继续」就从停下的地方接着跑。\n\n"
-            + "如果它是个服务（比如别的程序连着的 API），暂停期间那些程序会一直等它的回应。退出 Mopsy 时会自动让它继续。",
-            "\(job.root.commandLine)\n\(job.session.map { "tmux session: \($0)\n" } ?? "")Folder: \(job.root.cwd)\n\n"
-            + "While paused it uses no CPU, and macOS can gradually move its \(formatBytes(job.bytes)) of memory to swap, freeing it for the apps you are using. "
-            + "Its progress is kept: click “Resume” and it continues where it stopped.\n\n"
-            + "If it is a service (say, an API other programs talk to), those programs will keep waiting for it while it is paused. Quitting Mopsy resumes it automatically.")
+        let session = job.session.map { tr("tmux 会话：\($0)", "tmux session: \($0)") + "\n" } ?? ""
+        let folder = tr("目录：\(job.root.cwd)", "Folder: \(job.root.cwd)")
+        alert.informativeText = "\(job.root.commandLine)\n\(session)\(folder)\n\n" + tr(
+            "暂停后它不再占 CPU，系统可以把它的 \(formatBytes(job.bytes)) 内存慢慢挪到 swap，腾给你正在用的程序。它的进度不会丢，点「继续」就从停下的地方接着跑。\n\n如果它是个服务（比如别的程序连着的 API），暂停期间那些程序会一直等它的回应。退出 Mopsy 时会自动让它继续。",
+            "While paused it uses no CPU, and macOS can gradually move its \(formatBytes(job.bytes)) of memory to swap, freeing it for the apps you are using. Its progress is kept: click “Resume” and it continues where it stopped.\n\nIf it is a service (say, an API other programs talk to), those programs will keep waiting for it while it is paused. Quitting Mopsy resumes it automatically.")
         alert.addButton(withTitle: tr("暂停", "Pause"))
         alert.addButton(withTitle: tr("取消", "Cancel"))
         NSApp.activate(ignoringOtherApps: true)
@@ -591,10 +588,8 @@ final class AppModel: ObservableObject {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = tr("结束「\(name)」？", "End “\(name)”?")
-        alert.informativeText = tr("\(detail)\n\n这是一个正在运行的任务，不是残留进程。结束后它没做完的工作就没了，要再跑得重新启动它。"
-            + "如果只是想先让电脑不卡，可以用「暂停」。",
-            "\(detail)\n\nThis is a running task, not a leftover process. Ending it loses any unfinished work; to run it again you have to start it over. "
-            + "If you only want the Mac to stop lagging for now, use “Pause”.")
+        alert.informativeText = "\(detail)\n\n" + tr("这是一个正在运行的任务，不是残留进程。结束后它没做完的工作就没了，要再跑得重新启动它。如果只是想先让电脑不卡，可以用「暂停」。",
+            "This is a running task, not a leftover process. Ending it loses any unfinished work; to run it again you have to start it over. If you only want the Mac to stop lagging for now, use “Pause”.")
         alert.addButton(withTitle: tr("结束", "End"))
         alert.addButton(withTitle: tr("取消", "Cancel"))
         NSApp.activate(ignoringOtherApps: true)

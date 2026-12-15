@@ -280,10 +280,10 @@ private struct GeneralTab: View {
     var body: some View {
         Form {
             Section {
-                Picker("语言 / Language", selection: $model.settings.language) {
-                    Text(tr("跟随系统", "System")).tag(Language.system)
-                    Text("中文").tag(Language.zh)
-                    Text("English").tag(Language.en)
+                Picker(tr("语言", "Language") + (L10n.current == .en ? "" : " / Language"), selection: $model.settings.language) {
+                    ForEach(Language.allCases, id: \.self) { l in
+                        Text(l == .system ? "\(l.nativeName) (\(L10n.systemLanguage.nativeName))" : l.nativeName).tag(l)
+                    }
                 }
             }
             Section(tr("更新", "Updates")) {
@@ -448,15 +448,20 @@ private struct HistoryRow: View {
 
     /// Dates follow the interface language: an English UI on a Chinese system shows English dates.
     private var dateLocale: Locale {
-        let systemChinese = Locale.current.language.languageCode == .chinese
-        return L10n.isChinese == systemChinese ? .current : Locale(identifier: L10n.isChinese ? "zh_CN" : "en_US")
+        L10n.current == L10n.systemLanguage ? .current : Locale(identifier: L10n.current.tag)
     }
     private func label(_ k: JournalEntry.Kind) -> String {
-        L10n.isChinese
-            ? [.cleaned: "手动清理", .autoCleaned: "自动清理", .wouldClean: "影子模式", .failed: "失败", .restarted: "重新启动",
-               .containersStopped: "停止容器", .appExited: "已退出", .appForceKilled: "强制结束", .appTerminationFailed: "退出失败"][k]!
-            : [.cleaned: "Cleaned", .autoCleaned: "Auto-cleaned", .wouldClean: "Shadow", .failed: "Failed", .restarted: "Restarted",
-               .containersStopped: "Stopped", .appExited: "Quit", .appForceKilled: "Force quit", .appTerminationFailed: "Quit failed"][k]!
+        switch k {
+        case .cleaned: return tr("手动清理", "Cleaned")
+        case .autoCleaned: return tr("自动清理", "Auto-cleaned")
+        case .wouldClean: return tr("影子模式", "Shadow")
+        case .failed: return tr("失败", "Failed")
+        case .restarted: return tr("重新启动", "Restarted")
+        case .containersStopped: return tr("停止容器", "Stopped")
+        case .appExited: return tr("已退出", "Quit")
+        case .appForceKilled: return tr("强制结束", "Force quit")
+        case .appTerminationFailed: return tr("退出失败", "Quit failed")
+        }
     }
     private func color(_ k: JournalEntry.Kind) -> Color {
         switch k {

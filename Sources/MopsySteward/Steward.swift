@@ -59,7 +59,7 @@ public final class Steward {
 
     func systemPrompt(_ s: Settings) -> String {
         let mems = memory.all.map { "- [\($0.id)] \($0.text)" }.joined(separator: "\n")
-        let lang = L10n.isChinese ? "Reply in Simplified Chinese." : "Reply in English."
+        let lang = "Reply in \(L10n.current.englishName)."
         let autonomy = ["only look; every action needs the user's approval",
                         "pause tasks and unload local models on your own; anything else needs approval",
                         "also end leftovers and stop services on your own; destructive actions always need approval"][min(max(s.agentAutonomy, 0), 2)]

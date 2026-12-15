@@ -169,7 +169,7 @@ public final class Panel {
                     "resources": rows.sorted { max($0.cost.memory, $0.cost.disk ?? 0) > max($1.cost.memory, $1.cost.disk ?? 0) }.map(Self.resource)]
         }
         return [
-            "version": version, "lang": tr("zh", "en"),
+            "version": version, "lang": L10n.current.tag, "strings": PanelStrings.all(),
             "platform": Platform.current.rawValue, "autonomy": s.agentAutonomy,
             "machine": m, "groups": groups, "failures": c?.failures ?? [:], "scanning": c?.scanning ?? true,
             "pending": pending.waiting.map(Self.request), "tasks": tasks.live().map(Self.task),
