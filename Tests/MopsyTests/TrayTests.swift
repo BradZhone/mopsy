@@ -179,7 +179,9 @@ import Testing
         #expect(p["ToolTip"]?.type == .structure([.string, StatusNotifierItem.pixmapType, .string, .string]))
         let pixmaps = try #require(p["IconPixmap"]?.elements)
         #expect(pixmaps.map { $0.fields?[0] } == [.int32(22), .int32(32), .int32(48)])
-        #expect(pixmaps.map { $0.fields?[2].elements?.count } == [22 * 22 * 4, 32 * 32 * 4, 48 * 48 * 4])
+        let sizes: [Int?] = pixmaps.map { $0.fields?[2].elements?.count }
+        let expected: [Int?] = [22 * 22 * 4, 32 * 32 * 4, 48 * 48 * 4]
+        #expect(sizes == expected)
 
         item.update(.init(needsAttention: true, percent: 72, level: .critical, tooltip: "x"))
         #expect(Set(signals) == ["NewIcon", "NewAttentionIcon", "XAyatanaNewLabel", "NewStatus", "NewToolTip"])
