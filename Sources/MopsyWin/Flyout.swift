@@ -69,7 +69,7 @@ final class Flyout {
         dpi = mopsy_dpi_for_point((anchor.left + anchor.right) / 2, (anchor.top + anchor.bottom) / 2)
         // MOPSY_D2D_SOFTWARE=1: Direct2D's CPU rasterizer, to compare its memory with the GPU's.
         let software = ProcessInfo.processInfo.environment["MOPSY_D2D_SOFTWARE"] == "1" ? 1 : 0
-        canvas = mopsy_canvas_create(UnsafeMutableRawPointer(hwnd), (L10n.isChinese ? "zh-cn" : "en-us").wide, Int32(software))
+        canvas = mopsy_canvas_create(UnsafeMutableRawPointer(hwnd), IconBitmap.localeName(L10n.current).wide, Int32(software))
         guard canvas != nil else { host.log("ERROR no Direct2D"); return }
         applyTheme()
         _ = cpu.sample()

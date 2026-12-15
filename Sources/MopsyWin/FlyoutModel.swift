@@ -110,7 +110,8 @@ public struct FlyoutServerItem: Equatable {
         let leftovers = groups.first { $0["plugin"] as? String == "leftovers" }?["resources"] as? [[String: Any]] ?? []
         var out: [FlyoutServerItem] = (state["pending"] as? [[String: Any]] ?? []).compactMap { p in
             guard let id = p["id"] as? String else { return nil }
-            return FlyoutServerItem(id: id, title: "\(p["action_title"] ?? "")「\(p["resource_title"] ?? "")」", subtitle: p["reason"] as? String,
+            let action = p["action_title"] as? String ?? "", resource = p["resource_title"] as? String ?? ""
+            return FlyoutServerItem(id: id, title: tr("\(action)「\(resource)」", "\(action) “\(resource)”"), subtitle: p["reason"] as? String,
                                     memory: 0, kind: .request(agent: p["agent"] as? String ?? "agent"), risk: (p["risk"] as? NSNumber)?.intValue ?? 2)
         }
         out += leftovers.prefix(8).compactMap { r in
@@ -127,7 +128,8 @@ public struct FlyoutServerItem: Equatable {
 public func cleanMessage(_ outcomes: [ActionOutcome]) -> String {
     if outcomes.count == 1 { return outcomes[0].message }
     let done = outcomes.filter(\.succeeded).count, freed = outcomes.reduce(UInt64(0)) { $0 + $1.freedBytes }
-    var msg = tr("已清理 \(done) 项，约 \(formatBytes(freed))", "Cleaned up \(done) item(s), about \(formatBytes(freed))")
-    if done < outcomes.count { msg += tr("；\(outcomes.count - done) 项失败", "; \(outcomes.count - done) failed") }
-    return msg
+    let failed = outcomes.count - done
+    if failed == 0 { return tr("已清理 \(done) 项，约 \(formatBytes(freed))", "Cleaned up \(plural(done, "item", "items")), about \(formatBytes(freed))") }
+    return tr("已清理 \(done) 项，约 \(formatBytes(freed))；\(failed) 项失败",
+              "Cleaned up \(plural(done, "item", "items")), about \(formatBytes(freed)); \(failed) failed")
 }

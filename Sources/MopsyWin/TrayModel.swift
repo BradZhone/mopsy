@@ -9,6 +9,16 @@ public enum IconBitmap {
     /// Windows' small-icon size at `dpi`: 16 px at 100 %, 20 at 125 %, 24 at 150 %, 32 at 200 %.
     public static func size(dpi: UInt32) -> Int { max(16, Int((16 * Double(dpi) / 96).rounded())) }
 
+    /// DirectWrite's locale for the interface language, which picks the right CJK glyphs in font fallback.
+    public static func localeName(_ lang: Language) -> String {
+        switch lang {
+        case .system, .en: return "en-us"
+        case .zh: return "zh-cn"
+        case .zhHant: return "zh-tw"
+        default: return lang.rawValue.lowercased()
+        }
+    }
+
     /// BGRA rows top to bottom, straight alpha (icons are not premultiplied).
     public static func bgra(percent: Int, level: PressureLevel, size: Int, light: Bool) -> [UInt8] {
         var px = TrayIcon.pixels(size: size, percent: percent, level: level, light: light)
@@ -33,13 +43,16 @@ public struct TrayLook: Equatable {
         let st = s.stats
         percent = TrayIcon.percent(st.memoryFraction)
         level = max(st.pressure, risk)
-        let paging = s.paging < 1_048_576 ? tr("很少", "low") : formatBytes(UInt64(s.paging)) + tr("/秒", "/s")
+        let rate = formatBytes(UInt64(max(0, s.paging)))
+        let paging = s.paging < 1_048_576 ? tr("换页很少", "paging low") : tr("换页 \(rate)/秒", "paging \(rate)/s")
+        let swap = st.swapTotal == 0 ? tr("页面文件未用", "Page file unused")
+            : tr("页面文件 \(formatBytes(st.swapUsed)) / \(formatBytes(st.swapTotal))", "Page file \(formatBytes(st.swapUsed)) / \(formatBytes(st.swapTotal))")
         var tip = tr("Mopsy · 内存 \(formatBytes(st.memoryUsed)) / \(formatBytes(st.totalMemory))（\(percent)%）",
                      "Mopsy · Memory \(formatBytes(st.memoryUsed)) / \(formatBytes(st.totalMemory)) (\(percent)%)")
-        tip += "\n" + (st.swapTotal == 0 ? tr("页面文件未用", "Page file unused")
-                       : tr("页面文件 \(formatBytes(st.swapUsed)) / \(formatBytes(st.swapTotal))", "Page file \(formatBytes(st.swapUsed)) / \(formatBytes(st.swapTotal))"))
-        tip += tr(" · 换页 ", " · paging ") + paging
-        if !s.pending.isEmpty { tip += "\n" + tr("\(s.pending.count) 个请求等你批准", "\(s.pending.count) request(s) waiting for you") }
+        tip += "\n\(swap) · \(paging)"
+        if !s.pending.isEmpty {
+            tip += "\n" + tr("\(s.pending.count) 个请求等你批准", "\(plural(s.pending.count, "request", "requests")) waiting for you")
+        }
         // The shell cuts a tooltip at 127 characters.
         tooltip = tip.count > 127 ? String(tip.prefix(126)) + "…" : tip
     }

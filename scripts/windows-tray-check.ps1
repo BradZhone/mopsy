@@ -90,7 +90,7 @@ public static class W {
 "@
 [W]::DpiAware()
 
-function Note($text) { Write-Output $text; Add-Content $summary $text }
+function Note($text) { Write-Host $text; Add-Content $summary $text }
 function Fail($text) { Note "FAIL: $text"; Write-Output "--- tray log"; Get-Content $log; if ($script:p -and -not $script:p.HasExited) { $script:p.Kill() }; exit 1 }
 function Lines { if (Test-Path $log) { @(Get-Content $log) } else { @() } }
 

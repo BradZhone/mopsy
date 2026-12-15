@@ -265,8 +265,9 @@ public final class WindowsTray {
         }
         for p in pending where !seen.contains(p.id) {
             seen.insert(p.id)
+            let about = p.reason.map { "\(p.resourceTitle)\n\($0)" } ?? p.resourceTitle
             balloon(tr("\(p.agent) 请求\(p.actionTitle)", "\(p.agent) asks to \(p.actionTitle.lowercased())"),
-                    p.resourceTitle + (p.reason.map { "\n" + $0 } ?? "") + tr("\n点托盘图标批准或拒绝。", "\nClick the tray icon to approve or deny it."))
+                    tr("\(about)\n点托盘图标批准或拒绝。", "\(about)\nClick the tray icon to approve or deny it."))
         }
         seenRequests = seen
     }
@@ -342,7 +343,7 @@ public final class WindowsTray {
         case .stale: return tr("这个请求已经处理过或过期了", "This request was already answered or has expired")
         case .needsConfirmation: return tr("这个请求可能丢数据，需要在 Mopsy 里确认", "This request can lose data; confirm it in Mopsy")
         case .denied: return tr("已拒绝", "Denied")
-        case .acted(let o): return tr("已批准：", "Approved: ") + o.message
+        case .acted(let o): return tr("已批准：\(o.message)", "Approved: \(o.message)")
         }
     }
 

@@ -273,6 +273,7 @@ import Testing
 
     @Test func iconPixelsAsADIBWantsThem() {
         #expect([96, 120, 144, 192].map { IconBitmap.size(dpi: $0) } == [16, 20, 24, 32])
+        #expect([Language.zh, .zhHant, .ja, .ptBR, .system].map(IconBitmap.localeName) == ["zh-cn", "zh-tw", "ja", "pt-br", "en-us"])
         for size in [16, 20, 24, 32] {
             let argb = TrayIcon.pixels(size: size, percent: 72, level: .warning)
             let bgra = IconBitmap.bgra(percent: 72, level: .warning, size: size, light: false)

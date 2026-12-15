@@ -90,7 +90,7 @@ public struct FlyoutContent: Equatable {
             var section = b.plugin("ai", tr("AI 工具", "AI tools"), tr("会话和本地模型", "Sessions and local models"), ai)
             section.rows += s.tasks.map { t in
                 Row(key: "task:" + t.id, title: t.name,
-                    subtitle: t.agent + (t.expectedBytes.map { tr(" · 预计 \(formatBytes($0))", " · expects \(formatBytes($0))") } ?? ""),
+                    subtitle: t.expectedBytes.map { b in tr("\(t.agent) · 预计 \(formatBytes(b))", "\(t.agent) · expects \(formatBytes(b))") } ?? t.agent,
                     value: t.priority == .low ? tr("低优先级", "low priority") : nil)
             }
             sections.append(section)
@@ -160,7 +160,7 @@ public struct FlyoutContent: Equatable {
             var section = Section(key: "pending", title: tr("等你批准", "Waiting for you"), note: tr("agent 的请求", "agents' requests"))
             for p in pending {
                 var row = Row(key: "request:" + p.id, title: tr("\(p.agent)：\(p.actionTitle)「\(p.resourceTitle)」", "\(p.agent): \(p.actionTitle) “\(p.resourceTitle)”"),
-                              subtitle: p.reason.map { tr("理由：", "Why: ") + $0 } ?? p.risk.label)
+                              subtitle: p.reason.map { r in tr("理由：\(r)", "Why: \(r)") } ?? p.risk.label)
                 let destructive = p.risk == .destructive
                 confirmable(&row, [
                     FlyoutButton("approve:" + p.id, tr("批准", "Approve"), .answer(id: p.id, approve: true, confirmed: false),
@@ -179,7 +179,7 @@ public struct FlyoutContent: Equatable {
             section.empty = scanning ? tr("正在扫描…", "Scanning…") : tr("没有发现需要清理的残留进程", "No leftover processes to clean")
             if items.count > 1 {
                 let all = FlyoutButton("clean-all", tr("全部清理 (\(items.count))", "Clean all (\(items.count))"), .clean(ids: items.map(\.id)),
-                                       style: .primary, confirm: tr("清理 \(items.count) 项，约 \(formatBytes(total))？", "Clean \(items.count) items, about \(formatBytes(total))?"))
+                                       style: .primary, confirm: tr("清理 \(items.count) 项，约 \(formatBytes(total))？", "Clean \(plural(items.count, "item", "items")), about \(formatBytes(total))?"))
                 if state.busy.contains(all.key) {
                     section.question = tr("正在清理…", "Cleaning…")
                 } else if state.confirming == all.key {
@@ -216,7 +216,7 @@ public struct FlyoutContent: Equatable {
                 var row = Row(key: "server:" + s.name, title: (opened ? "▾ " : "▸ ") + s.name)
                 row.dot = s.status == "error" ? .critical : s.status != "ok" ? .tertiary : s.risk == "critical" ? .critical : s.risk == "high" ? .warning : .ok
                 if s.status == "ok" {
-                    var sub = s.leftovers > 0 ? tr("\(s.leftovers) 个残留", "\(s.leftovers) leftovers") : tr("没有残留", "no leftovers")
+                    var sub = s.leftovers > 0 ? tr("\(s.leftovers) 个残留", "\(plural(s.leftovers, "leftover", "leftovers"))") : tr("没有残留", "no leftovers")
                     if s.pending > 0 { sub += tr(" · \(s.pending) 个等你批准", " · \(s.pending) waiting") }
                     row.subtitle = sub
                     row.value = "\(formatBytes(s.memoryUsed)) / \(formatBytes(s.memoryTotal))"
@@ -238,7 +238,7 @@ public struct FlyoutContent: Equatable {
             var row = Row(key: "sitem:\(server):\(item.id)", title: item.title, subtitle: item.subtitle, value: item.memory > 0 ? formatBytes(item.memory) : nil, indent: true)
             switch item.kind {
             case .request(let agent):
-                row.title = "\(agent): " + item.title
+                row.title = tr("\(agent)：\(item.title)", "\(agent): \(item.title)")
                 let destructive = item.risk >= RiskTier.destructive.rawValue
                 confirmable(&row, [
                     FlyoutButton("sapprove:\(server):\(item.id)", tr("批准", "Approve"), .serverAnswer(server: server, id: item.id, approve: true, confirmed: false),

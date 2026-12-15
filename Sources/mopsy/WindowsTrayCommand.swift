@@ -21,7 +21,7 @@ enum WindowsTrayCommand {
             guard Autostart.set(command) else {
                 fputs(tr("写入登录启动项失败\n", "Couldn't add the sign-in entry\n"), stderr); return 1
             }
-            print(tr("登录 Windows 后，Mopsy 会在通知区域启动：", "Mopsy now starts in the notification area when you sign in: ") + command)
+            print(tr("登录 Windows 后，Mopsy 会在通知区域启动：\(command)", "Mopsy now starts in the notification area when you sign in: \(command)"))
             print(tr("现在就启动：mopsy tray", "To start it now: mopsy tray"))
             return 0
         case .uninstall:
