@@ -4,6 +4,15 @@ import PackageDescription
 // The app target is named MopsyApp and the CLI mopsy: on a case-insensitive disk
 // "Mopsy" and "mopsy" would be the same build product.
 // On Linux and Windows only the CLI (with the MCP server, assistant and web panel) builds; the menu bar app is macOS-only.
+
+// Windows only: Direct2D and DirectWrite (C++ only: DirectWrite has no C interface), DWM and per-monitor DPI, behind a C header.
+// Only Windows builds it, so the Linux and Mac binaries link no C++.
+#if os(Windows)
+let windowsShim: [Target.Dependency] = ["CMopsyWin"]
+#else
+let windowsShim: [Target.Dependency] = []
+#endif
+
 var products: [Product] = [
     .executable(name: "mopsy", targets: ["mopsy"]),
     // For desktop/ (mopsy-desktop, the native panel window), a package of its own because it links GTK 4.
@@ -28,9 +37,16 @@ var targets: [Target] = [
     .target(name: "MopsyDBus"),
     // `mopsy tray`: the panel as a Linux tray icon (StatusNotifierItem and com.canonical.dbusmenu over MopsyDBus).
     .target(name: "MopsyTray", dependencies: ["MopsyCore", "MopsyKit", "MopsyPanel", "MopsyDBus"]),
-    .executableTarget(name: "mopsy", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel", "MopsyTray"]),
-    .testTarget(name: "MopsyTests", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel", "MopsyDBus", "MopsyTray"]),
+    // `mopsy tray` on Windows: a notification-area icon and a Direct2D flyout. Its layout, placement, icon and menu
+    // code is platform-neutral and tested everywhere; the Win32 parts build on Windows only.
+    .target(name: "MopsyWin", dependencies: ["MopsyCore", "MopsyKit", "MopsyPanel", "MopsyTray"] + windowsShim),
+    .executableTarget(name: "mopsy", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel", "MopsyTray",
+                                                    .target(name: "MopsyWin", condition: .when(platforms: [.windows]))]),
+    .testTarget(name: "MopsyTests", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel", "MopsyDBus", "MopsyTray", "MopsyWin"]),
 ]
+#if os(Windows)
+targets.append(.target(name: "CMopsyWin", linkerSettings: ["d2d1", "dwrite", "dwmapi", "shcore", "user32", "gdi32", "advapi32"].map { .linkedLibrary($0) }))
+#endif
 #if os(macOS)
 products.append(.executable(name: "MopsyApp", targets: ["MopsyApp"]))
 targets.append(.executableTarget(name: "MopsyApp", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel"]))

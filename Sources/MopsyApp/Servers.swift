@@ -154,7 +154,7 @@ struct ServersSection: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(tr("服务器", "Servers")).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                Text(tr("通过 SSH；mopsy remote add 添加", "over SSH; add with mopsy remote add")).foregroundStyle(.tertiary).lineLimit(1)
+                Text(tr("通过 SSH；在设置 → 服务器里添加", "over SSH; add them in Settings → Servers")).foregroundStyle(.tertiary).lineLimit(1)
             }
             ForEach(model.servers) { s in
                 VStack(alignment: .leading, spacing: 4) {
@@ -217,6 +217,101 @@ struct ServersSection: View {
                 }
             }
             .disabled(model.busy.contains(item.id))
+        }
+    }
+}
+
+/// Settings → Servers: add, check, install on and remove the machines Mopsy manages over SSH.
+struct ServersTab: View {
+    @ObservedObject var model: ServersModel
+    @State private var name = ""
+    @State private var target = ""
+    @State private var working: String?
+    @State private var result: String?
+
+    var body: some View {
+        Form {
+            Section {
+                if model.servers.isEmpty {
+                    Text(tr("还没有添加服务器。", "No servers yet.")).foregroundStyle(.secondary)
+                }
+                ForEach(model.servers) { s in
+                    HStack(spacing: 10) {
+                        Circle().fill(s.status == "ok" ? Color.green : s.status == "error" ? .red : .gray).frame(width: 8, height: 8)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(s.name).fontWeight(.medium)
+                            Text(s.status == "error" ? (s.error ?? "") : s.target + (s.platform.isEmpty ? "" : " · \(s.platform)"))
+                                .font(.system(size: 11)).foregroundStyle(s.status == "error" ? .red : .secondary).lineLimit(2)
+                        }
+                        Spacer()
+                        if s.status == "error", s.error?.contains("mopsy") == true {
+                            Button(tr("安装 mopsy…", "Install mopsy…")) { install(s.name) }.controlSize(.small).disabled(working != nil)
+                        }
+                        Button(tr("移除", "Remove")) { _ = model.hub.remove(s.name); model.refresh() }.controlSize(.small).disabled(working != nil)
+                    }
+                }
+            } header: {
+                Text(tr("服务器", "Servers"))
+            } footer: {
+                Text(tr("服务器会出现在菜单栏面板里，可以就地批准请求、清理残留。也可以在终端里用 mopsy remote 和 mopsy panel 一次看所有机器。",
+                         "Servers show up in the menu bar panel, where you can approve requests and clean leftovers in place. In a terminal, mopsy remote and mopsy panel show every machine at once."))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Section {
+                TextField(tr("名字", "Name"), text: $name, prompt: Text("gpu-box"))
+                TextField(tr("SSH 地址（不填就用名字）", "SSH target (defaults to the name)"), text: $target, prompt: Text("me@10.0.0.8"))
+                HStack {
+                    Button(working == "add" ? tr("连接中…", "Connecting…") : tr("添加", "Add")) { add() }
+                        .disabled(name.isEmpty || working != nil)
+                    if let result { Text(result).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(3) }
+                }
+                Text(tr("地址可以是 ~/.ssh/config 里的 Host，或 user@host。Mopsy 用你平时的 SSH 密钥登录，不会问密码；服务器上不开端口，也不用令牌。",
+                         "The target can be a Host from ~/.ssh/config or user@host. Mopsy logs in with your usual SSH keys and never asks for a password; nothing listens on the server and there is no token."))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(tr("添加服务器", "Add a server"))
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear { model.refresh() }
+    }
+
+    private func add() {
+        let n = name.trimmingCharacters(in: .whitespaces), t = target.trimmingCharacters(in: .whitespaces)
+        working = "add"; result = nil
+        DispatchQueue.global(qos: .userInitiated).async {
+            let (status, r) = model.hub.add(name: n, target: t)
+            let text: String
+            if status != 200 { text = r["error"] as? String ?? "?" }
+            else if r["status"] as? String == "ok" { text = tr("已添加，连上了。", "Added and connected.") }
+            else if r["not_installed"] as? Bool == true { text = tr("已添加。那台机器上还没装 mopsy，可以点「安装 mopsy…」。", "Added. mopsy isn't installed there yet; click “Install mopsy…”.") }
+            else { text = tr("已添加，但暂时连不上：", "Added, but it can't be reached yet: ") + (r["error"] as? String ?? "") }
+            DispatchQueue.main.async {
+                working = nil; result = text
+                if status == 200 { name = ""; target = "" }
+                model.refresh()
+            }
+        }
+    }
+
+    private func install(_ server: String) {
+        let alert = NSAlert()
+        alert.messageText = tr("在 \(server) 上安装 mopsy？", "Install mopsy on \(server)?")
+        alert.informativeText = tr("会通过 SSH 在那台机器上运行 Mopsy 官方安装脚本，把 mopsy 装到那个用户的 ~/.local/bin，不需要 sudo。",
+                                   "This runs Mopsy's official installer on that machine over SSH, putting mopsy in that user's ~/.local/bin. No sudo needed.")
+        alert.addButton(withTitle: tr("安装", "Install"))
+        alert.addButton(withTitle: tr("取消", "Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        working = server; result = nil
+        DispatchQueue.global(qos: .userInitiated).async {
+            let (status, r) = model.hub.install(server)
+            DispatchQueue.main.async {
+                working = nil
+                result = status == 200 ? tr("已在 \(server) 上安装。", "Installed on \(server).") : (r["error"] as? String ?? "?")
+                model.refresh()
+            }
         }
     }
 }

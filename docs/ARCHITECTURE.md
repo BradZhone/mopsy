@@ -62,15 +62,17 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 | `Sources/MopsyPanel` | `mopsy panel`: a loopback-only HTTP server (`HTTPServer`), the API over the broker (`Panel`: token, Host and Origin checks; `snapshot()`, `perform()` and `answer()` for the tray and the desktop panel), the page (`PanelAssets`, `PanelScript`), `PanelDemo`, and `DesktopPanel` (finding `mopsy-desktop`, its command line, the lock that toggles it, placement by the tray icon) |
 | `Sources/MopsyDBus` | a small D-Bus client in Swift, so the static Linux binary needs no libdbus: `Wire` (marshalling, bounds-checked parsing of untrusted bytes), `Message`, `Address`, `Objects` (exported objects with Properties, Introspectable and Peer), `Connection` (Unix socket, SASL EXTERNAL, replies by serial, signals) |
 | `Sources/MopsyTray` | `mopsy tray`: `StatusNotifierItem`, `DBusMenu` (com.canonical.dbusmenu), `TrayMenu` (the menu built from `Panel.Snapshot`), `TrayIcon` (the icon, memory percent and pressure gauge drawn in code), `Tray` (registration with the watcher, refresh, clicks through the panel's broker), `FakeWatcher` (tests and CI) |
-| `Sources/mopsy` | CLI; `PluginCommands` handles `plugins`, `resources` and `act`; `PanelCommand`, `PanelDesktop` and `TrayCommand` the panel, the Linux app-menu entries and the tray; `TrayDesktop` hands the tray's left click to `mopsy-desktop` |
+| `Sources/MopsyWin` | `mopsy tray` on Windows. Platform-neutral and tested everywhere: `FlyoutContent` (the flyout's sections from `Panel.Snapshot`), `FlyoutLayout` (where everything goes, hit testing, scrolling, Tab order), `FlyoutModel` (commands, the confirm step, servers), `Placement` (against the taskbar on any edge, or the overflow), `TrayModel` (icon pixels from `TrayIcon`, tooltip, the menu from `TrayMenu`, the command line). Windows-only: `WindowsTray` (Shell_NotifyIcon, menu, balloons, TaskbarCreated), `Flyout` (the popup window, input, drawing), `Instance` (single instance, detaching from the terminal) |
+| `Sources/CMopsyWin` | Windows-only C++ behind a C header: Direct2D and DirectWrite drawing (DirectWrite has no C interface), DWM corners and dark frame, per-monitor DPI, the icon's DIB, the Run key |
+| `Sources/mopsy` | CLI; `PluginCommands` handles `plugins`, `resources` and `act`; `PanelCommand`, `PanelDesktop` and `TrayCommand` the panel, the Linux app-menu entries and the tray; `WindowsTrayCommand` the Windows tray; `TrayDesktop` hands the Linux tray's left click to `mopsy-desktop` |
 | `desktop/` | `mopsy-desktop`, a package of its own because it links GTK 4 (SwiftCrossUI 0.11.0 with its GTK backend), using the root package through the `MopsyPanelKit` product. `PanelSections` (what the window shows and asks, from `Panel.Snapshot` and `RemoteHub`; tested), `mopsy-desktop` (`PanelModel`, `PanelViews`, `Popup+Linux`: popup hints, placement, close on focus loss or Esc), `DesktopShim` (the GTK and X11 calls SwiftCrossUI doesn't make), `ci/` and `scripts/package.sh` (tarball and .deb) |
 | `Tests/MopsyTests` | Swift Testing suites; `ReaperTests`, `HeavyJobTests` and `AppControlTests` start real throwaway processes |
-| `scripts/` | `build-app.sh`, `install.sh`, `install-release.sh`, `regression.sh` (end-to-end with real orphan processes), `update-tap.sh`, and generators for the icon, terminal GIFs and social preview |
+| `scripts/` | `build-app.sh`, `install.sh`, `install-release.sh`, `regression.sh` (end-to-end with real orphan processes), `update-tap.sh`, `package-windows.sh`, `windows-tray-check.ps1` (CI: drives the Windows tray with real clicks and keys), and generators for the icon, terminal GIFs and social preview |
 | `docs/releases/` | release notes, one file per version; the release workflow publishes `docs/releases/<version>.md` |
 
 ## Windows
 
-The CLI, the MCP server, the assistant and `mopsy panel` run on Windows x64; the menu bar app is macOS-only.
+The CLI, the MCP server, the assistant, `mopsy panel` and `mopsy tray` run on Windows x64; the menu bar app is macOS-only.
 The same safety rules hold, with these differences:
 
 - **Signals.** `kill(pid, 0)` checks that the process exists; SIGTERM sends WM_CLOSE to its visible windows, or ends
@@ -90,6 +92,12 @@ The same safety rules hold, with these differences:
   `%SystemRoot%` are never leftovers.
 - **Memory.** Per process: private bytes. Swap: the commit charge beyond physical memory, against the commit limit.
   Pressure comes from the memory load percentage; there is no paging rate or load average.
+- **Tray.** `mopsy tray` is a notification-area icon (Shell_NotifyIcon, version 4) owned by a hidden top-level window,
+  which also hears TaskbarCreated when Explorer restarts. A left click opens a flyout drawn with Direct2D and
+  DirectWrite; it reads and acts through `Panel` like the web page, only while it is open, and releases its Direct2D
+  objects when it closes. A named mutex in the session's `Local\` namespace keeps one tray per user; a second
+  `mopsy tray` asks the first to show its flyout. `--install` writes `"mopsy.exe" tray --no-open` to
+  HKCU\Software\Microsoft\Windows\CurrentVersion\Run.
 - **Not yet.** Docker Desktop (it uses the named pipe `\\.\pipe\docker_engine`), VMs and dev services, the
   Recycle Bin for disk caches (only caches with their own clean command are listed), and Linux-style desktop
   integration (`mopsy panel --install` isn't needed).

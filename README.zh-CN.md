@@ -7,7 +7,7 @@
 **看清 Mac 为什么卡，安全地把内存要回来。**<br>
 没人用的 dev server、孤儿 MCP 服务、AI agent 丢在后台的任务、跑飞的进程：看得见、说得清、清得掉。
 
-**macOS** · **Linux**（命令行、网页面板、托盘图标）· **Windows**（命令行 + 网页面板）
+**macOS** · **Linux**（命令行、网页面板、托盘图标）· **Windows**（命令行、网页面板、托盘图标）
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -103,10 +103,17 @@ Mopsy 用你平时的 SSH 配置和密钥登录，不会问密码。服务器那
 `PATH`（`mopsy.exe` 要和旁边的 DLL 放在一起），然后在 PowerShell 或 Windows Terminal 里运行：
 
 ```powershell
+mopsy tray           # 把 Mopsy 放进通知区域
+mopsy tray --install # 登录 Windows 时自动启动（--uninstall 取消，--stop 停止）
 mopsy panel          # 在浏览器里打开面板
 mopsy sweep          # 预演，和 Mac 上一样
 mopsy mcp config     # 接入 Claude Code、Codex 或 Cursor
 ```
+
+`mopsy tray` 会在通知区域放一个图标，上面显示内存占用的百分比，颜色跟着内存压力变；鼠标悬停能看到页面文件和换页。单击图标会弹出和
+Windows 自带的音量、网络面板一样的小窗：内存、页面文件和 CPU，是什么让电脑变慢，agent 等你批准或拒绝的请求，可以逐个或一次全部结束的残留进程，
+可以暂停或继续的任务，按内存排的 App，AI 会话和本地模型，开发缓存，还有你的服务器。能重新启动或可能丢数据的操作，会先在原地再问一次。
+右键图标是放着常用操作的菜单；agent 请求批准时会弹出通知。它用 Direct2D 绘制，不用另外安装任何东西，小窗关着时不占绘图资源。
 
 设置在 `%APPDATA%\Mopsy`，清理记录在 `%LOCALAPPDATA%\Mopsy\Logs`。残留进程能像在 Mac 上一样追溯到启动它的 agent；以管理员身份运行的进程 Windows 不让 Mopsy 读，所以除外。其他差别见 [Windows](docs/ARCHITECTURE.md#windows)。
 
@@ -241,7 +248,7 @@ dist/Mopsy.app/Contents/MacOS/MopsyApp --snapshot /tmp/shots [dark]   # 把面�
 
 ## 后续计划
 
-- **Windows**：支持 Docker Desktop（它走命名管道）、把磁盘缓存清理到回收站、托盘图标。
+- **Windows**：支持 Docker Desktop（它走命名管道）、把磁盘缓存清理到回收站。
 - **签名和公证**：有了 Apple 开发者账号之后做，再加上原地自动更新。
 
 欢迎到 [Discussions](https://github.com/BradZhone/mopsy/discussions) 提想法、投票。

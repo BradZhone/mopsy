@@ -200,7 +200,18 @@ public struct L10nText: ExpressibleByStringInterpolation {
 /// Interpolations work in every language: `tr("运行 \(t)", "running \(t)")`.
 @inline(__always)
 public func tr(_ zh: @autoclosure () -> L10nText, _ en: @autoclosure () -> L10nText) -> String {
-    let lang = L10n.current
+    L10n.text(zh(), en(), in: L10n.current)
+}
+
+extension L10n {
+    /// `tr` for a given language, without touching the global one (tests run in parallel).
+    public static func text(_ zh: @autoclosure () -> L10nText, _ en: @autoclosure () -> L10nText, in lang: Language) -> String {
+        resolve(zh, en, lang)
+    }
+}
+
+@inline(__always)
+private func resolve(_ zh: () -> L10nText, _ en: () -> L10nText, _ lang: Language) -> String {
     switch lang {
     case .zh: return zh().text
     case .en, .system: return en().text
@@ -231,8 +242,7 @@ public final class Localized<Value> {
 
 /// A count with the right noun form, in the current language: `plural(1, "process", "processes")` is "1 process".
 /// Other languages translate the pair under the key "plural|process|processes", with %@ for the number.
-public func plural(_ n: Int, _ one: String, _ many: String) -> String {
-    let lang = L10n.current
+public func plural(_ n: Int, _ one: String, _ many: String, in lang: Language = L10n.current) -> String {
     if lang != .en && lang != .zh, let t = L10n.translation("plural|\(one)|\(many)", lang) {
         return L10n.format(t, [String(n)])
     }

@@ -4,7 +4,7 @@ import MopsyCore
 
 struct PanelView: View {
     @ObservedObject var model: AppModel
-    let openSettings: (AppModel.SettingsTab) -> Void
+    let openSettings: (AppModel.SettingsTab?) -> Void
     let quit: () -> Void
     @State private var expanded: String?
     @State private var showAllInfo = ProcessInfo.processInfo.environment["MOPSY_EXPAND_INFO"] == "1"
@@ -42,6 +42,9 @@ struct PanelView: View {
                                     pause: { model.pause($0) }, end: { model.end($0) },
                                     resume: { model.resume($0) }, endPaused: { model.end($0) }).padding([.horizontal, .top], 12)
                     }
+                    // What can be cleaned comes right after "why it's slow", ahead of the longer lists.
+                    cleanSection.padding([.horizontal, .top], 12)
+                    Divider().padding(.top, 12)
                     AppsSection(apps: model.allApps, growth: model.growth, tasksShownAbove: !model.jobs.isEmpty,
                                 terminate: { model.terminate($0) }, forceTerminate: { model.terminate($0, force: true) }).padding(12)
                     if !model.aiResources.isEmpty || !model.agentTasks.isEmpty {
@@ -70,8 +73,6 @@ struct PanelView: View {
                                           stop: { model.stopGroup($0) }).padding(12)
                     }
                     ServersSection(model: model.servers)
-                    Divider()
-                    cleanSection.padding(12)
                     if !model.infoOnly.isEmpty {
                         Divider()
                         infoSection.padding(12)
@@ -190,7 +191,7 @@ struct PanelView: View {
                     IconButton(symbol: "pause.fill", help: tr("暂停自动清理 1 小时", "Pause auto-clean for 1 hour")) { model.pause(hours: 1) }
                 }
                 IconButton(symbol: "clock.arrow.circlepath", help: tr("清理记录", "Cleanup history")) { openSettings(.history) }
-                IconButton(symbol: "gearshape", help: tr("设置", "Settings")) { openSettings(.rules) }
+                IconButton(symbol: "gearshape", help: tr("设置", "Settings")) { openSettings(nil) }
                 IconButton(symbol: "power", help: tr("退出 Mopsy", "Quit Mopsy")) { quit() }
             }
             statusLine

@@ -6,6 +6,7 @@ import MopsyTray
 #endif
 
 /// `mopsy tray`: a Linux tray icon with the panel's menu, plus the web panel and request notifications, in one process.
+/// Windows has its own (`WindowsTrayCommand`).
 ///
 ///   mopsy tray                  start it (or open the panel of the one already running)
 ///   mopsy tray --no-open        start it without opening the browser (autostart)
@@ -16,15 +17,14 @@ import MopsyTray
 enum TrayCommand {
     static func run(_ args: [String]) -> Int32? {
         guard args.first == "tray" else { return nil }
+        #if os(Windows)
+        return WindowsTrayCommand.run(args)
+        #else
         if args.contains("--install") { return PanelCommand.install(autostart: args.contains("--autostart")) }
         if args.contains("--uninstall") { return PanelCommand.uninstall() }
         #if os(macOS)
         print(tr("在 Mac 上，菜单栏里的 Mopsy 就是托盘图标；mopsy tray 是给 Linux 桌面用的。",
                  "On a Mac, Mopsy in the menu bar is the tray icon; mopsy tray is for Linux desktops."))
-        return 0
-        #elseif os(Windows)
-        print(tr("Windows 上暂时还没有托盘图标；可以用 mopsy panel 在浏览器里打开面板。",
-                 "There is no tray icon on Windows yet; mopsy panel opens the panel in the browser."))
         return 0
         #else
         if args.contains("--stop") { return PanelCommand.stop() }
@@ -61,6 +61,7 @@ enum TrayCommand {
             tray.start()
             keep = tray
         }
+        #endif
         #endif
     }
 

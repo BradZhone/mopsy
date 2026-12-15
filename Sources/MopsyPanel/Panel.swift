@@ -260,26 +260,29 @@ public final class Panel {
         /// Nil until the first collection has finished.
         public var resources: [Resource]?
         public var pending: [PendingAction]
-        /// Tasks agents registered (`mopsy` MCP `register_task`).
+        /// Work agents registered through the MCP tool register_task. Empty when not scanning.
         public var tasks: [AgentTask] = []
         /// A collection is running; `resources` are from the one before (or nil, the first time).
         public var scanning = false
         /// Plugins whose last collection failed, with why.
         public var failures: [String: String] = [:]
-        /// Every plugin's id and name, in panel order, for grouping `resources`.
+        /// Every plugin's id and name, in panel order, for grouping `resources` (the desktop panel's sections).
         public var plugins: [(id: String, name: String)] = []
         public init(stats: SystemStats, paging: Double, risk: MemoryRisk, resources: [Resource]?, pending: [PendingAction]) {
             self.stats = stats; self.paging = paging; self.risk = risk; self.resources = resources; self.pending = pending
         }
     }
 
-    public func snapshot() -> Snapshot {
+    /// `scan: false` reads the last collection without starting a new one: the Windows tray's icon timer, which
+    /// should cost next to nothing while its flyout is closed.
+    public func snapshot(scan: Bool = true) -> Snapshot {
         work.sync {
             let stats = machine.stats(), paging = machine.paging()
-            let c = collection()
+            let c: (resources: [Resource], failures: [String: String], scanning: Bool)?
+            if scan { c = collection() } else { lock.lock(); c = cached.map { ($0.resources, $0.failures, scanning) }; lock.unlock() }
             var s = Snapshot(stats: stats, paging: paging, risk: MemoryRisk.assess(stats, uptime: machine.uptime(), paging: paging),
                              resources: c?.resources, pending: pending.waiting)
-            s.tasks = tasks.live()
+            if scan { s.tasks = tasks.live() }
             s.scanning = c?.scanning ?? true
             s.failures = c?.failures ?? [:]
             s.plugins = registry.plugins.map { ($0.manifest.id, $0.manifest.name) }
@@ -293,8 +296,8 @@ public final class Panel {
         work.sync { outcome(id, action, confirmed: confirmed) }
     }
 
-    /// Approves or denies an agent's request. The tray never passes `confirmed` (destructive requests go to the panel);
-    /// the desktop panel passes it after its own explicit confirmation, as the page does.
+    /// Approves or denies an agent's request. The Linux menu never confirms a destructive one (those go to the
+    /// panel); the Windows flyout and the Linux desktop panel pass `confirmed` after their own explicit confirmation.
     public func answer(_ id: String, approve: Bool, confirmed: Bool = false) -> Answer {
         work.sync { decide(id, approve: approve, confirmed: confirmed) }
     }
