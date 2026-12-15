@@ -13,11 +13,17 @@ public enum TrayIcon {
     static let cell = RGB(r: 0.63, g: 0.70, b: 0.85)
     static let rim = RGB(r: 1, g: 1, b: 1)
 
-    static func accent(_ level: PressureLevel) -> RGB {
+    /// The light tile, for a light Windows taskbar: dark digits, a dark rim, and deeper pressure colours that read on it.
+    static let lightTileTop = RGB(r: 0.99, g: 0.99, b: 1.0), lightTileBottom = RGB(r: 0.88, g: 0.90, b: 0.94)
+    static let lightDigit = RGB(r: 0.09, g: 0.11, b: 0.16)
+    static let lightCell = RGB(r: 0.30, g: 0.35, b: 0.45)
+    static let lightRim = RGB(r: 0, g: 0, b: 0)
+
+    static func accent(_ level: PressureLevel, light: Bool = false) -> RGB {
         switch level {
-        case .critical: return RGB(r: 1.00, g: 0.33, b: 0.30)
-        case .warning: return RGB(r: 1.00, g: 0.68, b: 0.30)
-        default: return RGB(r: 0.25, g: 0.92, b: 0.74)
+        case .critical: return light ? RGB(r: 0.84, g: 0.16, b: 0.13) : RGB(r: 1.00, g: 0.33, b: 0.30)
+        case .warning: return light ? RGB(r: 0.85, g: 0.48, b: 0.0) : RGB(r: 1.00, g: 0.68, b: 0.30)
+        default: return light ? RGB(r: 0.0, g: 0.60, b: 0.43) : RGB(r: 0.25, g: 0.92, b: 0.74)
         }
     }
 
@@ -34,7 +40,8 @@ public enum TrayIcon {
     public static func percent(_ fraction: Double) -> Int { min(99, max(0, Int((fraction * 100).rounded()))) }
 
     /// `size`×`size` pixels, ARGB32 in network byte order (A, R, G, B per pixel, rows top to bottom), not premultiplied.
-    public static func pixels(size: Int, percent: Int, level: PressureLevel) -> [UInt8] {
+    /// `light`: the light tile (Windows, when the taskbar is light).
+    public static func pixels(size: Int, percent: Int, level: PressureLevel, light: Bool = false) -> [UInt8] {
         let s = Double(size)
         let inset = (s * 0.04).rounded(), w = s - 2 * inset, radius = w * 0.24
         let rimWidth = max(1, (s * 0.045).rounded())
@@ -47,11 +54,13 @@ public enum TrayIcon {
         let pad = (s * 0.16).rounded(), gap = max(1, (s * 0.04).rounded())
         let gh = max(3, (s * 0.14).rounded()), gy = s - (s * 0.12).rounded() - gh
         let cw = (s - 2 * pad - Double(cells - 1) * gap) / Double(cells)
-        let accent = accent(level)
+        let accent = accent(level, light: light)
+        let top = light ? lightTileTop : tileTop, bottom = light ? lightTileBottom : tileBottom
+        let digit = light ? lightDigit : digit, cell = light ? lightCell : cell, rim = light ? lightRim : rim
 
         func color(_ x: Double, _ y: Double) -> RGB? {
             guard inRoundedRect(x, y, inset, inset, w, w, radius) else { return nil }
-            var c = mix(tileTop, tileBottom, (y - inset) / w)
+            var c = mix(top, bottom, (y - inset) / w)
             if !inRoundedRect(x, y, inset + rimWidth, inset + rimWidth, w - 2 * rimWidth, w - 2 * rimWidth, max(0, radius - rimWidth)) {
                 c = mix(c, rim, 0.28)
             }

@@ -34,6 +34,32 @@ jobs:
           scripts/package-windows.sh ci dist
           PATH=/c/Windows/System32:/c/Windows dist/mopsy-ci-windows-x86_64/mopsy.exe --version
           PATH=/c/Windows/System32:/c/Windows MOPSY_LANG=en dist/mopsy-ci-windows-x86_64/mopsy.exe status
+      - name: Tray - click the icon, confirm and run an action, keyboard, menu, second instance, from the package
+        run: |
+          mkdir -p tray-out
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-tray-check.ps1 \
+            -Exe dist/mopsy-ci-windows-x86_64/mopsy.exe -Out tray-out -Label gpu -SystemPathOnly
+      - name: Tray - the same with Direct2D's software rasterizer, for its memory
+        run: |
+          MOPSY_D2D_SOFTWARE=1 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-tray-check.ps1 \
+            -Exe dist/mopsy-ci-windows-x86_64/mopsy.exe -Out tray-out -Label software -SystemPathOnly
+      - name: Tray - size against the 1.4.0 release
+        run: |
+          curl -fsSL -o base.zip https://github.com/BradZhone/mopsy/releases/download/v1.4.0/mopsy-1.4.0-windows-x86_64.zip
+          7z x base.zip -obase > /dev/null
+          {
+            echo "mopsy.exe 1.4.0: $(stat -c %s base/*/mopsy.exe) bytes; this build: $(stat -c %s dist/mopsy-ci-windows-x86_64/mopsy.exe) bytes"
+            echo "zip 1.4.0: $(stat -c %s base.zip) bytes; this build: $(stat -c %s dist/mopsy-ci-windows-x86_64.zip) bytes"
+            echo "files only in this build:"; comm -13 <(ls base/*/ | sort) <(ls dist/mopsy-ci-windows-x86_64/ | sort)
+            echo "imports:"; llvm-objdump -p dist/mopsy-ci-windows-x86_64/mopsy.exe | awk '/DLL Name/ {print $3}' | sort | tr '\n' ' '; echo
+          } | tee tray-out/size.txt
+          cat tray-out/*-summary.txt
+      - name: Upload the tray's screenshots, logs and measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-tray
+          path: tray-out
       - name: Smoke test the CLI on a real Windows process table
         run: |
           B=.build/release/mopsy.exe

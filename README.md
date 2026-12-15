@@ -7,7 +7,7 @@
 **Find out why your Mac is slow, and safely take the memory back.**<br>
 Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway tasks: seen, explained, swept.
 
-**macOS** · **Linux** (command line, web panel, tray icon) · **Windows** (command line + web panel)
+**macOS** · **Linux** (command line, web panel, tray icon) · **Windows** (command line, web panel, tray icon)
 
 [English](README.md) · [中文](README.zh-CN.md)
 
@@ -117,10 +117,20 @@ and add the `mopsy-<version>-windows-x86_64` folder to your `PATH` (`mopsy.exe` 
 PowerShell or Windows Terminal:
 
 ```powershell
+mopsy tray           # Mopsy in the notification area
+mopsy tray --install # start it when you sign in (--uninstall removes that; --stop stops it)
 mopsy panel          # the panel in your browser
 mopsy sweep          # dry run, the same as on a Mac
 mopsy mcp config     # connect Claude Code, Codex or Cursor
 ```
+
+`mopsy tray` puts an icon in the notification area that shows the memory in use as a percentage, coloured by
+pressure; hover it for the page file and paging. Click it for a flyout like Windows' own volume and network flyouts:
+memory, page file and CPU, what is slowing the PC down, agents' requests to approve or deny, leftovers to end one by
+one or all at once, running tasks to pause or resume, apps by memory, AI sessions and local models, developer caches,
+and your servers. Anything that can be restarted or lose data asks once more in place before it runs. Right-click
+the icon for a menu with the everyday actions, and Mopsy shows a notification when an agent asks for approval. It is
+drawn with Direct2D, needs nothing installed, and frees the flyout's drawing resources while it is closed.
 
 Settings live in `%APPDATA%\Mopsy`, the journal in `%LOCALAPPDATA%\Mopsy\Logs`. Leftovers are traced to the agent
 that started them as on a Mac, except for processes running as administrator, which Windows doesn't let Mopsy read;
@@ -174,7 +184,7 @@ mopsy                             # in a terminal: a small menu of the above
 
 ## Roadmap
 
-- **Windows**: Docker Desktop (it uses a named pipe), cleaning disk caches into the Recycle Bin, and a tray icon.
+- **Windows**: Docker Desktop (it uses a named pipe) and cleaning disk caches into the Recycle Bin.
 - **Signed and notarized builds** once there is an Apple Developer account, then in-place updates.
 
 Ideas and votes are welcome in [Discussions](https://github.com/BradZhone/mopsy/discussions).
