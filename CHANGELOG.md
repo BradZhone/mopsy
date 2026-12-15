@@ -11,6 +11,11 @@ All notable user-visible changes are recorded here. Versions are also stored in 
   are validated before anything is written.
 - The menu bar app picks up settings changed outside it (`mopsy config`, a hand edit) instead of overwriting them.
 - Opening Settings → Assistant no longer reads the API key itself, so it doesn't raise a Keychain prompt after an update.
+- **`mopsy remote`: other machines over SSH.** `mopsy remote add gpu-box me@10.0.0.8` once, then `mopsy remote`
+  shows every machine's memory, pressure, leftovers and waiting requests side by side; `mopsy remote NAME resources`
+  and `mopsy remote NAME act ID ACTION` work as locally, with the same confirmations. It uses your ssh config and
+  keys, opens no port on the server and needs no token: the other side runs `mopsy serve --stdio` inside the SSH
+  session. `mopsy remote install NAME` installs mopsy there with the release installer, after asking.
 - `MOPSY_HOME` keeps settings and logs in a folder of its own, for trying things out and tests.
 
 ## [1.3.0] - 2026-12-15
