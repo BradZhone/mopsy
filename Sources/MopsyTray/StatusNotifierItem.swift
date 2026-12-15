@@ -29,8 +29,9 @@ public final class StatusNotifierItem {
     private var pixmap: (key: [Int], value: DBusValue)?
 
     var emit: (String, [DBusValue]) -> Void = { _, _ in }
-    /// A left click on the icon, when `itemIsMenu` is false; otherwise hosts show the menu and never send it.
-    var onActivate: () -> Void = {}
+    /// A left click on the icon, when `itemIsMenu` is false; otherwise hosts show the menu and never send it. With
+    /// where it was, in screen pixels: X11 hosts send the pointer's position, most Wayland hosts send 0, 0.
+    var onActivate: (_ x: Int32, _ y: Int32) -> Void = { _, _ in }
     /// True: a click opens the menu. False: a left click calls `onActivate` and the menu is on the right button.
     var itemIsMenu = true
 
@@ -64,6 +65,11 @@ public final class StatusNotifierItem {
         return p
     }
 
+    static func int32(_ body: [DBusValue], _ i: Int) -> Int32 {
+        guard i < body.count, let v = body[i].int, let n = Int32(exactly: v) else { return 0 }
+        return n
+    }
+
     private var current: Look { lock.lock(); defer { lock.unlock() }; return look }
 
     public var interface: DBusInterface {
@@ -71,8 +77,8 @@ public final class StatusNotifierItem {
         let noPixmap = DBusValue.array(.structure([.int32, .int32, .array(.byte)]), [])
         let xy: [(String, DBusType)] = [("x", .int32), ("y", .int32)]
         return DBusInterface(Self.interfaceName, methods: [
-            DBusMethod("Activate", in: xy) { [self] _ in onActivate(); return [] },
-            DBusMethod("SecondaryActivate", in: xy) { [self] _ in onActivate(); return [] },
+            DBusMethod("Activate", in: xy) { [self] m in onActivate(Self.int32(m.body, 0), Self.int32(m.body, 1)); return [] },
+            DBusMethod("SecondaryActivate", in: xy) { [self] m in onActivate(Self.int32(m.body, 0), Self.int32(m.body, 1)); return [] },
             // The menu is the dbusmenu at `Menu`; there's no separate context menu or scroll action.
             DBusMethod("ContextMenu", in: xy) { _ in [] },
             DBusMethod("Scroll", in: [("delta", .int32), ("orientation", .string)]) { _ in [] },

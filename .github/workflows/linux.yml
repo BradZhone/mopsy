@@ -109,3 +109,125 @@ jobs:
           if kill -0 $tray 2>/dev/null; then echo "tray still running after Quit"; exit 1; fi
           echo "tray quit from the menu"
           kill $watcher "$(cat /tmp/bus.pid)"
+
+  # mopsy-desktop (desktop/): the panel as a native GTK 4 window, its packages, and the tray opening it on a click.
+  desktop:
+    runs-on: ubuntu-latest
+    container: swift:6.1-noble
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+      - name: Install GTK 4 and dpkg-dev (build), and an X server, window manager, screenshots and D-Bus (test only)
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-4-dev pkg-config dpkg-dev \
+            xvfb openbox imagemagick x11-utils procps fonts-dejavu-core fonts-wqy-microhei dbus libglib2.0-bin curl > /dev/null
+          dbus-uuidgen --ensure
+          pkg-config --modversion gtk4
+      - name: Build mopsy and mopsy-desktop
+        run: |
+          swift build -c release --product mopsy --static-swift-stdlib
+          cd desktop && swift build -c release --product mopsy-desktop --static-swift-stdlib
+      - name: Test the panel's sections
+        working-directory: desktop
+        run: swift test
+        env:
+          MOPSY_LANG: zh
+      - name: Size and libraries
+        run: |
+          B=desktop/.build/release/mopsy-desktop
+          mkdir -p /tmp/out
+          strip -o /tmp/mopsy-desktop.stripped $B
+          ls -l $B /tmp/mopsy-desktop.stripped | tee /tmp/out/size.txt
+          echo "gzip -9: $(gzip -9 -c /tmp/mopsy-desktop.stripped | wc -c) bytes" | tee -a /tmp/out/size.txt
+          ldd $B | tee /tmp/out/ldd.txt
+          # GTK from the system; the Swift runtime and Foundation are linked in, so no Swift install is needed.
+          grep -q 'libgtk-4.so.1' /tmp/out/ldd.txt
+          if grep -Ei 'libswift|libFoundation|libdispatch|not found' /tmp/out/ldd.txt; then echo "needs more than the system libraries"; exit 1; fi
+          $B --version
+          # A mistake on the command line is reported before any window (exit 2), without a display.
+          set +e; $B --frobnicate > /tmp/bad.txt 2>&1; code=$?; set -e
+          [ $code = 2 ] && grep -q "Unknown argument" /tmp/bad.txt
+      - name: Self-test under Xvfb with openbox, and a tray click opening and closing it
+        run: |
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp & sleep 1
+          export DISPLAY=:99
+          openbox & sleep 1
+          desktop/ci/selftest.sh desktop/.build/release/mopsy-desktop /tmp/out desktop
+          desktop/ci/tray-click.sh .build/release/mopsy desktop/.build/release/mopsy-desktop /tmp/out
+      - name: Every section at once, on a tall screen, in Chinese
+        run: |
+          Xvfb :98 -screen 0 1280x1600x24 -nolisten tcp & sleep 1
+          export DISPLAY=:98
+          openbox & sleep 1
+          MOPSY_FULL_LIST=1 MOPSY_LANG=zh desktop/ci/selftest.sh desktop/.build/release/mopsy-desktop /tmp/out desktop-full-zh
+      - name: Package as the release does
+        run: |
+          VERSION=$(cat VERSION)
+          desktop/scripts/package.sh "$VERSION" x86_64 desktop/.build/release/mopsy-desktop /tmp/dist
+          dpkg-deb -I /tmp/dist/mopsy-desktop_*.deb
+          dpkg-deb -c /tmp/dist/mopsy-desktop_*.deb
+          cp /tmp/dist/*.sha256 /tmp/out/
+      - name: Install both with the release installer, from these files
+        run: |
+          VERSION=$(cat VERSION)
+          strip -o /tmp/dist/mopsy .build/release/mopsy
+          tar -czf "/tmp/dist/mopsy-$VERSION-linux-x86_64.tar.gz" -C /tmp/dist mopsy
+          (cd /tmp/dist && sha256sum "mopsy-$VERSION-linux-x86_64.tar.gz" > "mopsy-$VERSION-linux-x86_64.tar.gz.sha256")
+          T=$(mktemp -d)
+          export XDG_DATA_HOME=$T/data XDG_CONFIG_HOME=$T/config DISPLAY=:99
+          MOPSY_DOWNLOAD_BASE="file:///tmp/dist" bash scripts/install-release.sh --version "$VERSION" --prefix "$T/bin" --desktop --no-launch | tee /tmp/out/install.txt
+          "$T/bin/mopsy" --version | grep -q "$VERSION"
+          "$T/bin/mopsy-desktop" --version | grep -q "$VERSION"
+          grep -q 'Exec=.* tray --no-open' "$T/config/autostart/io.github.bradzhone.mopsy.desktop"
+          test -f "$T/data/applications/io.github.bradzhone.mopsy.desktop"
+          bash scripts/install-release.sh --uninstall --prefix "$T/bin" --no-launch
+          test ! -e "$T/bin/mopsy" && test ! -e "$T/bin/mopsy-desktop"
+          test ! -e "$T/config/autostart/io.github.bradzhone.mopsy.desktop"
+      - name: Upload screenshots, logs and measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-screenshots
+          path: /tmp/out
+      - name: Upload the packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-packages
+          path: /tmp/dist/mopsy-desktop*
+
+  # What a user installs: the .deb on a stock Ubuntu 24.04, with no Swift and no -dev packages; apt brings GTK 4.
+  desktop-deb:
+    needs: desktop
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: desktop-packages
+          path: /tmp/dist
+      - name: Install the .deb
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends /tmp/dist/mopsy-desktop_*.deb 2>&1 | grep -E "Need to get|additional disk space|Setting up mopsy-desktop" | tee /tmp/deb.txt
+          mopsy-desktop --version
+          ! ldd /usr/bin/mopsy-desktop | grep "not found"
+          (cd /tmp/dist && sha256sum -c mopsy-desktop_*.deb.sha256 && sha256sum -c mopsy-desktop-*.tar.gz.sha256)
+      - name: Self-test, with test-only tools (Xvfb, openbox, ImageMagick)
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends xvfb openbox imagemagick procps > /dev/null
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp & sleep 1
+          export DISPLAY=:99
+          openbox & sleep 1
+          mkdir -p /tmp/out && cp /tmp/deb.txt /tmp/out/
+          desktop/ci/selftest.sh /usr/bin/mopsy-desktop /tmp/out deb
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-deb-screenshots
+          path: /tmp/out

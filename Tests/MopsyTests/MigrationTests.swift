@@ -24,7 +24,9 @@ import Testing
     @Test func builtVersionMatchesTheVersionFile() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let file = try String(contentsOf: root.appendingPathComponent("VERSION"), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        let source = try String(contentsOf: root.appendingPathComponent("Sources/mopsy/BuildInfo.swift"), encoding: .utf8)
-        #expect(source.contains("\"\(file)\""))
+        for path in ["Sources/mopsy/BuildInfo.swift", "desktop/Sources/mopsy-desktop/Version.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+            #expect(source.contains("\"\(file)\""), "\(path) should say \(file)")
+        }
     }
 }

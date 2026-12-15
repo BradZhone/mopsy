@@ -32,6 +32,9 @@ public final class Tray {
         get { !item.itemIsMenu }
         set { item.itemIsMenu = !newValue }
     }
+    /// A left click with its position (0, 0 when the host doesn't say), for a panel window placed by the icon. Nil:
+    /// the click calls `showPanel`.
+    public var showPanelAt: ((_ x: Int32, _ y: Int32) -> Void)?
     public var quit: () -> Void = {}
     /// A desktop notification with an action's outcome.
     public var notify: (String) -> Void = { _ in }
@@ -51,7 +54,12 @@ public final class Tray {
         self.panel = panel
         menu.onClick = { [weak self] a in self?.actions.async { self?.perform(a) } }
         menu.onAboutToShow = { [weak self] in self?.refreshSoon() }
-        item.onActivate = { [weak self] in self?.actions.async { self?.showPanel() } }
+        item.onActivate = { [weak self] x, y in
+            self?.actions.async {
+                guard let self else { return }
+                if let at = self.showPanelAt { at(x, y) } else { self.showPanel() }
+            }
+        }
     }
 
     /// Connects (and reconnects, if the bus goes away) with `connect`, then refreshes every `interval` seconds.

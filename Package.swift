@@ -13,7 +13,11 @@ let windowsShim: [Target.Dependency] = ["CMopsyWin"]
 let windowsShim: [Target.Dependency] = []
 #endif
 
-var products: [Product] = [.executable(name: "mopsy", targets: ["mopsy"])]
+var products: [Product] = [
+    .executable(name: "mopsy", targets: ["mopsy"]),
+    // For desktop/ (mopsy-desktop, the native panel window), a package of its own because it links GTK 4.
+    .library(name: "MopsyPanelKit", targets: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyPanel"]),
+]
 var targets: [Target] = [
     // Kernel: process table, system stats, signalling, journal, settings.
     .target(name: "MopsyCore", linkerSettings: ["iphlpapi", "ntdll", "advapi32", "user32", "shell32"].map {

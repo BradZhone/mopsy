@@ -166,9 +166,9 @@ import Testing
     @Test func statusNotifierItemProperties() throws {
         let item = StatusNotifierItem()
         var signals: [String] = []
-        var activated = 0
+        var activated: [[Int32]] = []
         item.emit = { name, _ in signals.append(name) }
-        item.onActivate = { activated += 1 }
+        item.onActivate = { x, y in activated.append([x, y]) }
         let table = DBusObjectTable()
         table.export(StatusNotifierItem.path, [item.interface])
         let all = try call(table, StatusNotifierItem.path, "org.freedesktop.DBus.Properties", "GetAll", [.string(StatusNotifierItem.interfaceName)])
@@ -200,7 +200,9 @@ import Testing
         #expect(drawn != [.variant(p["IconPixmap"]!)])
         #expect(try call(table, StatusNotifierItem.path, StatusNotifierItem.interfaceName, "Activate", [.int32(0), .int32(0)]).kind == .methodReturn)
         #expect(try call(table, StatusNotifierItem.path, StatusNotifierItem.interfaceName, "Scroll", [.int32(1), .string("vertical")]).kind == .methodReturn)
-        #expect(activated == 1)
+        // Where the click was reaches the handler, for placing the panel window by the icon.
+        #expect(try call(table, StatusNotifierItem.path, StatusNotifierItem.interfaceName, "Activate", [.int32(1850), .int32(-12)]).kind == .methodReturn)
+        #expect(activated == [[0, 0], [1850, -12]])
         item.itemIsMenu = false
         #expect(try get("ItemIsMenu") == [.variant(.bool(false))])
     }

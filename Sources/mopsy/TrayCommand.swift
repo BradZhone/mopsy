@@ -32,6 +32,9 @@ enum TrayCommand {
         let demo = args.contains("--demo"), open = !args.contains("--no-open")
         if !demo, let running = PanelCommand.Running.load(), running.isAlive {
             if running.tray == true {
+                #if os(Linux)
+                if open, TrayDesktop.openIfInstalled() { return 0 }
+                #endif
                 print(tr("托盘已经在运行，打开面板：", "The tray is already running; opening the panel: ") + running.url)
                 if open { PanelCommand.openBrowser(running.url) }
                 return 0
@@ -52,6 +55,9 @@ enum TrayCommand {
             }
             tray.notify = notify
             tray.log = { print($0); fflush(stdout) }
+            #if os(Linux)
+            TrayDesktop.attach(tray, demo: demo)
+            #endif
             tray.start()
             keep = tray
         }

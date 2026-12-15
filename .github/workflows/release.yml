@@ -39,6 +39,39 @@ jobs:
           name: linux-${{ matrix.arch }}
           path: dist/mopsy-*-linux-*
 
+  # mopsy-desktop, the panel window the Linux tray opens: a tarball and a .deb next to the static CLI, because it
+  # links GTK 4 (the CLI stays free of desktop libraries).
+  desktop:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    container: swift:6.1-noble
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install GTK 4 and dpkg-dev
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-4-dev pkg-config dpkg-dev > /dev/null
+      - name: Build
+        working-directory: desktop
+        run: swift build -c release --product mopsy-desktop --static-swift-stdlib
+      - name: Test
+        working-directory: desktop
+        run: swift test
+        env:
+          MOPSY_LANG: zh
+      - name: Package
+        run: desktop/scripts/package.sh "${GITHUB_REF_NAME#v}" ${{ matrix.arch }} desktop/.build/release/mopsy-desktop dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-${{ matrix.arch }}
+          path: dist/mopsy-desktop*
+
   windows:
     runs-on: windows-latest
     defaults:
@@ -72,7 +105,7 @@ jobs:
           path: dist/mopsy-*-windows-*.zip*
 
   release:
-    needs: [linux, windows]
+    needs: [linux, desktop, windows]
     # The runner image's own Xcode toolchain (Swift 6.1 or newer); the package needs no specific version.
     runs-on: macos-latest
     steps:
@@ -107,7 +140,7 @@ jobs:
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$T/bin/mopsy" mcp | grep -q can_start
           bash scripts/install-release.sh --uninstall --apps "$T/Applications" --prefix "$T/bin" --no-launch
           test ! -e "$T/Applications/Mopsy.app"
-      - name: Fetch the Linux and Windows builds
+      - name: Fetch the Linux (CLI and desktop) and Windows builds
         uses: actions/download-artifact@v4
         with:
           path: dist/cli

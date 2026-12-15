@@ -9,6 +9,8 @@
 #   --apps DIR        where Mopsy.app goes (default ~/Applications)
 #   --no-launch       don't quit a running copy or open the app afterwards (scripted installs, tests)
 #   --uninstall       quit the app and remove the app, CLI links and login item; keeps settings and history
+#   --desktop         Linux: also install mopsy-desktop, the panel window the tray icon opens, and start the tray at
+#                     login (asked when run interactively in a desktop session); --no-desktop never asks
 #
 # Every download is checked against the SHA-256 published with the release.
 set -euo pipefail
@@ -19,6 +21,7 @@ PREFIX="$HOME/.local/bin"
 APPS="$HOME/Applications"
 UNINSTALL=0
 LAUNCH=1
+DESKTOP=ask
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -27,7 +30,9 @@ while [ $# -gt 0 ]; do
     --apps) APPS="$2"; shift 2 ;;
     --no-launch) LAUNCH=0; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
-    -h|--help) sed -n '2,14p' "$0" 2>/dev/null || true; exit 0 ;;
+    --desktop) DESKTOP=yes; shift ;;
+    --no-desktop) DESKTOP=no; shift ;;
+    -h|--help) sed -n '2,16p' "$0" 2>/dev/null || true; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -54,12 +59,43 @@ remove_link() {
   if [ -L "$1" ] && readlink "$1" | grep -q "Mopsy.app/"; then rm -f "$1"; fi
 }
 
-# Linux: just the command-line tool (with its MCP server and assistant), installed to --prefix.
+# Downloads a release file and its .sha256 into $TMP, and checks one against the other.
+fetch() {
+  curl -fsSL "$BASE/$1" -o "$TMP/$1" || die "download failed: $BASE/$1"
+  curl -fsSL "$BASE/$1.sha256" -o "$TMP/$1.sha256" || die "checksum download failed: $BASE/$1.sha256"
+  EXPECTED=$(awk '{print $1}' "$TMP/$1.sha256")
+  ACTUAL=$(sha256sum "$TMP/$1" | awk '{print $1}')
+  [ -n "$EXPECTED" ] && [ "$EXPECTED" = "$ACTUAL" ] || die "checksum mismatch for $1"
+}
+
+# The command that installs GTK 4 on this distribution. The installer never installs it itself.
+gtk_hint() {
+  if command -v apt-get >/dev/null 2>&1; then echo "sudo apt install libgtk-4-1"
+  elif command -v dnf >/dev/null 2>&1; then echo "sudo dnf install gtk4"
+  elif command -v pacman >/dev/null 2>&1; then echo "sudo pacman -S gtk4"
+  elif command -v zypper >/dev/null 2>&1; then echo "sudo zypper install libgtk-4-1"
+  else echo "install GTK 4 (libgtk-4.so.1) with your package manager"
+  fi
+}
+
+# Linux: the command-line tool (with the tray, MCP server and assistant), installed to --prefix; in a desktop
+# session, optionally mopsy-desktop too, the panel window that links GTK 4.
 if [ "$OS" = Linux ]; then
   if [ "$UNINSTALL" = 1 ]; then
-    rm -f "$PREFIX/mopsy"
+    # The app-menu entry and login item first, while mopsy is still there to remove them.
+    [ -x "$PREFIX/mopsy" ] && "$PREFIX/mopsy" tray --uninstall >/dev/null 2>&1 || true
+    rm -f "$PREFIX/mopsy" "$PREFIX/mopsy-desktop"
     say "mopsy removed. Settings and history are kept in ~/.local/share/mopsy and ~/.local/state/mopsy."
     exit 0
+  fi
+  if [ "$DESKTOP" = ask ]; then
+    DESKTOP=no
+    # Only in a desktop session, and only when someone can answer (piped from curl, stdin is the script).
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -t 1 ] && [ -r /dev/tty ]; then
+      printf 'Also install the desktop panel (mopsy-desktop: click the tray icon for a native panel window; needs GTK 4)? [y/N] '
+      read -r answer < /dev/tty || answer=""
+      case "$answer" in [yY]*) DESKTOP=yes ;; esac
+    fi
   fi
   case "$(uname -m)" in
     x86_64|amd64) ARCH=x86_64 ;;
@@ -76,15 +112,31 @@ if [ "$OS" = Linux ]; then
   TMP=$(mktemp -d "${TMPDIR:-/tmp}/mopsy-install.XXXXXX")
   trap 'rm -rf "$TMP"' EXIT
   say "Downloading mopsy ${VERSION} for Linux ${ARCH}..."
-  curl -fsSL "$BASE/$TGZ" -o "$TMP/$TGZ" || die "download failed: $BASE/$TGZ"
-  curl -fsSL "$BASE/$TGZ.sha256" -o "$TMP/$TGZ.sha256" || die "checksum download failed"
-  EXPECTED=$(awk '{print $1}' "$TMP/$TGZ.sha256")
-  ACTUAL=$(sha256sum "$TMP/$TGZ" | awk '{print $1}')
-  [ -n "$EXPECTED" ] && [ "$EXPECTED" = "$ACTUAL" ] || die "checksum mismatch for $TGZ"
+  fetch "$TGZ"
   tar -xzf "$TMP/$TGZ" -C "$TMP"
   mkdir -p "$PREFIX"
   install -m 0755 "$TMP/mopsy" "$PREFIX/mopsy"
   say "Installed mopsy $VERSION to $PREFIX/mopsy"
+  if [ "$DESKTOP" = yes ]; then
+    DTGZ="mopsy-desktop-$VERSION-linux-$ARCH.tar.gz"
+    say "Downloading mopsy-desktop ${VERSION}..."
+    fetch "$DTGZ"
+    mkdir -p "$TMP/desktop"
+    tar -xzf "$TMP/$DTGZ" -C "$TMP/desktop"
+    install -m 0755 "$TMP/desktop/mopsy-desktop" "$PREFIX/mopsy-desktop"
+    say "Installed mopsy-desktop $VERSION to $PREFIX/mopsy-desktop"
+    if ldd "$PREFIX/mopsy-desktop" 2>/dev/null | grep -q "not found"; then
+      say "mopsy-desktop needs GTK 4, which isn't installed. Install it with:"
+      say "  $(gtk_hint)"
+      say "Until then a click on the tray icon opens its menu, and the panel opens in the browser."
+    fi
+    # The app-menu entry, and the tray at login; a left click on its icon then opens the panel window.
+    "$PREFIX/mopsy" tray --install --autostart
+    if [ "$LAUNCH" = 1 ]; then
+      nohup "$PREFIX/mopsy" tray --no-open >/dev/null 2>&1 &
+      say "Started the tray icon. A tray that was already running keeps going until you log in again."
+    fi
+  fi
   case ":$PATH:" in *":$PREFIX:"*) ;; *) say "Add $PREFIX to your PATH to use mopsy." ;; esac
   say "Try: mopsy sweep    (a dry run; nothing is ended until you add --yes)"
   exit 0
