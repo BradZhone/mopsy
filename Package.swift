@@ -4,7 +4,11 @@ import PackageDescription
 // The app target is named MopsyApp and the CLI mopsy: on a case-insensitive disk
 // "Mopsy" and "mopsy" would be the same build product.
 // On Linux and Windows only the CLI (with the MCP server, assistant and web panel) builds; the menu bar app is macOS-only.
-var products: [Product] = [.executable(name: "mopsy", targets: ["mopsy"])]
+var products: [Product] = [
+    .executable(name: "mopsy", targets: ["mopsy"]),
+    // For desktop/ (mopsy-desktop, the native panel window), a package of its own because it links GTK 4.
+    .library(name: "MopsyPanelKit", targets: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyPanel"]),
+]
 var targets: [Target] = [
     // Kernel: process table, system stats, signalling, journal, settings.
     .target(name: "MopsyCore", linkerSettings: ["iphlpapi", "ntdll", "advapi32", "user32", "shell32"].map {

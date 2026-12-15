@@ -88,7 +88,7 @@ public final class Panel {
                 return .json(act(id, action, confirmed: body["confirmed"] as? Bool ?? false))
             case ("POST", "/api/approve"), ("POST", "/api/deny"):
                 guard let id = body["id"] as? String else { return .error(400, "id is required") }
-                return answer(id, approve: req.path == "/api/approve", confirmed: body["confirmed"] as? Bool ?? false)
+                return answerResponse(id, approve: req.path == "/api/approve", confirmed: body["confirmed"] as? Bool ?? false)
             default: return .error(404, "No such endpoint")
             }
         }
@@ -221,7 +221,7 @@ public final class Panel {
         return o
     }
 
-    func answer(_ id: String, approve: Bool, confirmed: Bool) -> HTTPResponse {
+    func answerResponse(_ id: String, approve: Bool, confirmed: Bool) -> HTTPResponse {
         switch decide(id, approve: approve, confirmed: confirmed) {
         case .stale: return .error(409, tr("这个请求已经处理过或过期了", "This request was already answered or has expired"))
         case .needsConfirmation: return .error(400, "Confirmation required")
@@ -250,9 +250,9 @@ public final class Panel {
         return .acted(o)
     }
 
-    // MARK: For the tray
+    // MARK: For the tray and the desktop panel
 
-    /// What the tray menu shows, read the same way as the page's state.
+    /// What the tray menu and `mopsy-desktop` show, read the same way as the page's state.
     public struct Snapshot {
         public var stats: SystemStats
         public var paging: Double
@@ -260,6 +260,14 @@ public final class Panel {
         /// Nil until the first collection has finished.
         public var resources: [Resource]?
         public var pending: [PendingAction]
+        /// Tasks agents registered (`mopsy` MCP `register_task`).
+        public var tasks: [AgentTask] = []
+        /// A collection is running; `resources` are from the one before (or nil, the first time).
+        public var scanning = false
+        /// Plugins whose last collection failed, with why.
+        public var failures: [String: String] = [:]
+        /// Every plugin's id and name, in panel order, for grouping `resources`.
+        public var plugins: [(id: String, name: String)] = []
         public init(stats: SystemStats, paging: Double, risk: MemoryRisk, resources: [Resource]?, pending: [PendingAction]) {
             self.stats = stats; self.paging = paging; self.risk = risk; self.resources = resources; self.pending = pending
         }
@@ -268,8 +276,14 @@ public final class Panel {
     public func snapshot() -> Snapshot {
         work.sync {
             let stats = machine.stats(), paging = machine.paging()
-            return Snapshot(stats: stats, paging: paging, risk: MemoryRisk.assess(stats, uptime: machine.uptime(), paging: paging),
-                            resources: collection()?.resources, pending: pending.waiting)
+            let c = collection()
+            var s = Snapshot(stats: stats, paging: paging, risk: MemoryRisk.assess(stats, uptime: machine.uptime(), paging: paging),
+                             resources: c?.resources, pending: pending.waiting)
+            s.tasks = tasks.live()
+            s.scanning = c?.scanning ?? true
+            s.failures = c?.failures ?? [:]
+            s.plugins = registry.plugins.map { ($0.manifest.id, $0.manifest.name) }
+            return s
         }
     }
 
@@ -279,8 +293,14 @@ public final class Panel {
         work.sync { outcome(id, action, confirmed: confirmed) }
     }
 
-    /// Approves or denies an agent's request from the tray. Never confirms a destructive one: those go to the page.
-    public func answer(_ id: String, approve: Bool) -> Answer {
-        work.sync { decide(id, approve: approve, confirmed: false) }
+    /// Approves or denies an agent's request. The tray never passes `confirmed` (destructive requests go to the panel);
+    /// the desktop panel passes it after its own explicit confirmation, as the page does.
+    public func answer(_ id: String, approve: Bool, confirmed: Bool = false) -> Answer {
+        work.sync { decide(id, approve: approve, confirmed: confirmed) }
+    }
+
+    /// Starts a collection now if the last one is older than `maxAge`, without waiting for it.
+    public func refreshSoon(maxAge: TimeInterval = 8) {
+        work.async { [self] in _ = collection(maxAge: maxAge) }
     }
 }
