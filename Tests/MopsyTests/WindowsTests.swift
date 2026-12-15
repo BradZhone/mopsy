@@ -172,15 +172,23 @@ import Testing
 
     /// Logged so a slower kernel shows up in CI: the panel takes two of these per scan.
     @Test func fullSnapshotTiming() {
-        var times: [TimeInterval] = []
-        for _ in 0..<5 {
-            let t = Date()
-            _ = ProcTable.snapshot(.full)
-            times.append(Date().timeIntervalSince(t))
+        func median(_ detail: ProcTable.Detail) -> Int {
+            var times: [TimeInterval] = []
+            for _ in 0..<5 {
+                let t = Date()
+                _ = ProcTable.snapshot(detail)
+                times.append(Date().timeIntervalSince(t))
+            }
+            return Int(times.sorted()[2] * 1000)
         }
-        let median = times.sorted()[2] * 1000
-        print("full snapshot: \(Int(median)) ms (median of 5), \(ProcTable.snapshot(.minimal).procs.count) processes")
-        #expect(median < 5000)
+        let t = Date()
+        let table = ProcTable.snapshot(.full)
+        let first = Int(Date().timeIntervalSince(t) * 1000)
+        let usage = median(.usage), full = median(.full)
+        let mine = table.procs.values.filter { $0.uid == getuid() }
+        print("snapshot: usage \(usage) ms, full \(full) ms (first full \(first) ms), medians of 5; \(table.procs.count) processes, "
+              + "\(mine.count) the user's, \(mine.filter { !$0.env.isEmpty }.count) with an environment read")
+        #expect(full < 5000)
     }
 
     @Test func pathsLiveUnderAppData() {

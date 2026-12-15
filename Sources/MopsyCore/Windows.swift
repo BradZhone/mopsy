@@ -165,11 +165,23 @@ private extension Array where Element == UInt8 {
     }
 }
 
+/// Environments already read, by identity. A process's environment is fixed when it starts (agents set their markers
+/// then); only the process itself can change it later, so it is read once while the folder, which changes, is read
+/// on every snapshot. Pruned to the processes of the latest full snapshot.
+private let environmentCache = EnvironmentCache()
+private final class EnvironmentCache {
+    private let lock = NSLock()
+    private var entries: [ProcIdentity: [String: String]] = [:]
+    func get(_ id: ProcIdentity) -> [String: String]? { lock.lock(); defer { lock.unlock() }; return entries[id] }
+    func set(_ id: ProcIdentity, _ env: [String: String]) { lock.lock(); entries[id] = env; lock.unlock() }
+    func keep(_ ids: Set<ProcIdentity>) { lock.lock(); entries = entries.filter { ids.contains($0.key) }; lock.unlock() }
+}
+
 /// The working directory and environment of a process of this user, read from its PEB as psutil and Process
-/// Explorer do. Needs PROCESS_VM_READ, which Windows grants for the user's own processes at the same or lower
+/// Explorer do. `knownEnvironment`: skip reading the environment and return this one. Needs PROCESS_VM_READ, which Windows grants for the user's own processes at the same or lower
 /// integrity; elevated and other users' processes fail to open and keep both empty. Everything read is bounded
 /// and checked, since the target can change or exit while we read.
-private func directoryAndEnvironment(_ pid: pid_t) -> (cwd: String, env: [String: String])? {
+private func directoryAndEnvironment(_ pid: pid_t, knownEnvironment: [String: String]?) -> (cwd: String, env: [String: String])? {
     guard let query = ntQueryInformationProcess,
           let h = OpenProcess(DWORD(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ), false, DWORD(bitPattern: pid)) else { return nil }
     defer { CloseHandle(h) }
@@ -203,8 +215,8 @@ private func directoryAndEnvironment(_ pid: pid_t) -> (cwd: String, env: [String
         if cwd.count > 3, cwd.hasSuffix("\\") { cwd.removeLast() }
     }
 
-    var env: [String: String] = [:]
-    if let address = block.uint(at: layout.environment, size: layout.pointer), address != 0 {
+    var env = knownEnvironment ?? [:]
+    if knownEnvironment == nil, let address = block.uint(at: layout.environment, size: layout.pointer), address != 0 {
         let structSize = block.uint(at: layout.length, size: 4).map(Int.init) ?? 0
         let declared = block.count == full && structSize >= full ? Int(block.uint(at: layout.environmentSize, size: layout.pointer) ?? 0) : 0
         var raw: [UInt8]? = nil
@@ -258,12 +270,18 @@ extension ProcTable {
                     if ok { i.footprint = UInt64(pmc.PrivateUsage) }
                     if detail == .full && i.uid == uid {
                         if let cl = commandLine(h) { i.argv = windowsCommandLineArguments(cl) }
-                        if let (cwd, env) = directoryAndEnvironment(e.pid) { i.cwd = cwd; i.env = env }
+                        let id = ProcIdentity(pid: e.pid, startTime: i.start)
+                        if let (cwd, env) = directoryAndEnvironment(e.pid, knownEnvironment: environmentCache.get(id)) {
+                            i.cwd = cwd
+                            i.env = env
+                            environmentCache.set(id, env)
+                        }
                     }
                 }
             }
             info[e.pid] = i
         }
+        if detail == .full { environmentCache.keep(Set(info.map { ProcIdentity(pid: $0.key, startTime: $0.value.start) })) }
 
         var out: [Proc] = []
         out.reserveCapacity(entries.count)
