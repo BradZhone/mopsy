@@ -17,8 +17,8 @@ public final class PluginRegistry {
                 rejected[m.id] = tr("插件 API 版本 \(m.apiVersion)，这个版本的 Mopsy 需要 \(pluginAPIVersion)",
                                    "Plugin API version \(m.apiVersion); this version of Mopsy needs \(pluginAPIVersion)")
             } else if !m.platforms.contains(platform) {
-                rejected[m.id] = tr("只支持 " + m.platforms.map(\.rawValue).sorted().joined(separator: "、"),
-                                   "Only supports " + m.platforms.map(\.rawValue).sorted().joined(separator: ", "))
+                let list = m.platforms.map(\.rawValue).sorted()
+                rejected[m.id] = tr("只支持 \(list.joined(separator: "、"))", "Only supports \(list.joined(separator: ", "))")
             } else if m.id.isEmpty || m.id.contains(":") {
                 rejected[m.id] = tr("插件 id 不能为空，也不能含冒号", "Plugin id can't be empty or contain a colon")
             } else if !ids.insert(m.id).inserted {

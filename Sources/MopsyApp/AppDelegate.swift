@@ -106,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if settings.showCPUInMenuBar { parts.append(String(format: "CPU %2.0f%%", model.cpu * 100)) }
         let badge = model.badgeCount
         let paused = model.pausedUntil != nil
-        let key = "\(parts)|\(badge)|\(paused)|\(s.pressure.rawValue)|\(Int(s.memoryFraction * 20))|\(L10n.isChinese)"
+        let key = "\(parts)|\(badge)|\(paused)|\(s.pressure.rawValue)|\(Int(s.memoryFraction * 20))|\(L10n.current.rawValue)"
         guard key != lastTitle else { return }
         lastTitle = key
 

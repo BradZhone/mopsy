@@ -240,6 +240,6 @@ public final class PausedJobStore {
         let enc = JSONEncoder()
         enc.dateEncodingStrategy = .iso8601
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? enc.encode(jobs).write(to: url, options: .atomic)
+        try? enc.encode(jobs).writeAtomically(to: url)
     }
 }

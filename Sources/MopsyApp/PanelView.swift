@@ -145,7 +145,7 @@ struct PanelView: View {
                 HStack {
                     Image(systemName: showAllInfo ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
                     SectionTitle(text: tr("仅提示", "Info only"))
-                    Text(tr("\(items.count) 项", counted(items.count, "item", "items"))).foregroundStyle(.secondary)
+                    Text(tr("\(items.count) 项", "\(plural(items.count, "item", "items"))")).foregroundStyle(.secondary)
                     Spacer()
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)
@@ -199,13 +199,13 @@ struct PanelView: View {
 
     private var statusLine: some View {
         let auto = model.settings.ruleModes.values.filter { $0 == .auto }.count
-        let rules = counted(auto, "rule", "rules")
+        let rules = plural(auto, "rule", "rules")
         var text = auto == 0 ? tr("自动清理：未开启（在设置里把规则设成「自动」）", "Auto-clean: off (set rules to “Auto” in Settings)")
             : model.settings.shadowMode ? tr("自动清理：\(auto) 条规则处于影子模式，只记录不动手", "Auto-clean: \(rules) in shadow mode, logging only")
             : tr("自动清理：\(auto) 条规则已开启", "Auto-clean: on for \(rules)")
         if auto > 0 && model.pendingAutoCount > 0 {
             text += tr(" · \(model.pendingAutoCount) 项等闲置够久后自动清理",
-                       " · \(counted(model.pendingAutoCount, "item", "items")) will be cleaned once idle long enough")
+                       " · \(plural(model.pendingAutoCount, "item", "items")) will be cleaned once idle long enough")
         }
         if let p = model.pausedUntil {
             text += tr(" · 已暂停到 \(p.formatted(date: .omitted, time: .shortened))", " · paused until \(p.formatted(date: .omitted, time: .shortened))")
@@ -217,9 +217,9 @@ struct PanelView: View {
         let items = model.cleanable
         let alert = NSAlert()
         let size = formatBytes(items.reduce(0) { $0 + $1.reclaimBytes })
-        alert.messageText = tr("清理 \(items.count) 项，约 \(size)？", "Clean \(counted(items.count, "item", "items")), about \(size)?")
+        alert.messageText = tr("清理 \(items.count) 项，约 \(size)？", "Clean \(plural(items.count, "item", "items")), about \(size)?")
         alert.informativeText = items.prefix(10).map {
-            tr("· \($0.displayName)（\($0.tree.count) 个进程）", "· \($0.displayName) (\(counted($0.tree.count, "process", "processes")))")
+            tr("· \($0.displayName)（\($0.tree.count) 个进程）", "· \($0.displayName) (\(plural($0.tree.count, "process", "processes")))")
         }.joined(separator: "\n")
             + tr("\n\n每一项会先请它正常退出，5 秒内不退的再强制结束。清理记录可在「清理记录」里查看。",
                  "\n\nEach one is first asked to quit normally and is force-quit if it hasn't exited after 5 seconds. You can review what was cleaned in Cleanup History.")
@@ -566,8 +566,8 @@ private struct RiskBox: View {
         }
         if !cleanable.isEmpty {
             let size = formatBytes(cleanable.reduce(0) { $0 + $1.reclaimBytes })
-            out.append(tr("清理下面的 \(cleanable.count) 项残留，约 \(size)",
-                          cleanable.count == 1 ? "Clean the leftover below, about \(size)" : "Clean the \(cleanable.count) leftovers below, about \(size)"))
+            out.append(cleanable.count == 1 ? tr("清理下面的 1 项残留，约 \(size)", "Clean the leftover below, about \(size)")
+                                            : tr("清理下面的 \(cleanable.count) 项残留，约 \(size)", "Clean the \(cleanable.count) leftovers below, about \(size)"))
         }
         if let g = idle.first {
             out.append(tr("停掉闲置的容器「\(g.project)」，约 \(formatBytes(g.memory))", "Stop the idle containers in “\(g.project)”, about \(formatBytes(g.memory))"))
@@ -660,7 +660,7 @@ private struct ContainersSection: View {
                             "\(status.engine) · \(status.running) running · VM \(formatBytes(status.vmFootprint))"))
                         .foregroundStyle(.secondary).lineLimit(1)
                     Spacer()
-                    if !idle.isEmpty { Text(tr("\(idle.count) 组闲置", counted(idle.count, "idle group", "idle groups"))).foregroundStyle(.orange).fixedSize() }
+                    if !idle.isEmpty { Text(tr("\(idle.count) 组闲置", "\(plural(idle.count, "idle group", "idle groups"))")).foregroundStyle(.orange).fixedSize() }
                     else if status.running > 0 { Text(String(format: "CPU %.0f%%", cpu)).foregroundStyle(.tertiary).monospacedDigit() }
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)
@@ -685,7 +685,7 @@ private struct ContainersSection: View {
         var parts = [tr("镜像 \(formatBytes(d.imagesTotal))，其中没有容器在用的 \(formatBytes(d.imagesUnused))",
                        "images \(formatBytes(d.imagesTotal)) (\(formatBytes(d.imagesUnused)) not used by any container)")]
         if d.stoppedContainers > 0 {
-            parts.append(tr("已停止的容器 \(d.stoppedContainers) 个", counted(d.stoppedContainers, "stopped container", "stopped containers")))
+            parts.append(tr("已停止的容器 \(d.stoppedContainers) 个", "\(plural(d.stoppedContainers, "stopped container", "stopped containers"))"))
         }
         if d.volumesUnused > 0 { parts.append(tr("没在用的数据卷 \(formatBytes(d.volumesUnused))", "\(formatBytes(d.volumesUnused)) of unused volumes")) }
         return Text(tr("磁盘：", "Disk: ") + parts.joined(separator: tr("，", ", "))
@@ -706,7 +706,7 @@ private struct GroupRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(g.project).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
-                Text(tr("\(g.containers.count) 个容器", counted(g.containers.count, "container", "containers"))).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+                Text(tr("\(g.containers.count) 个容器", "\(plural(g.containers.count, "container", "containers"))")).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
                 Spacer(minLength: 4)
                 Text(g.cpu.map { String(format: "CPU %.0f%%", $0) } ?? "CPU …").monospacedDigit().foregroundStyle(.secondary)
                     .fixedSize().frame(minWidth: 54, alignment: .trailing)
@@ -722,7 +722,7 @@ private struct GroupRow: View {
 
     private var usage: String {
         if g.connections > 0 {
-            return tr("正在被使用：本机有 \(g.connections) 个连接", "In use: \(counted(g.connections, "local connection", "local connections"))")
+            return tr("正在被使用：本机有 \(g.connections) 个连接", "In use: \(plural(g.connections, "local connection", "local connections"))")
         }
         guard let t = g.idleFor else { return tr("没有映射到本机的端口，判断不了是否在用", "No ports mapped to this Mac, so can't tell if it's in use") }
         let span = t < 60 ? tr("不到 1 分钟", "under 1 minute") : formatAge(t)
@@ -740,7 +740,7 @@ private struct EmulatedBox: View {
     let items: [EmulatedContainer]
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Label(tr("\(items.count) 个容器在模拟运行 x86", items.count == 1 ? "1 container is emulating x86" : "\(items.count) containers are emulating x86"), systemImage: "exclamationmark.triangle.fill")
+            Label(items.count == 1 ? tr("1 个容器在模拟运行 x86", "1 container is emulating x86") : tr("\(items.count) 个容器在模拟运行 x86", "\(items.count) containers are emulating x86"), systemImage: "exclamationmark.triangle.fill")
                 .fontWeight(.semibold).foregroundStyle(.orange)
             ForEach(items) { e in
                 HStack(spacing: 6) {
@@ -868,7 +868,6 @@ private struct IconButton: View {
 }
 
 /// "1 item" / "3 items": English count with a singular or plural noun.
-private func counted(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
 
 func relative(_ d: Date) -> String {
     let s = Int(Date().timeIntervalSince(d))

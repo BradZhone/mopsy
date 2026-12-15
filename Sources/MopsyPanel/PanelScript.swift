@@ -8,33 +8,10 @@ extension PanelAssets {
     })();
     const token = sessionStorage.getItem("mopsy-token") || "";
 
-    const T = {
-      zh: { machine: "这台电脑", memory: "内存", swap: "交换区", paging: "换页", pressure: "内存压力", pending: "等你批准", tasks: "agent 登记的任务",
-            approve: "批准", deny: "拒绝", empty: "没有发现需要处理的东西。", scanning: "正在扫描…第一次可能要十几秒。", risk_none: "运行顺畅", risk_high: "内存紧张", risk_critical: "内存快用完了",
-            confirm: (a, t, r) => `${a}「${t}」？\n\n风险：${r}`, destructive: "这个操作可能丢失未保存的数据。确定要继续吗？",
-            asked: (a) => `${a} 请求`, why: "理由：", failed: "出错：", noToken: "这个页面缺少访问令牌。请打开 mopsy panel 打印的地址。",
-            foot: "面板只在本机 127.0.0.1 上运行，只有 Mopsy 打开的这个标签页能操作；服务器通过你的 SSH 连接，服务器上不开端口。",
-            offline: "连不上 Mopsy：mopsy panel 可能已经退出。", perSec: "/秒", expected: "预计", low: "低优先级", high: "高优先级", other: "其他用户", system: "系统", idle: "空闲", paused: "已暂停",
-            all: "全部", addServer: "＋ 添加服务器", servers: "所有机器", open: "打开", remove: "移除", install: "在那台机器上安装 mopsy",
-            leftovers: (n, b) => `${n} 个残留 · 可腾出 ${b}`, waiting: (n) => `${n} 个请求等你批准`, noLeftovers: "没有残留", connecting: "连接中…",
-            name: "名字", target: "SSH 地址（不填就用名字）", add: "添加", cancel: "取消",
-            addHint: "地址可以是 ~/.ssh/config 里的 Host，或 user@host。Mopsy 用你平时的 SSH 密钥登录，不会问密码；那台机器上要装有 mopsy（没装可以一键安装）。",
-            added: "已添加，连上了。", notInstalled: "连上了，但那台机器上还没装 mopsy。", confirmRemove: (n) => `从列表里移除 ${n}？那台机器上什么都不会改动。`,
-            confirmInstall: (n) => `在 ${n} 上运行 Mopsy 官方安装脚本，把 mopsy 装到那个用户的 ~/.local/bin？`, installing: "正在安装…", installed: "已安装。" },
-      en: { machine: "This computer", memory: "Memory", swap: "Swap", paging: "Paging", pressure: "Memory pressure", pending: "Waiting for you", tasks: "Tasks agents registered",
-            approve: "Approve", deny: "Deny", empty: "Nothing needs attention.", scanning: "Scanning… the first pass can take a few seconds.", risk_none: "Running smoothly", risk_high: "Memory is tight", risk_critical: "Almost out of memory",
-            confirm: (a, t, r) => `${a} “${t}”?\n\nRisk: ${r}`, destructive: "This can lose unsaved data. Go ahead?",
-            asked: (a) => `${a} asks`, why: "Why: ", failed: "Failed: ", noToken: "This page has no access token. Open the address mopsy panel printed.",
-            foot: "The panel runs only on 127.0.0.1, and only the tab Mopsy opened can act. Servers are reached through your SSH; nothing listens on them.",
-            offline: "Can't reach Mopsy: mopsy panel may have exited.", perSec: "/s", expected: "expects", low: "low priority", high: "high priority", other: "other user", system: "system", idle: "idle", paused: "paused",
-            all: "All", addServer: "+ Add server", servers: "All machines", open: "Open", remove: "Remove", install: "Install mopsy there",
-            leftovers: (n, b) => `${n} leftovers · ${b} to free`, waiting: (n) => `${n} waiting for you`, noLeftovers: "No leftovers", connecting: "Connecting…",
-            name: "Name", target: "SSH target (defaults to the name)", add: "Add", cancel: "Cancel",
-            addHint: "The target can be a Host from ~/.ssh/config or user@host. Mopsy logs in with your usual SSH keys and never asks for a password; the machine needs mopsy (one click installs it).",
-            added: "Added and connected.", notInstalled: "Connected, but mopsy isn't installed there yet.", confirmRemove: (n) => `Remove ${n} from the list? Nothing changes on that machine.`,
-            confirmInstall: (n) => `Run Mopsy's official installer on ${n}, putting mopsy in that user's ~/.local/bin?`, installing: "Installing…", installed: "Installed." },
-    };
-    let L = T.en, busy = false;
+    // Before the first answer from Mopsy (and if it never comes) the page has only these, in English.
+    const FALLBACK = { noToken: "This page has no access token. Open the address mopsy panel printed.", offline: "Can't reach Mopsy: mopsy panel may have exited.", failed: "Failed: " };
+    function fmt(t, ...args) { return String(t || "").replace(/\{(\d+)\}/g, (_, i) => args[+i] === undefined ? "" : String(args[+i])); }
+    let L = FALLBACK, busy = false;
     // What is shown: "all" (every machine), "local" (this computer) or a server's name.
     let view = sessionStorage.getItem("mopsy-view") || "";
     let hosts = [], hostsEnabled = false, localState = null, adding = false;
@@ -103,7 +80,7 @@ extension PanelAssets {
       b.addEventListener("click", () => {
         let confirmed = false;
         if (a.risk >= 2) {
-          if (!confirm(L.confirm(a.title, r.title, a.risk_label))) return;
+          if (!confirm(fmt(L.confirm, a.title, r.title, a.risk_label))) return;
           if (a.risk >= 3 && !confirm(L.destructive)) return;
           confirmed = true;
         }
@@ -137,7 +114,7 @@ extension PanelAssets {
       sec.hidden = list.length === 0;
       ul.replaceChildren(...list.map(p => {
         const li = el("li"), left = el("div");
-        left.append(el("div", "title", `${L.asked(p.agent)}: ${p.action_title} “${p.resource_title}”`));
+        left.append(el("div", "title", `${fmt(L.asked, p.agent)}: ${p.action_title} “${p.resource_title}”`));
         left.append(el("div", "sub", p.risk_label));
         if (p.reason) left.append(el("div", "why", L.why + p.reason));
         const acts = el("div", "acts"), yes = el("button", "primary", L.approve), no = el("button", "", L.deny);
@@ -236,8 +213,8 @@ extension PanelAssets {
         fill.style.width = pct(s.memory_used, s.memory_total) + "%";
         track.append(fill);
         c.append(el("div", "", `${L.memory} ${bytes(s.memory_used)} / ${bytes(s.memory_total)} · ${L["risk_" + s.risk]}`), track);
-        c.append(el("div", "sub", s.leftovers ? L.leftovers(s.leftovers, bytes(s.leftover_bytes)) : L.noLeftovers));
-        if (s.pending) c.append(el("div", "why blocked", L.waiting(s.pending)));
+        c.append(el("div", "sub", s.leftovers ? fmt(L.leftovers, s.leftovers, bytes(s.leftover_bytes)) : L.noLeftovers));
+        if (s.pending) c.append(el("div", "why blocked", fmt(L.waiting, s.pending)));
       } else if (status === "connecting") {
         c.append(el("div", "sub", L.connecting));
       } else {
@@ -258,7 +235,7 @@ extension PanelAssets {
         const rm = el("button", "danger", L.remove);
         rm.addEventListener("click", (e) => {
           e.stopPropagation();
-          if (!confirm(L.confirmRemove(name))) return;
+          if (!confirm(fmt(L.confirmRemove, name))) return;
           run(rm, () => api("/api/hosts/remove", { name }));
         });
         acts.append(rm);
@@ -287,7 +264,7 @@ extension PanelAssets {
     }
 
     async function install(name, button) {
-      if (!confirm(L.confirmInstall(name))) return;
+      if (!confirm(fmt(L.confirmInstall, name))) return;
       toast(L.installing);
       run(button, async () => { await api("/api/hosts/install", { name }); return { message: L.installed }; });
     }
@@ -334,8 +311,8 @@ extension PanelAssets {
         if (view === "") view = hosts.length ? "all" : "local";
         if (view !== "all" && view !== "local" && !hosts.some(h => h.name === view)) view = "local";
         if (view === "local" || view === "all") localState = state;
-        L = T[(localState || state).lang] || T.en;
-        document.documentElement.lang = L === T.zh ? "zh-CN" : "en";
+        L = Object.assign({}, FALLBACK, (localState || state).strings || {});
+        document.documentElement.lang = (localState || state).lang || "en";
         const overview = view === "all";
         document.getElementById("overview").hidden = !overview;
         document.getElementById("host").hidden = overview;
@@ -350,7 +327,7 @@ extension PanelAssets {
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      if (!token) { document.getElementById("empty").hidden = false; document.getElementById("empty").textContent = T.en.noToken + " / " + T.zh.noToken; return; }
+      if (!token) { document.getElementById("empty").hidden = false; document.getElementById("empty").textContent = FALLBACK.noToken; return; }
       document.getElementById("add-form").addEventListener("submit", submitAdd);
       document.getElementById("add-cancel").addEventListener("click", () => { adding = false; renderAdd(); });
       refresh();

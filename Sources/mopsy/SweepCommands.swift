@@ -47,8 +47,8 @@ enum SweepCommands {
                          "✓ No leftover processes. Memory \(formatBytes(mem.memoryUsed)) / \(formatBytes(mem.totalMemory)), swap \(formatBytes(mem.swapUsed))"))
                 return 0
             }
-            print(tr("预演：以下 \(todo.count) 个残留进程可以清理（没有结束任何进程）\n",
-                     (todo.count == 1 ? "Dry run: 1 leftover process can be cleaned (nothing was ended)\n" : "Dry run: \(todo.count) leftover processes can be cleaned (nothing was ended)\n")))
+            print(todo.count == 1 ? tr("预演：以下 1 个残留进程可以清理（没有结束任何进程）\n", "Dry run: 1 leftover process can be cleaned (nothing was ended)\n")
+                                  : tr("预演：以下 \(todo.count) 个残留进程可以清理（没有结束任何进程）\n", "Dry run: \(todo.count) leftover processes can be cleaned (nothing was ended)\n"))
             for r in todo {
                 print("  • \(r.title)  \(formatBytes(r.cost.memory))" + (r.subtitle.map { "  \($0)" } ?? ""))
                 if let why = r.suggestion?.reasons.prefix(2), !why.isEmpty { print("    \(why.joined(separator: " · "))") }
@@ -73,8 +73,8 @@ enum SweepCommands {
         }
         if json { return emit(Summary(dryRun: false, found: todo.count, cleaned: cleaned, failed: failed.count, freedBytes: freed, estimatedBytes: total, items: todo.map(\.title))) }
         print(todo.isEmpty ? tr("✓ 没有残留进程", "✓ No leftover processes")
-              : tr("\n🧹 清掉 \(cleaned) 个残留进程，腾出约 \(formatBytes(freed)) 内存" + (failed.isEmpty ? "" : "；\(failed.count) 个失败"),
-                   "\n🧹 Swept \(countNoun(cleaned, "leftover process", "leftover processes")), freed about \(formatBytes(freed))" + (failed.isEmpty ? "" : "; \(failed.count) failed")))
+              : tr("\n🧹 清掉 \(cleaned) 个残留进程，腾出约 \(formatBytes(freed)) 内存", "\n🧹 Swept \(countNoun(cleaned, "leftover process", "leftover processes")), freed about \(formatBytes(freed))")
+                + (failed.isEmpty ? "" : tr("；\(failed.count) 个失败", "; \(failed.count) failed")))
         if cleaned > 0 {
             let log = Paths.journalFile.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
             print(tr("   记录在 \(log)，可以用 mopsy history 查看", "   Logged in \(log); see it with mopsy history"))
@@ -110,6 +110,4 @@ enum SweepCommands {
 }
 
 /// "1 container", "3 containers". English only; Chinese text says "3 个容器" itself.
-func countNoun(_ n: Int, _ one: String, _ many: String? = nil) -> String {
-    "\(n) \(n == 1 ? one : many ?? one + "s")"
-}
+func countNoun(_ n: Int, _ one: String, _ many: String? = nil) -> String { plural(n, one, many ?? one + "s") }

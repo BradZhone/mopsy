@@ -165,7 +165,7 @@ public final class DockerMonitor {
         let obj: [String: Any] = ["watchingSince": watchingSince.timeIntervalSince1970,
                                   "lastActive": lastActive.mapValues(\.timeIntervalSince1970)]
         try? FileManager.default.createDirectory(at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONSerialization.data(withJSONObject: obj).write(to: storeURL, options: .atomic)
+        try? JSONSerialization.data(withJSONObject: obj).writeAtomically(to: storeURL)
     }
 
     private static func startedAt(_ c: DockerClient, _ id: String) -> Date? {
