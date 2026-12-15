@@ -74,6 +74,7 @@
             wc.lpfnWndProc = { h, msg, w, l in
                 if msg == trayMessage {
                     let event = UINT(UInt(bitPattern: Int(l)) & 0xFFFF)
+                    if event != UINT(WM_MOUSEMOVE) { SelfTest.log("TRAY_MSG event=0x\(String(event, radix: 16))") }
                     if event == UINT(WM_LBUTTONUP) { MainActor.assumeIsolated { Popup.trayClicked() } }
                     return 0
                 }
@@ -200,15 +201,23 @@
             SelfTest.log("CLICK \(x),\(y) sent=\(sent)")
         }
 
-        /// A real left click on the icon when it's visible on the taskbar; otherwise the same message the shell
-        /// would send, posted to the tray window.
-        static func openFromTray() {
-            if let r = iconRect() {
+        /// Real clicks, as a user would: on the icon if it's on the taskbar. Windows 11 puts a new icon in the overflow
+        /// flyout, and Shell_NotifyIconGetRect then gives the chevron's rectangle; clicking that opens the overflow,
+        /// after which the call gives the icon's place inside it. Last resort: the message the shell would send.
+        static func openFromTray() async {
+            var tried: [RECT] = []
+            for attempt in 1...3 {
+                guard let r = iconRect() else { break }
+                if tried.contains(where: { $0.left == r.left && $0.top == r.top }) { break }
+                tried.append(r)
                 click((r.left + r.right) / 2, (r.top + r.bottom) / 2)
-            } else {
-                SelfTest.log("OPEN via posted tray message (icon is in the overflow area)")
-                PostMessageW(tray, trayMessage, WPARAM(iconID), LPARAM(WM_LBUTTONUP))
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                if isVisible { SelfTest.log("OPEN by real click, attempt \(attempt)"); return }
+                SelfTest.log("OPEN attempt \(attempt): no tray message (that rectangle was the overflow chevron?)")
             }
+            SelfTest.log("OPEN via posted tray message")
+            PostMessageW(tray, trayMessage, WPARAM(iconID), LPARAM(WM_LBUTTONUP))
+            try? await Task.sleep(nanoseconds: 500_000_000)
         }
 
         /// A real click on the desktop, away from the flyout.

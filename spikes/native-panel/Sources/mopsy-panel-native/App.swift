@@ -89,7 +89,7 @@ struct NativePanelApp: App {
         Popup.selfChecks()
         let model = Shared.model
         while model.snap.groups.isEmpty { model.refresh(); await sleep(0.2) }
-        Popup.openFromTray()
+        await Popup.openFromTray()
         for _ in 0..<100 where !Popup.painted { await sleep(0.05) }
         await sleep(0.5)
         await checkpoint("shown", dir)
@@ -114,7 +114,7 @@ struct NativePanelApp: App {
         log("FOCUS_LOSS hidden=\(!Popup.isVisible)")
         await checkpoint("hidden", dir, idle: 15)
 
-        Popup.openFromTray()
+        await Popup.openFromTray()
         await sleep(1)
         await checkpoint("reopened", dir)
         log("DONE")

@@ -54,7 +54,7 @@
             SelfTest.log("PLACE screen=\(sw)x\(sh) at=\(x),\(y) moved=\(moved == 1)")
         }
 
-        static func openFromTray() {
+        static func openFromTray() async {
             guard let window else { return }
             if !isVisible { shim_set_visible(window, 1) }
             shim_present(window)
