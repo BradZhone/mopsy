@@ -4,6 +4,13 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+- **Fix: spared processes could be hung up.** When Mopsy ended a process tree but left a subtree running (a dev server
+  inside an agent's session), the kernel could send that subtree SIGHUP: if the tree's root exited while another
+  member was still frozen, its process group was orphaned with a stopped member. The root is now resumed and ended
+  last. Found through an intermittent CI failure.
+- Windows: settings and shared files are written with a few retries, because an antivirus scanner or the indexer
+  can hold a just-written file open for a moment.
+
 ## [1.4.0] - 2026-12-15
 
 - **Assistant budget:** the daily token limit now defaults to 500k (was 200k) and can be set to no limit. On the Mac,

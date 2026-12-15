@@ -84,7 +84,10 @@ public func reap(_ target: ProcIdentity, sparing: [ProcIdentity] = [], grace: Ti
     #endif
     let termed = members
     for (pid, st) in termed where isSame(pid, st) { kill(pid, SIGTERM) }
-    for (pid, st) in termed where isSame(pid, st) { kill(pid, SIGCONT) }
+    // The root is woken last. If it exits while another member of its process group is still stopped, the group
+    // becomes orphaned with a stopped member, and the kernel sends SIGHUP to every process in it: spared subtrees too.
+    for (pid, st) in termed where pid != root.pid && isSame(pid, st) { kill(pid, SIGCONT) }
+    if isSame(root.pid, root.startTime) { kill(root.pid, SIGCONT) }
 
     let deadline = Date().addingTimeInterval(grace)
     while Date() < deadline, termed.contains(where: { isSame($0.key, $0.value) }) {
@@ -125,12 +128,17 @@ public func reap(_ target: ProcIdentity, sparing: [ProcIdentity] = [], grace: Ti
     let remainingBeforeKill = rootIsGroupLeader ? freezeAdoptedMembers() : 0
     report.lateMembers += remainingBeforeKill
     let remainingRootAlive = isSame(root.pid, root.startTime)
-    if remainingRootAlive { report.lateMembers += freezeUntilStable() }
+    // Stop the root again before the kill, so it can't fork while its members are ended first (below).
+    if remainingRootAlive { kill(root.pid, SIGSTOP); report.lateMembers += freezeUntilStable() }
     // If the root already exited, its surviving children were reparented to launchd. The process-group pass above
     // still finds them; anything that deliberately changed groups cannot safely be attributed and is left alone.
 
     let remaining = members.filter { isSame($0.key, $0.value) }
-    for (pid, st) in remaining where isSame(pid, st) { kill(pid, SIGKILL) }
+    // Members before the root, for the same reason: none may still be stopped when the root's exit orphans the group.
+    for (pid, st) in remaining where pid != root.pid && isSame(pid, st) { kill(pid, SIGKILL) }
+    let membersDeadline = Date().addingTimeInterval(1)
+    while Date() < membersDeadline, remaining.contains(where: { $0.key != root.pid && isSame($0.key, $0.value) }) { usleep(20_000) }
+    if let st = remaining[root.pid], isSame(root.pid, st) { kill(root.pid, SIGKILL) }
     let killDeadline = Date().addingTimeInterval(2)
     while Date() < killDeadline, remaining.contains(where: { isSame($0.key, $0.value) }) { usleep(50_000) }
     report.killed = remaining.keys.filter { !isSame($0, remaining[$0]!) }.sorted()

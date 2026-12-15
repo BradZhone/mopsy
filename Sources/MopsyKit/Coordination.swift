@@ -56,7 +56,7 @@ public final class SharedList<Item: Codable> {
         enc.dateEncodingStrategy = .iso8601
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let data = try? enc.encode(items) else { return }
-        try? data.write(to: url, options: .atomic)
+        try? data.writeAtomically(to: url)
         #if !os(Windows)
         // Windows: files under %APPDATA% are already the user's alone.
         chmod(url.path, 0o600)

@@ -239,6 +239,6 @@ public extension Settings {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        try enc.encode(self).write(to: url, options: .atomic)
+        try enc.encode(self).writeAtomically(to: url)
     }
 }
