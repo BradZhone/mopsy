@@ -20,8 +20,11 @@
             shim_style_popup(ptr)
             SelfTest.log("LINUX x11=\(shim_is_x11(ptr) == 1) GDK_BACKEND=\(ProcessInfo.processInfo.environment["GDK_BACKEND"] ?? "-") WAYLAND_DISPLAY=\(ProcessInfo.processInfo.environment["WAYLAND_DISPLAY"] ?? "-")")
             // SwiftCrossUI uses is-active for scene phase; keep its handler and add close-on-focus-loss.
+            // swift-cross-ui 0.11.0's Gtk wrapper reads the notify signal's GParamSpec* argument as a gboolean, so
+            // the value it passes is always true; read the property instead.
             let previous = w.notifyIsActive
-            w.notifyIsActive = { active in
+            w.notifyIsActive = { [unowned w] _ in
+                let active = w.isActive
                 previous?(active)
                 MainActor.assumeIsolated {
                     SelfTest.log("IS_ACTIVE \(active)")

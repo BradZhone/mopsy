@@ -50,6 +50,14 @@ jobs:
           export DISPLAY=:99
           openbox & sleep 1
           ci/drive.sh .build/release/mopsy-panel-native /tmp/out linux-x11
+      - name: Memory floor - GTK's Cairo renderer instead of software OpenGL, and a bare C GTK 4 window
+        working-directory: spikes/native-panel
+        run: |
+          export DISPLAY=:99
+          GSK_RENDERER=cairo ci/drive.sh .build/release/mopsy-panel-native /tmp/out linux-x11-cairo
+          cc ci/gtk-baseline.c $(pkg-config --cflags --libs gtk4) -o /tmp/gtk-baseline
+          /tmp/gtk-baseline | tee /tmp/out/gtk-baseline.txt
+          GSK_RENDERER=cairo /tmp/gtk-baseline | sed 's/^/cairo /' | tee -a /tmp/out/gtk-baseline.txt
       - name: Self-test on Wayland (headless weston), no screenshots
         continue-on-error: true
         working-directory: spikes/native-panel
