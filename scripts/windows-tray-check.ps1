@@ -25,7 +25,9 @@ public static class W {
     [StructLayout(LayoutKind.Explicit)] struct UNION { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
     [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public UNION u; }
     [DllImport("user32.dll")] static extern IntPtr SetProcessDpiAwarenessContext(IntPtr ctx);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+    // PowerShell passes $null for a string as "", which FindWindow takes as "an empty title".
+    public static IntPtr FindClass(string cls) { return FindWindow(cls, null); }
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
@@ -121,18 +123,18 @@ function Memory($what) {
 
 function Shot($name) {
     $d = [W]::Desktop((Join-Path $Out "$Label-$name.png"))
-    $f = [W]::FindWindow("MopsyFlyout", $null)
+    $f = [W]::FindClass("MopsyFlyout")
     $wd = if ($f -ne [IntPtr]::Zero -and [W]::IsWindowVisible($f)) { [W]::Window($f, (Join-Path $Out "$Label-$name-flyout.png")) } else { "hidden" }
     Note "screenshot $name desktop=$d flyout=$wd"
 }
 
-$flyoutShown = { $f = [W]::FindWindow("MopsyFlyout", $null); $f -ne [IntPtr]::Zero -and [W]::IsWindowVisible($f) }
+$flyoutShown = { $f = [W]::FindClass("MopsyFlyout"); $f -ne [IntPtr]::Zero -and [W]::IsWindowVisible($f) }
 
 # Start it, with only System32 on PATH if asked: the packaged DLLs must be enough.
 $savedPath = $env:PATH
 if ($SystemPathOnly) { $env:PATH = "C:\Windows\System32;C:\Windows" }
 $env:MOPSY_LANG = "en"
-$script:p = Start-Process -FilePath $Exe -ArgumentList "tray", "--demo" -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError (Join-Path $Out "$Label-stderr.log")
+$script:p = Start-Process -FilePath $Exe -ArgumentList "tray", "--demo", "--no-open" -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError (Join-Path $Out "$Label-stderr.log")
 $env:PATH = $savedPath
 $ready = WaitFor "^TRAY READY" 0 30
 if ($ready -lt 0) { Fail "never ready" }

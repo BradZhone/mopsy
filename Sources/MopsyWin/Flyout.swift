@@ -181,7 +181,7 @@ final class Flyout {
         let opened = state.openedServer
         host.serverQueue.async { [weak self, host] in
             let list = hub.hosts().map(FlyoutServer.init)
-            let items = opened.map { Self.details(hub, $0) } ?? []
+            let items = opened.map { Flyout.details(hub, $0) } ?? []
             host.onUI {
                 guard let self else { return }
                 self.loadingServers = false
@@ -252,7 +252,7 @@ final class Flyout {
                 let (_, r) = try hub.call(server, path, body: body)
                 text = r["message"] as? String ?? r["error"] as? String ?? (r["status"] as? String ?? "")
             } catch { text = String(describing: error) }
-            let items = Self.details(hub, server)
+            let items = Flyout.details(hub, server)
             host.onUI {
                 guard let self else { return }
                 if self.state.openedServer == server { self.serverItems = items }
@@ -392,7 +392,7 @@ final class Flyout {
         let lines = layout.buttons(scroll: state.scroll).compactMap { b, r -> String? in
             // Only buttons wholly on screen: a body button scrolled under the header or footer can't be clicked.
             let inBody = r.y >= layout.headerHeight - 1 && r.maxY <= layout.height - layout.footerHeight + 1
-            let inFooter = r.y >= layout.height - layout.footerHeight
+            let inFooter = r.y >= layout.height - layout.footerHeight && r.maxY <= layout.height
             guard inBody || inFooter else { return nil }
             func px(_ v: Double) -> Int { Int((v * scale).rounded()) }
             return "BUTTON \(b.key) \(Int(wr.left) + px(r.x)) \(Int(wr.top) + px(r.y)) \(Int(wr.left) + px(r.maxX)) \(Int(wr.top) + px(r.maxY))"
