@@ -4,99 +4,185 @@
 
 # Mopsy
 
-**Finde heraus, warum dein Mac langsam ist, und hol dir den Speicher sicher zurück.**<br>
+**Finde heraus, warum dein Computer langsam ist, und hol dir den Speicher sicher zurück.**<br>
 Vergessene Dev-Server, verwaiste MCP-Server, Hintergrundjobs von KI-Agents, außer Kontrolle geratene Aufgaben: erkannt, erklärt, aufgeräumt.
 
-**macOS** · **Linux** (Kommandozeile, Web-Panel, Tray-Symbol) · **Windows** (Kommandozeile, Web-Panel, Tray-Symbol)
+**macOS**-Menüleisten-App · **Linux**-Tray-Symbol und Panel-Fenster · **Windows**-Tray-Symbol und Flyout · ein `mopsy`-Befehl
+auf allen dreien, Server inklusive
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
 [![CI](https://github.com/BradZhone/mopsy/actions/workflows/macos.yml/badge.svg)](https://github.com/BradZhone/mopsy/actions/workflows/macos.yml)
 [![Release](https://img.shields.io/github/v/release/BradZhone/mopsy?color=0aa)](https://github.com/BradZhone/mopsy/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-black)](#schnellstart)
+[![Platforms](https://img.shields.io/badge/macOS%2013%2B%20%C2%B7%20Linux%20%C2%B7%20Windows-black)](#installation)
 [![Stars](https://img.shields.io/github/stars/BradZhone/mopsy?style=social)](https://github.com/BradZhone/mopsy)
 
-<img src="docs/images/panel.png" width="440" alt="Das Menüleisten-Panel von Mopsy">
+<img src="docs/images/panel.png" width="440" alt="Das Mopsy-Panel in der macOS-Menüleiste">
 
 </div>
 
 ## Funktionen
 
-- **Ein kostenloses Tool statt drei.** Was du dir sonst aus Aktivitätsanzeige, iStat Menus und `kill -9` zusammensuchst,
-  direkt in der Menüleiste. Anders als diese kennt es KI-Agents und Container.
-- **Sagt dir, warum es langsam ist.** Es zeigt die **Paging-Rate**, also das, was einen Mac bei Speichermangel wirklich
+- **Ein kostenloses Tool statt drei.** Was du dir sonst aus Task-Manager, Ressourcenmonitor und `kill -9` zusammensuchst,
+  einen Klick entfernt in der Menüleiste oder im Tray. Anders als diese kennt es KI-Agents und Container.
+- **Sagt dir, warum es langsam ist.** Es zeigt die **Paging-Rate**, also das, was einen Computer bei Speichermangel wirklich
   einfrieren lässt, und nennt die laufenden Aufgaben, die sie verursachen.
 - **Kennt deine KI-Tools.** Sieh jede Sitzung von Claude Code, Codex, Gemini CLI, Cursor oder ZCode mit ihrem Speicher und
   ihren MCP-Servern. Entlade inaktive Ollama- / LM-Studio-Modelle mit einem Klick. Reste werden auf den Agent zurückgeführt,
   der sie gestartet hat.
 - **Räumt auf, was niemand nutzt.** Dev-Server, Test-Runner, MCP-Server und Headless-Browser, deren Elternprozess beendet ist.
-  Außerdem Hintergrundaufgaben von KI-Agents, veraltete App-Hilfsprozesse und lange laufende `caffeinate`.
+  Außerdem Hintergrundaufgaben von KI-Agents, veraltete App-Hilfsprozesse und auf dem Mac lange laufende `caffeinate`.
 - **Pausieren statt abschießen.** Friere einen schweren Build oder Indexer mit einem Klick ein und setze ihn später fort, ohne
   Fortschritt zu verlieren.
 - **Sicher von Grund auf.** Zuerst ein Probelauf. Vor jedem Signal prüft es die Identität des Prozesses, führt ein Protokoll, aus
   dem du neu starten kannst, und rührt nie System- oder fremde Prozesse an.
+- **Alle deine Server auf einer Seite.** Füge einen Rechner einmal per SSH hinzu, dann siehst du alle Rechner nebeneinander und
+  kannst auf jedem handeln. Kein Port zu öffnen, kein Token zu kopieren.
 - **Spricht mit deinen Agents (MCP).** Mit `mopsy mcp` können Claude Code, Codex oder Cursor vor schwerer Arbeit den freien
   Speicher prüfen, anmelden, was sie ausführen, und Bereinigungen anfordern. Alles, was über deine Freigaben hinausgeht, wartet
-  in der Menüleiste auf dein Genehmigen; ein Agent kann nie für dich bestätigen.
+  im Mopsy-Panel auf dein Genehmigen; ein Agent kann nie für dich bestätigen.
 - **Ein Assistent mit deinem eigenen Modell (optional).** Verbinde eine beliebige API im OpenAI- oder Anthropic-Format (oder ein
-  lokales Ollama / LM Studio) und frag im Panel oder mit `mopsy ask` „Warum ist mein Mac langsam?“. Er handelt in denselben
+  lokales Ollama / LM Studio) und frag mit `mopsy ask` oder im Mac-Panel „Warum ist alles so langsam?“. Er handelt in denselben
   Grenzen wie Agents und speichert nichts Geheimes im Klartext.
-- **Auf Erweiterung ausgelegt.** Alles ist ein Plugin hinter einer gemeinsamen Sicherheitsprüfung.
+- **In 10 Sprachen**, passend zu deiner Systemsprache. **Auf Erweiterung ausgelegt:** Alles ist ein Plugin hinter einer
+  gemeinsamen Sicherheitsprüfung.
 
-## Schnellstart
+## Was du auf jedem System bekommst
+
+| | macOS 13+ | Linux (x86_64, aarch64) | Windows (x64) |
+| --- | --- | --- | --- |
+| Panel | Menüleisten-App | Tray-Symbol + Fenster `mopsy-desktop` | Tray-Symbol + Flyout |
+| Reste, laufende Aufgaben, Apps nach Speicher, KI-Sitzungen, lokale Modelle | ✓ | ✓ | ✓ |
+| Paging-Rate und „was den Rechner bremst“ | ✓ | ✓ | Speicherauslastung (keine Paging-Rate) |
+| Container (Docker, OrbStack, Colima) | ✓ | ✓ | noch nicht |
+| VMs und Dev-Dienste (Homebrew-Dienste, Simulatoren …) | ✓ | – | – |
+| Entwickler-Caches | ✓ | ✓ | nur solche mit eigenem Bereinigungsbefehl |
+| Einstellungen | Einstellungsfenster oder `mopsy config` | `mopsy config` | `mopsy config` |
+| Eingebauter Assistent | Panel und `mopsy ask` | `mopsy ask` | `mopsy ask` |
+| CLI, MCP-Server, Server per SSH, Web-Panel | ✓ | ✓ | ✓ |
+
+## Installation
+
+**macOS**
 
 ```bash
-# Homebrew
 brew tap bradzhone/tap && brew trust bradzhone/tap
 brew install --cask mopsy
-
-# Oder das Installationsskript (prüft die SHA-256 des Downloads)
+# oder das Installationsskript (prüft die SHA-256 des Downloads)
 curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
-
-# Linux: dasselbe Skript installiert den Befehl mopsy (x86_64 oder aarch64) nach ~/.local/bin
-curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
-
-# Oder aus dem Quellcode bauen (nur die Swift-Kommandozeilentools, kein Xcode)
-git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh
 ```
+
+Die Menüleisten-App startet direkt nach der Installation, und `mopsy` wird nach `~/.local/bin` verlinkt. Release-Builds sind
+ad hoc signiert und nicht notarisiert. Blockiert macOS den ersten Start, öffne Systemeinstellungen → Datenschutz & Sicherheit
+und klicke auf **Dennoch öffnen**.
+
+**Linux**
+
+```bash
+# der Befehl mopsy nach ~/.local/bin; --desktop fügt mopsy-desktop (das Panel-Fenster), den Eintrag im App-Menü
+# und den Tray-Start beim Anmelden hinzu. Ohne die Option im Terminal ausgeführt, fragt das Skript nach.
+curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash -s -- --desktop
+```
+
+Auf einem Server lässt du `--desktop` weg: `mopsy` ist ein einzelnes statisches Binary ohne Desktop-Bibliotheken.
+`mopsy-desktop` linkt gegen GTK 4 und kommt deshalb separat, als `mopsy-desktop-<version>-linux-<arch>.tar.gz` oder als `.deb`
+(`sudo apt install ./mopsy-desktop_<version>_amd64.deb` bringt GTK 4 gleich mit). Fehlt GTK 4, gibt das Skript den Befehl aus,
+der es installiert, und installiert es nie selbst.
+
+**Windows (x64)**
+
+Lade `mopsy-<version>-windows-x86_64.zip` von [Releases](https://github.com/BradZhone/mopsy/releases/latest) herunter (prüfe
+es mit der `.sha256` daneben), entpacke es und füge den Ordner `mopsy-<version>-windows-x86_64` zu deinem `PATH` hinzu
+(`mopsy.exe` braucht die DLLs daneben). Führe dann einmal `mopsy tray --install` in PowerShell oder Windows Terminal aus.
+
+**Aus dem Quellcode:** auf dem Mac (nur die Swift-Kommandozeilentools, kein Xcode)
+`git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`; unter Linux mit Swift 6.1
+`swift build -c release --product mopsy` und `.build/release/mopsy` in deinen `PATH` kopieren (zum Panel-Fenster siehe
+[CONTRIBUTING.md](CONTRIBUTING.md#the-linux-desktop-panel-desktop)).
+
+## Ausprobieren
 
 ```bash
 mopsy sweep          # Probelauf: was bereinigt werden könnte und wie viel Speicher es belegt
 mopsy sweep --yes    # bereinigen, dann eine einzeilige Zusammenfassung ausgeben
 mopsy history        # was wann bereinigt wurde
+mopsy status         # Speicher, Swap, Paging und die größten Verbraucher
+mopsy                # im Terminal: ein kleines Menü für alles
 ```
 
-Die Menüleisten-App startet direkt nach der Installation. Release-Builds sind ad hoc signiert und nicht notarisiert. Blockiert
-macOS den ersten Start, öffne Systemeinstellungen → Datenschutz & Sicherheit und klicke auf **Dennoch öffnen**.
+Öffne dann das Panel: Klicke auf Mopsy in der Menüleiste (Mac) oder auf das Tray-Symbol (Linux und Windows). Jedes Panel zeigt
+Speicher, Swap und Paging mit einer Diagnose, Anfragen von Agents zum Genehmigen oder Ablehnen, Reste zum einzelnen oder
+gesammelten Bereinigen, laufende Aufgaben zum Pausieren, Fortsetzen oder Beenden, Apps nach Speicher, KI-Sitzungen und lokale
+Modelle, Container, Entwickler-Caches und deine Server. Alles, was über umkehrbare Aktionen hinausgeht, fragt dich vorher.
 
-**Mit einem KI-Agent:** Verbinde Mopsy als MCP-Server (`mopsy mcp config` gibt die genauen Befehle aus), z. B.
+Um dich zuerst mit erfundenen Daten umzusehen: `mopsy panel --demo` (auf jedem System, im Browser), `mopsy-desktop --demo` unter
+Linux, `mopsy tray --demo` unter Windows.
 
-```bash
-claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-```
+<img src="docs/images/mopsy-sweep.gif" width="640" alt="mopsy sweep: ein Probelauf listet vier übrig gebliebene Prozesse auf und bereinigt sie dann (erfundene Demodaten)">
 
-Frag dann *„Warum ist mein Mac langsam?“* oder sag ihm, dass es vor großen Builds `can_start` aufrufen soll. Ohne MCP können
-Agents trotzdem die CLI nutzen; [llms.txt](llms.txt) weist sie an, nur lesend zu arbeiten und dich vor jeder Bereinigung zu fragen.
+## Auf dem Mac
 
-**Unter Linux:** `mopsy tray` legt Mopsy in den System-Tray. Das Symbol zeigt die Speichernutzung in Prozent, eingefärbt nach
-Druck (grün, gelb, rot); fahre darüber, um Swap und Paging zu sehen. Sein Menü erledigt die alltägliche Arbeit direkt: die
-Anfrage eines Agents genehmigen oder ablehnen (was Daten verlieren kann, öffnet stattdessen das Panel), Reste bereinigen und eine
-laufende Aufgabe pausieren oder fortsetzen.
+Mopsy sitzt in der Menüleiste. Es kann nur den Speicher zeigen oder auch Swap und CPU, in einem kompakten zweizeiligen Stil, der
+neben die Notch eines MacBooks passt:
+
+<img src="docs/images/menubar.png" width="320" alt="Die Stile des Menüleistensymbols: nur Speicher, oder Speicher, Swap und CPU in zwei Zeilen">
+
+Das Zahnrad im Panel öffnet die Einstellungen: Allgemein, Regeln, Geschützt, Hinweise, Plugins, AI,
+Server und Verlauf. Den Start beim Anmelden findest du unter Allgemein.
+
+- **Du siehst das Symbol nicht?** Bei vielen Menüleistensymbolen blendet macOS die aus, die neben der Notch keinen Platz mehr
+  finden. Öffne Mopsy erneut (über Spotlight oder per Doppelklick im Finder), dann zeigt es dasselbe Panel in einem Fenster,
+  mit Möglichkeiten, Platz zu schaffen. Sobald das Symbol sichtbar ist, zieh es mit gedrückter ⌘-Taste an die gewünschte Stelle.
+- Mitteilungen sind optional: Auch ohne sie zeigt der ⚠-Zähler in der Menüleiste, was Aufmerksamkeit braucht.
+
+## Unter Linux
+
+`mopsy tray` legt Mopsy in den System-Tray. Das Symbol zeigt die Speichernutzung in Prozent, eingefärbt nach Druck (grün, gelb,
+rot); fahre darüber, um Swap und Paging zu sehen. Ein Linksklick öffnet das Panel als natives Fenster neben dem Symbol. Es folgt
+dem hellen oder dunklen Stil, schließt sich, wenn du woanders hinklickst oder Esc drückst, und belegt nach dem Schließen keinen
+Speicher mehr. Ein Rechtsklick öffnet ein Menü für die alltägliche Arbeit: die Anfrage eines Agents genehmigen oder ablehnen,
+Reste bereinigen, eine laufende Aufgabe pausieren oder fortsetzen. Ohne mopsy-desktop öffnet jeder Klick das Menü, und das ganze
+Panel öffnet sich im Browser.
 
 ```bash
 mopsy tray                  # das Tray-Symbol; erneut ausführen öffnet das ganze Panel
 mopsy tray --install        # Mopsy zum App-Menü hinzufügen (--autostart: Tray beim Anmelden starten)
 mopsy tray --stop           # beenden
+mopsy config                # alle Einstellungen: Sprache, Rechte der Agents, Assistent, …
 ```
 
 Es braucht einen Desktop mit StatusNotifierItem-Tray: KDE Plasma, XFCE, Cinnamon, Budgie, LXQt, waybar und GNOME mit der
 Erweiterung "AppIndicator and KStatusNotifierItem Support" (bei Ubuntu bereits aktiv). Ohne Tray sagt `mopsy tray` das, lässt
-die Mitteilungen weiterlaufen und zeigt das Symbol, sobald ein Tray erscheint.
+die Mitteilungen weiterlaufen und zeigt das Symbol, sobald ein Tray erscheint. Unter X11 öffnet sich das Panel-Fenster direkt am
+Symbol. Unter Wayland kann eine App ihre Fenster nicht selbst platzieren, deshalb entscheidet der Desktop (GNOME zentriert es),
+und das Fenster bleibt womöglich nicht über anderen. `MOPSY_DESKTOP=off` behält das Menü und das Web-Panel bei.
 
-**Deine Server an einem Ort:** Füge jeden Rechner einmal hinzu, dann siehst du alle nebeneinander und kannst auf jedem handeln
-(erfundene Demodaten):
+Einstellungen liegen in `~/.local/share/mopsy`, das Protokoll in `~/.local/state/mopsy` (oder unter `XDG_DATA_HOME` und
+`XDG_STATE_HOME`). Festplatten-Caches wandern in den freedesktop-Papierkorb.
+
+## Unter Windows
+
+`mopsy tray` legt ein Symbol in den Infobereich, das die Speichernutzung in Prozent zeigt, eingefärbt nach Druck; fahre darüber,
+um Auslagerungsdatei und Paging zu sehen. Ein Klick öffnet ein Flyout wie die eigenen Lautstärke- und Netzwerk-Flyouts von
+Windows, mit denselben Bereichen wie die anderen Panels. Alles, was neu gestartet werden muss oder Daten verlieren kann, fragt vor
+der Ausführung noch einmal direkt nach. Ein Rechtsklick auf das Symbol öffnet ein Menü mit den alltäglichen Aktionen; Mopsy zeigt
+eine Mitteilung, wenn ein Agent um Genehmigung bittet. Es wird mit Direct2D gezeichnet, braucht keine Installation und gibt die
+Zeichenressourcen des Flyouts frei, solange es geschlossen ist.
+
+```powershell
+mopsy tray --install # beim Anmelden starten (--uninstall entfernt das; --stop beendet es)
+mopsy sweep          # Probelauf, wie überall
+mopsy mcp config     # Claude Code, Codex oder Cursor verbinden
+```
+
+Einstellungen liegen in `%APPDATA%\Mopsy`, das Protokoll in `%LOCALAPPDATA%\Mopsy\Logs`. Reste werden auf den Agent
+zurückgeführt, der sie gestartet hat, außer bei Prozessen, die als Administrator laufen, denn die lässt Windows Mopsy nicht
+lesen. Die übrigen Unterschiede stehen unter [Windows](docs/ARCHITECTURE.md#windows).
+
+## Deine Server an einem Ort
+
+Füge jeden Rechner einmal hinzu, dann siehst du alle nebeneinander und kannst auf jedem handeln (erfundene Demodaten):
 
 <img src="docs/images/web-servers.png" width="640" alt="Übersicht im Mopsy-Panel: dieser Computer und drei Server mit Speicher, Druck, Resten und wartenden Anfragen">
 
@@ -107,36 +193,39 @@ mopsy remote                           # alle Rechner, je eine Zeile
 mopsy panel                            # dieselbe Übersicht im Browser; dort lassen sich auch Server hinzufügen
 ```
 
-Mopsy nutzt deine SSH-Konfiguration und Schlüssel und fragt nie nach einem Passwort. Auf dem Server führt es
-`mopsy serve --stdio` innerhalb der SSH-Sitzung aus: Nichts lauscht auf einem Port, und es gibt kein Token zum Kopieren. Das
-Panel selbst läuft nur auf 127.0.0.1 mit einem Token, das bei jedem Start neu ist, sodass andere Programme und Webseiten es nicht
-nutzen können.
+Einstellungen → Server auf dem Mac, das Linux-Fenster und das Windows-Flyout zeigen dieselbe Liste. Mopsy nutzt deine
+SSH-Konfiguration und Schlüssel und fragt nie nach einem Passwort. Auf dem Server führt es `mopsy serve --stdio` innerhalb der
+SSH-Sitzung aus: Nichts lauscht auf einem Port, und es gibt kein Token zum Kopieren. Das Web-Panel läuft nur auf 127.0.0.1 mit
+einem Token, das bei jedem Start neu ist, sodass andere Programme und Webseiten es nicht nutzen können.
 
-**Unter Windows (x64):** Lade `mopsy-<version>-windows-x86_64.zip` von
-[Releases](https://github.com/BradZhone/mopsy/releases/latest) herunter (prüfe es mit der `.sha256` daneben), entpacke es und
-füge den Ordner `mopsy-<version>-windows-x86_64` zu deinem `PATH` hinzu (`mopsy.exe` braucht die DLLs daneben). Dann in
-PowerShell oder Windows Terminal:
+## Mit KI-Agents
 
-```powershell
-mopsy tray           # Mopsy im Infobereich
-mopsy tray --install # beim Anmelden starten (--uninstall entfernt das; --stop beendet es)
-mopsy panel          # das Panel im Browser
-mopsy sweep          # Probelauf, wie auf dem Mac
-mopsy mcp config     # Claude Code, Codex oder Cursor verbinden
+Verbinde Mopsy als MCP-Server. `mopsy mcp config` gibt die genauen Befehle für diesen Rechner aus, z. B. auf dem Mac:
+
+```bash
+claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
+codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
 ```
 
-`mopsy tray` legt ein Symbol in den Infobereich, das die Speichernutzung in Prozent zeigt, eingefärbt nach Druck; fahre darüber,
-um Auslagerungsdatei und Paging zu sehen. Ein Klick öffnet ein Flyout wie die eigenen Lautstärke- und Netzwerk-Flyouts von
-Windows: Speicher, Auslagerungsdatei und CPU, was den PC bremst, Anfragen von Agents zum Genehmigen oder Ablehnen, Reste zum
-einzelnen oder gesammelten Beenden, laufende Aufgaben zum Pausieren oder Fortsetzen, Apps nach Speicher, KI-Sitzungen und lokale
-Modelle, Entwickler-Caches und deine Server. Alles, was neu gestartet werden muss oder Daten verlieren kann, fragt vor der
-Ausführung noch einmal direkt nach. Ein Rechtsklick auf das Symbol öffnet ein Menü mit den alltäglichen Aktionen, und Mopsy zeigt
-eine Mitteilung, wenn ein Agent um Genehmigung bittet. Es wird mit Direct2D gezeichnet, braucht keine Installation und gibt die
-Zeichenressourcen des Flyouts frei, solange es geschlossen ist.
+Frag dann *„Warum ist mein Computer langsam?“* oder sag ihm, dass es vor großen Builds `can_start` aufrufen soll. Was Agents
+ohne Nachfrage tun dürfen, legst du auf dem Mac unter Einstellungen → AI fest oder mit `mopsy config agent.autonomy 0|1|2`. Ohne
+MCP können Agents trotzdem die CLI nutzen; [llms.txt](llms.txt) weist sie an, nur lesend zu arbeiten und dich vor jeder
+Bereinigung zu fragen.
 
-Einstellungen liegen in `%APPDATA%\Mopsy`, das Protokoll in `%LOCALAPPDATA%\Mopsy\Logs`. Reste werden wie auf dem Mac auf den
-Agent zurückgeführt, der sie gestartet hat, außer bei Prozessen, die als Administrator laufen, denn die darf Mopsy unter Windows
-nicht lesen; die übrigen Unterschiede stehen unter [Windows](docs/ARCHITECTURE.md#windows).
+**Der eingebaute Assistent** nutzt dein eigenes Modell. Auf dem Mac richtest du ihn unter Einstellungen → AI ein, unter Linux und
+Windows so:
+
+```bash
+mopsy config assistant.format openai            # oder anthropic
+mopsy config assistant.base-url https://api.openai.com/v1
+mopsy config assistant.model <model>
+mopsy ask --set-key                             # der Schlüssel, an der Eingabeaufforderung getippt oder per Pipe übergeben; nie in settings.json
+mopsy config assistant.enabled on
+mopsy ask "why is it slow?"                     # --steps zeigt seine Tool-Aufrufe
+```
+
+Der Schlüssel landet im macOS-Schlüsselbund oder unter Linux und Windows in einer Datei, die nur der Besitzer lesen kann. Die
+Tokens pro Tag sind gedeckelt (`mopsy config assistant.daily-tokens 2m` oder `unlimited`).
 
 ## Sicherheit
 
@@ -144,63 +233,53 @@ nicht lesen; die übrigen Unterschiede stehen unter [Windows](docs/ARCHITECTURE.
 | --- | --- |
 | **Zuerst ein Probelauf** | `mopsy sweep` listet nur auf. Nichts wird beendet, bis du `--yes` hinzufügst oder im Panel auf Bereinigen klickst. |
 | **Keine PID-Verwechslungen** | Jedes Signal zielt auf eine Identität aus `pid + Startzeit`, die direkt vor dem Senden erneut geprüft wird. Eine wiederverwendete PID wird nie getroffen. |
-| **Ganze Bäume, lückenlos** | Prozessbäume werden eingefroren, neu gescannt, zum Beenden aufgefordert (SIGTERM) und erst dann sofort beendet. Auch Kinder, die während der Schonfrist geforkt werden, werden erfasst. |
+| **Ganze Bäume, lückenlos** | Prozessbäume werden eingefroren, neu gescannt, zum Beenden aufgefordert und erst dann sofort beendet. Auch Kinder, die während der Schonfrist geforkt werden, werden erfasst. |
 | **In Gebrauch heißt Finger weg** | Offene Verbindungen, CPU-Aktivität, frische Log-Einträge oder ein gerade erfolgter Start halten einen Prozess aus der Bereinigung heraus. |
-| **Nie angefasst** | tmux- und screen-Sitzungen, launchd-Dienste, geöffnete Apps, deine Schutzmuster sowie Prozesse von root oder anderen Benutzern. |
+| **Nie angefasst** | tmux- und screen-Sitzungen, Dienste, die das System ausführt (launchd-Jobs, systemd-Dienste), geöffnete Apps, deine Schutzmuster sowie Prozesse von root oder anderen Benutzern. |
 | **Automatik nur auf Wunsch** | Regeln stehen standardmäßig auf *Fragen*. *Auto*-Regeln beginnen im Schattenmodus, handeln nur bei den sichersten Funden und sind in der Häufigkeit begrenzt. |
-| **Eine Prüfung für alles** | Panel, CLI und KI-Agents laufen alle durch denselben `ActionBroker`. Agents können nicht in deinem Namen bestätigen. |
-| **Protokoll** | Jede Aktion wird in `~/Library/Logs/Mopsy/journal.jsonl` protokolliert (nur für den Besitzer lesbar). Reste lassen sich aus dem Verlauf neu starten. |
+| **Eine Prüfung für alles** | Panels, CLI und KI-Agents laufen alle durch denselben `ActionBroker`. Agents können nicht in deinem Namen bestätigen. |
+| **Protokoll** | Jede Aktion wird in einer nur für den Besitzer lesbaren `journal.jsonl` protokolliert (`~/Library/Logs/Mopsy` auf dem Mac). Reste lassen sich aus dem Verlauf neu starten. |
 
-## Funktionen im Detail
+Wie ein Prozess Schritt für Schritt beurteilt wird, steht in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#how-a-leftover-is-judged).
 
-**Reste bereinigen** (erfundene Demodaten):
-
-<img src="docs/images/mopsy-sweep.gif" width="640" alt="mopsy sweep: ein Probelauf listet vier übrig gebliebene Prozesse auf und bereinigt sie dann">
-
-**Jede Ressource sehen und über die Sicherheitsprüfung darauf handeln:**
+## Kommandozeile
 
 ```bash
 mopsy resources --json            # Reste, laufende Aufgaben, Apps, Container, mit Aktionen und Risikostufen
 mopsy act <resource-id> end --yes # dieselben Prüfungen wie im Panel
 mopsy plugins                     # installierte Plugins und die Fähigkeiten, die sie deklarieren
 mopsy docker                      # Container: Speicher, CPU, Inaktivität, x86-Emulation
-mopsy status                      # Speicher, Swap, Paging und die größten Verbraucher
-mopsy config                      # Einstellungen per Kommandozeile, z. B. mopsy config assistant.daily-tokens 2m
+mopsy disk                        # Entwickler-Caches, die Mopsy bereinigen kann
+mopsy config [KEY [VALUE]]        # Einstellungen, z. B. mopsy config language de
 mopsy update                      # auf die neueste Version aktualisieren (Homebrew: brew upgrade --cask mopsy)
-mopsy                             # im Terminal: ein kleines Menü für all das
+mopsy --help                      # alles andere
 ```
 
-**In der Menüleiste:**
-- Speicher, Swap, CPU und Paging auf einen Blick, mit Verlauf.
-- „Wer belegt Speicher“, nach App gruppiert, mit *Beenden* und einem separat bestätigten *Sofort beenden*.
-- Laufende Aufgaben, die den Mac bremsen, mit *Pausieren*, *Fortsetzen* und *Beenden*.
-- Compose-Projekte in Docker / OrbStack mit Inaktivitätserkennung; gestoppt wird immer von Hand.
-- Entwickler-Caches auf der Festplatte (npm, pnpm, pip, Homebrew, Xcode, Gradle, veraltete `node_modules` …), bereinigt mit dem
-  eigenen Befehl des jeweiligen Tools oder in den Papierkorb gelegt. Für das Aufräumen der ganzen Festplatte empfehlen wir [Mole](https://github.com/tw93/Mole).
-- Dev-Dienste und VMs: Homebrew-Dienste, Simulatoren, Android-Emulatoren, Gradle-Daemons und Maschinen in Colima, Podman, Lima,
-  minikube, k3d, UTM, Tart und Parallels.
-- Mitteilungen, wenn der Speicher bald ausgeht oder ein Prozess immer weiter wächst.
+Panels, CLI und MCP-Server teilen sich eine Einstellungsdatei, eine Änderung an einer Stelle zeigt sich also auch an den anderen.
 
-> In 10 Sprachen: English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português und Русский. Mopsy folgt deiner
-> Systemsprache; ändere sie unter Einstellungen → Allgemein, mit `mopsy config language de` oder pro Aufruf mit `mopsy --lang de`.
+**In 10 Sprachen:** English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português und Русский. Mopsy und
+sein Installationsskript folgen deiner Systemsprache. Ändern lässt sie sich auf dem Mac unter Einstellungen → Allgemein, mit
+`mopsy config language de` oder pro Aufruf mit `mopsy --lang de`.
 
 ## Roadmap
 
 - **Windows**: Docker Desktop (es nutzt eine Named Pipe) und das Bereinigen von Festplatten-Caches in den Papierkorb.
-- **Signierte und notarisierte Builds**, sobald es einen Apple-Developer-Account gibt, danach Updates an Ort und Stelle.
+- **Signierte und notarisierte Mac-Builds**, sobald es einen Apple-Developer-Account gibt, danach Updates an Ort und Stelle.
 
-Ideen und Stimmen sind in den [Discussions](https://github.com/BradZhone/mopsy/discussions) willkommen.
+Ideen und Stimmen sind in den [Discussions](https://github.com/BradZhone/mopsy/discussions) willkommen. Was sich in jeder
+Version geändert hat und was auf die nächste wartet, steht in [CHANGELOG.md](CHANGELOG.md).
 
 ## Mitwirken
 
 Plugins sind der einfachste Einstieg: Ein JSON-Paket oder ein kleines Skript in einer beliebigen Sprache genügt, kein Neubau
-nötig. [docs/PLUGINS.md](docs/PLUGINS.md) führt durch alle drei Arten, und [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) zeigt,
-wie die Teile zusammenpassen. Bitte lies [CONTRIBUTING.md](CONTRIBUTING.md) und den [Verhaltenskodex](CODE_OF_CONDUCT.md).
-Sicherheitsprobleme meldest du bitte vertraulich, wie in [SECURITY.md](SECURITY.md) beschrieben.
+nötig. [docs/PLUGINS.md](docs/PLUGINS.md) führt durch alle drei Arten, und
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) zeigt, wie die Teile zusammenpassen. Bitte lies
+[CONTRIBUTING.md](CONTRIBUTING.md) und den [Verhaltenskodex](CODE_OF_CONDUCT.md). Sicherheitsprobleme meldest du bitte
+vertraulich, wie in [SECURITY.md](SECURITY.md) beschrieben.
 
 ## Unterstützung
 
-Wenn Mopsy etwas gefunden hat, das dein Mac versteckt hat, hilft ein ⭐ anderen, es zu finden. Ein Screenshot deines
+Wenn Mopsy etwas gefunden hat, das dein Computer versteckt hat, hilft ein ⭐ anderen, es zu finden. Ein Screenshot deines
 `mopsy sweep`-Ergebnisses hilft noch mehr.
 
 ## Lizenz

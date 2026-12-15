@@ -7,7 +7,8 @@ import Foundation
 
 public struct Proc {
     public let pid: pid_t
-    public let ppid: pid_t
+    /// Linux rewrites it to 1 for orphans adopted by `systemd --user` (see Subreaper).
+    public internal(set) var ppid: pid_t
     public let uid: uid_t
     public let pgid: pid_t
     public let startTime: Date
