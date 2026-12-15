@@ -44,6 +44,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy ask "问题"          问内置助手（用你自己的模型，先在设置 → 助手里接入）；--steps 显示它调用了哪些工具；mopsy ask --set-key 从标准输入保存 Key
       mopsy config [键 [值]]     查看或修改设置（助手、每日 token 额度、agent 权限、语言）；不带参数列出全部
       mopsy tray               Linux 托盘图标：图标上显示内存占用，菜单里直接批准请求、清理残留、暂停任务
+                               Windows：通知区域图标，单击打开面板（--install 登录时启动）
       mopsy remote             通过 SSH 管理其他机器：mopsy remote add 名字 [ssh 地址]，然后 mopsy remote 一次看所有机器
       mopsy panel              在浏览器里打开面板（Linux 和远程机器用；--install 加到应用菜单，--stop 停止）
       mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp config 打印接入命令
@@ -76,6 +77,7 @@ if args.contains("-h") || args.contains("--help") {
       mopsy ask "question"           Ask the built-in assistant (your own model; set it up in Settings → Assistant); --steps shows its tool calls; mopsy ask --set-key stores the key from stdin
       mopsy config [KEY [VALUE]]     Show or change settings (assistant, daily token limit, agent permissions, language); no arguments lists them
       mopsy tray                     Linux tray icon: memory use on the icon; approve requests, clean leftovers and pause tasks from its menu
+                                     Windows: notification-area icon; click it for the panel (--install starts it at sign-in)
       mopsy remote                   Manage other machines over SSH: mopsy remote add NAME [TARGET], then mopsy remote shows them all
       mopsy panel                    Open the panel in a browser (for Linux and remote machines; --install adds it to the app menu, --stop stops it)
       mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp config prints setup

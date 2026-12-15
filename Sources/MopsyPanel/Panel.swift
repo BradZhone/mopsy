@@ -260,16 +260,24 @@ public final class Panel {
         /// Nil until the first collection has finished.
         public var resources: [Resource]?
         public var pending: [PendingAction]
+        /// Work agents registered through the MCP tool register_task. Empty when not scanning.
+        public var tasks: [AgentTask] = []
         public init(stats: SystemStats, paging: Double, risk: MemoryRisk, resources: [Resource]?, pending: [PendingAction]) {
             self.stats = stats; self.paging = paging; self.risk = risk; self.resources = resources; self.pending = pending
         }
     }
 
-    public func snapshot() -> Snapshot {
+    /// `scan: false` reads the last collection without starting a new one: the Windows tray's icon timer, which
+    /// should cost next to nothing while its flyout is closed.
+    public func snapshot(scan: Bool = true) -> Snapshot {
         work.sync {
             let stats = machine.stats(), paging = machine.paging()
-            return Snapshot(stats: stats, paging: paging, risk: MemoryRisk.assess(stats, uptime: machine.uptime(), paging: paging),
-                            resources: collection()?.resources, pending: pending.waiting)
+            let resources: [Resource]?
+            if scan { resources = collection()?.resources } else { lock.lock(); resources = cached?.resources; lock.unlock() }
+            var s = Snapshot(stats: stats, paging: paging, risk: MemoryRisk.assess(stats, uptime: machine.uptime(), paging: paging),
+                             resources: resources, pending: pending.waiting)
+            if scan { s.tasks = tasks.live() }
+            return s
         }
     }
 
@@ -279,8 +287,9 @@ public final class Panel {
         work.sync { outcome(id, action, confirmed: confirmed) }
     }
 
-    /// Approves or denies an agent's request from the tray. Never confirms a destructive one: those go to the page.
-    public func answer(_ id: String, approve: Bool) -> Answer {
-        work.sync { decide(id, approve: approve, confirmed: false) }
+    /// Approves or denies an agent's request from the tray. The Linux menu never confirms a destructive one (those go
+    /// to the page); the Windows flyout passes `confirmed` after its own inline confirmation.
+    public func answer(_ id: String, approve: Bool, confirmed: Bool = false) -> Answer {
+        work.sync { decide(id, approve: approve, confirmed: confirmed) }
     }
 }
