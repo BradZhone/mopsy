@@ -39,7 +39,7 @@ public enum Sections {
                          fraction: min(1, rate / Double(64 << 20)), level: rate > Double(15 << 20) ? .critical : rate > Double(2 << 20) ? .warning : .ok)
         let risk: Level = s.risk.level == .critical ? .critical : s.risk.level == .high ? .warning : .ok
         let pressure: Level = st.pressure == .critical ? .critical : st.pressure == .warning ? .warning : .ok
-        let headline = s.risk.level != .none ? s.risk.headline : tr("内存压力：\(st.pressure.label)", "Memory pressure: \(st.pressure.label.lowercased())")
+        let headline = s.risk.level != .none ? s.risk.headline : tr("内存压力：\(st.pressure.label)", "Memory pressure: \(st.pressure.label)")
         return Header(memory: memory, swap: swap, paging: paging, headline: headline, detail: s.risk.level != .none ? s.risk.detail : nil,
                       level: max(risk, pressure), percent: Int((st.memoryFraction * 100).rounded()))
     }
@@ -229,11 +229,11 @@ public enum Sections {
     /// What several clean-ups did, in one line.
     public static func summary(_ outcomes: [ActionOutcome]) -> String {
         if outcomes.count == 1 { return outcomes[0].message }
-        let done = outcomes.filter(\.succeeded).count, freed = outcomes.reduce(UInt64(0)) { $0 + $1.freedBytes }
-        var msg = tr("已清理 \(done) 项，约 \(formatBytes(freed))", "Cleaned up \(plural(done, "item", "items")), about \(formatBytes(freed))")
+        let done = outcomes.filter(\.succeeded).count, freed = formatBytes(outcomes.reduce(UInt64(0)) { $0 + $1.freedBytes })
         let failed = outcomes.count - done
-        if failed > 0 { msg = tr("\(msg)；\(failed) 项失败", "\(msg); \(failed) failed") }
-        return msg
+        return failed == 0
+            ? tr("已清理 \(done) 项，约 \(freed)", "Cleaned up \(plural(done, "item", "items")), about \(freed)")
+            : tr("已清理 \(done) 项，约 \(freed)；\(failed) 项失败", "Cleaned up \(plural(done, "item", "items")), about \(freed); \(failed) failed")
     }
 }
 

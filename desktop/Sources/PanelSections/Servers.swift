@@ -22,10 +22,18 @@ public enum Servers {
         public var summary: String {
             switch status {
             case "ok":
-                var s = leftovers > 0 ? tr("\(leftovers) 个残留 · 可腾出 \(formatBytes(leftoverBytes))", "\(plural(leftovers, "leftover", "leftovers")) · \(formatBytes(leftoverBytes)) to free")
-                    : tr("没有残留", "no leftovers")
-                if pending > 0 { s = tr("\(s) · \(pending) 个等你批准", "\(s) · \(pending) waiting") }
-                return s
+                let free = formatBytes(leftoverBytes)
+                switch (leftovers > 0, pending > 0) {
+                case (true, true):
+                    return tr("\(leftovers) 个残留 · 可腾出 \(free) · \(pending) 个等你批准",
+                              "\(plural(leftovers, "leftover", "leftovers")) · \(free) to free · \(pending) waiting")
+                case (true, false):
+                    return tr("\(leftovers) 个残留 · 可腾出 \(free)", "\(plural(leftovers, "leftover", "leftovers")) · \(free) to free")
+                case (false, true):
+                    return tr("没有残留 · \(pending) 个等你批准", "No leftovers · \(pending) waiting")
+                case (false, false):
+                    return tr("没有残留", "No leftovers")
+                }
             case "error": return error ?? tr("连不上", "Unreachable")
             default: return tr("连接中…", "Connecting…")
             }
@@ -35,12 +43,15 @@ public enum Servers {
     /// One thing to act on, on an opened server.
     public struct Item: Identifiable, Equatable {
         public enum Kind: Equatable { case request(agent: String), leftover(action: String, title: String) }
+        /// A leftover's title, or a request's action ("End"); `resource` is what a request acts on.
         public var id: String, title: String, subtitle: String?, memory: UInt64
+        public var resource = ""
         public var kind: Kind
         public var risk: Int
 
+        /// The row's text: a request as one sentence, so it translates whole.
         public var text: String {
-            if case .request(let agent) = kind { return tr("\(agent) 想\(title)", "\(agent) wants to \(title)") }
+            if case .request(let agent) = kind { return tr("\(agent)：\(title)「\(resource)」", "\(agent): \(title) “\(resource)”") }
             return title
         }
     }
@@ -61,8 +72,9 @@ public enum Servers {
         let leftovers = groups.first { $0["plugin"] as? String == "leftovers" }?["resources"] as? [[String: Any]] ?? []
         var items: [Item] = (state["pending"] as? [[String: Any]] ?? []).compactMap { p in
             guard let id = p["id"] as? String else { return nil }
-            return Item(id: id, title: "\(p["action_title"] ?? "")「\(p["resource_title"] ?? "")」", subtitle: p["reason"] as? String,
-                        memory: 0, kind: .request(agent: p["agent"] as? String ?? "agent"), risk: (p["risk"] as? NSNumber)?.intValue ?? 2)
+            return Item(id: id, title: p["action_title"] as? String ?? "", subtitle: p["reason"] as? String, memory: 0,
+                        resource: p["resource_title"] as? String ?? "", kind: .request(agent: p["agent"] as? String ?? "agent"),
+                        risk: (p["risk"] as? NSNumber)?.intValue ?? 2)
         }
         items += leftovers.prefix(leftoverLimit).compactMap { r in
             guard let id = r["id"] as? String, let a = (r["actions"] as? [[String: Any]])?.first, let aid = a["id"] as? String else { return nil }

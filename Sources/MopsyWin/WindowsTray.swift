@@ -266,7 +266,7 @@ public final class WindowsTray {
         for p in pending where !seen.contains(p.id) {
             seen.insert(p.id)
             let about = p.reason.map { "\(p.resourceTitle)\n\($0)" } ?? p.resourceTitle
-            balloon(tr("\(p.agent) 请求\(p.actionTitle)", "\(p.agent) asks to \(p.actionTitle.lowercased())"),
+            balloon(tr("\(p.agent) 请求\(p.actionTitle)", "\(p.agent) asks: \(p.actionTitle)"),
                     tr("\(about)\n点托盘图标批准或拒绝。", "\(about)\nClick the tray icon to approve or deny it."))
         }
         seenRequests = seen

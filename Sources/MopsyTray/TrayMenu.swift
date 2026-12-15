@@ -123,7 +123,7 @@ extension StatusNotifierItem.Look {
         tip += "\n" + tr("交换区 \(formatBytes(st.swapUsed)) / \(formatBytes(st.swapTotal)) · 换页 \(paging)/s",
                          "Swap \(formatBytes(st.swapUsed)) / \(formatBytes(st.swapTotal)) · paging \(paging)/s")
         if s.risk.level != .none { tip += "\n⚠ " + s.risk.headline }
-        if !s.pending.isEmpty { tip += "\n" + tr("\(s.pending.count) 个 agent 请求等你批准", "\(s.pending.count) agent request(s) waiting for you") }
+        if !s.pending.isEmpty { tip += "\n" + tr("\(s.pending.count) 个 agent 请求等你批准", "\(plural(s.pending.count, "agent request", "agent requests")) waiting for you") }
         self.init(needsAttention: !s.pending.isEmpty || level == .critical, percent: percent, level: level, tooltip: tip)
     }
 }

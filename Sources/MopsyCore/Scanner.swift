@@ -278,18 +278,19 @@ public struct Scanner {
 
             var autoHold: TimeInterval = 0
             if let mark = tree.lazy.compactMap(agentMark).first {
-                let session = mark.session.map { " \($0) " } ?? ""
-                let spaced = session.isEmpty ? " " : session
+                // "the Claude Code session (abc123)": the session id, when known, is a separate value so the whole
+                // sentence stays translatable.
+                let who = mark.session.map { tr("\(mark.name) 会话 \($0)", "the \(mark.name) session \($0)") } ?? tr("\(mark.name) 会话", "the \(mark.name) session")
                 // When the agent doesn't say which session started it, any running copy of that agent might still want it.
                 let live = sessionIsLive(mark, sessions: sessions, isAlive: input.isAlive) ?? runningAgents.contains(mark.agent)
                 if live {
                     // Agent sessions stay up for days and every command they run carries their marker, so this says
                     // little about whether the agent still wants the process. It only means: wait longer before acting alone.
-                    reasons.append(tr("由仍在运行的 \(mark.name) 会话\(session)启动，自动清理前要先连续闲置 \(Int(settings.liveSessionIdleMinutes)) 分钟",
-                                      "The \(mark.name) session\(spaced)that started it is still running; it must stay idle for \(Int(settings.liveSessionIdleMinutes)) min in a row before auto-clean"))
+                    reasons.append(tr("由仍在运行的 \(who) 启动，自动清理前要先连续闲置 \(Int(settings.liveSessionIdleMinutes)) 分钟",
+                                      "Started by \(who), which is still running; it must stay idle for \(Int(settings.liveSessionIdleMinutes)) min in a row before auto-clean"))
                     if !superseded { autoHold = settings.liveSessionIdleMinutes * 60 }
                 } else {
-                    reasons.append(tr("启动它的 \(mark.name) 会话\(session)已经不在了", "The \(mark.name) session\(spaced)that started it is gone"))
+                    reasons.append(tr("启动它的 \(who)已经不在了", "Started by \(who), which is gone"))
                 }
             }
 

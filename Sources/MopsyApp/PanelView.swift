@@ -414,7 +414,7 @@ private struct AgentRequestsSection: View {
             ForEach(requests) { p in
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(tr("\(p.agent) 想\(p.actionTitle)「\(p.resourceTitle)」", "\(p.agent) wants to \(p.actionTitle.lowercased()) “\(p.resourceTitle)”"))
+                        Text(tr("\(p.agent) 想\(p.actionTitle)「\(p.resourceTitle)」", "\(p.agent) asks: \(p.actionTitle) “\(p.resourceTitle)”"))
                             .fontWeight(.medium).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 6)
                         Button(tr("拒绝", "Deny")) { deny(p) }.controlSize(.small)

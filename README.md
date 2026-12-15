@@ -9,7 +9,7 @@ Leftover dev servers, orphaned MCP servers, AI-agent background jobs, runaway ta
 
 **macOS** · **Linux** (command line, web panel, tray icon) · **Windows** (command line, web panel, tray icon)
 
-[English](README.md) · [中文](README.zh-CN.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
 [![CI](https://github.com/BradZhone/mopsy/actions/workflows/macos.yml/badge.svg)](https://github.com/BradZhone/mopsy/actions/workflows/macos.yml)
 [![Release](https://img.shields.io/github/v/release/BradZhone/mopsy?color=0aa)](https://github.com/BradZhone/mopsy/releases)
@@ -159,7 +159,7 @@ the other differences are listed under [Windows](docs/ARCHITECTURE.md#windows).
 
 | | |
 | --- | --- |
-| **Dry run first** | `mopsy sweep` only lists. Nothing is ended until you add `--yes` or click 清理 in the panel. |
+| **Dry run first** | `mopsy sweep` only lists. Nothing is ended until you add `--yes` or click Clean in the panel. |
 | **No pid mix-ups** | Every signal targets a `pid + start time` identity, re-checked right before sending. A recycled pid is never hit. |
 | **Whole trees, caught** | Process trees are frozen, re-scanned, asked to exit (SIGTERM), and only then force-ended. Children forked during the grace period are caught too. |
 | **In use means hands off** | Open connections, CPU activity, recent log writes or a fresh start keep a process out of cleanup. |
@@ -198,8 +198,8 @@ mopsy                             # in a terminal: a small menu of the above
   Podman, Lima, minikube, k3d, UTM, Tart and Parallels.
 - Notifications when memory is about to run out or a process keeps growing.
 
-> English and Chinese. Mopsy follows your macOS language; change it in Settings → General, or per run with
-> `mopsy --lang en|zh` (or `MOPSY_LANG`).
+> In 10 languages: English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português and Русский. Mopsy follows
+> your system language; change it in Settings → General, with `mopsy config language ja`, or per run with `mopsy --lang ja`.
 
 ## Roadmap
 
