@@ -29,7 +29,7 @@ var targets: [Target] = [
 ]
 #if os(macOS)
 products.append(.executable(name: "MopsyApp", targets: ["MopsyApp"]))
-targets.append(.executableTarget(name: "MopsyApp", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward"]))
+targets.append(.executableTarget(name: "MopsyApp", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel"]))
 #endif
 
 let package = Package(name: "Mopsy", platforms: [.macOS(.v13)], products: products, targets: targets)

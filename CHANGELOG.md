@@ -22,6 +22,8 @@ All notable user-visible changes are recorded here. Versions are also stored in 
   side (memory, pressure, leftovers, waiting requests), and opens any of them with the same actions and
   confirmations. Servers can be added, installed and removed from the page. Calls go through each server's SSH
   session; nothing listens on the servers.
+- **Servers in the Mac menu bar panel.** The servers from `mopsy remote` get their own section: each one's memory,
+  pressure, leftovers and waiting requests, opened in place to approve, deny or clean, with the usual confirmations.
 - **Linux tray icon (`mopsy tray`).** The icon shows memory use as a number, coloured by pressure (GNOME's
   AppIndicator extension also shows it as a label), with memory, swap and paging in the tooltip. Its menu approves
   or denies agents' requests, cleans leftovers and pauses or resumes running tasks directly. It speaks the

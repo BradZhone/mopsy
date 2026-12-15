@@ -69,6 +69,7 @@ struct PanelView: View {
                         ContainersSection(status: d, idleHours: model.settings.dockerIdleHours, stopping: model.stoppingGroups,
                                           stop: { model.stopGroup($0) }).padding(12)
                     }
+                    ServersSection(model: model.servers)
                     Divider()
                     cleanSection.padding(12)
                     if !model.infoOnly.isEmpty {

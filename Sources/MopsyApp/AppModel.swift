@@ -3,6 +3,7 @@ import Combine
 import MopsyKit
 import MopsySteward
 import MopsyCore
+import MopsyPanel
 import MopsyPlugins
 
 /// All app state. Lives on the main thread; scans and reaps run on their own serial queues.
@@ -49,6 +50,8 @@ final class AppModel: ObservableObject {
 
     /// Actions agents asked for over MCP that wait for the user, and the work they registered.
     @Published private(set) var agentRequests: [PendingAction] = []
+    /// Servers from `mopsy remote`. The demo shows made-up ones; read-only snapshots of the real Mac show none.
+    lazy var servers = ServersModel(hub: readOnly ? RemoteHub(store: RemoteHostStore(url: nil)) : RemoteHub())
     @Published private(set) var agentTasks: [AgentTask] = []
     private lazy var pendingStore = PendingActionStore(url: readOnly ? nil : Paths.supportDir.appendingPathComponent("pending-actions.json"))
     private lazy var taskStore = AgentTaskStore(url: readOnly ? nil : Paths.supportDir.appendingPathComponent("agent-tasks.json"))
@@ -103,7 +106,7 @@ final class AppModel: ObservableObject {
     private let growthTracker = GrowthTracker()
     /// While the panel is closed nobody sees the per-app list, so it is only refreshed right before each scan.
     var panelVisible = false {
-        didSet { if panelVisible && !oldValue { refreshUsage(); pollDocker(force: true); refreshOtherApps(); refreshDisk() } }
+        didSet { if panelVisible && !oldValue { refreshUsage(); pollDocker(force: true); refreshOtherApps(); refreshDisk(); servers.refresh() } }
     }
 
     /// `du` over large caches takes seconds, so it runs on its own queue and never holds up the panel.
@@ -152,7 +155,7 @@ final class AppModel: ObservableObject {
         tick()
         refreshUsage { [weak self] in self?.scan() }
         timers = [every(2) { [weak self] in self?.tick() },
-                  every(5) { [weak self] in if self?.panelVisible == true { self?.refreshUsage(); self?.refreshOtherApps() } },
+                  every(5) { [weak self] in if self?.panelVisible == true { self?.refreshUsage(); self?.refreshOtherApps(); self?.servers.refresh() } },
                   every(15) { [weak self] in self?.pollDocker() }]
         pollDocker(force: true)
         rescheduleScan()
@@ -771,6 +774,8 @@ final class AppModel: ObservableObject {
         ]
         agentTasks = [AgentTask(name: tr("索引 storefront 代码库", "index the storefront repo"), agent: "Codex",
                                 expectedBytes: 3 << 30, priority: .low)]
+        servers = ServersModel(hub: PanelDemo.hub())
+        servers.loadNow(opening: "gpu-box")
         aiResources = [
             Resource(plugin: AgentsPlugin.id, localID: "demo-claude", kind: .agentSession, title: "Claude Code",
                      subtitle: tr("storefront · 14 个进程 · 4 个 MCP 服务 · 运行 3 小时", "storefront · 14 processes · 4 MCP servers · running 3 h"), cost: Cost(memory: 1_150 << 20),
