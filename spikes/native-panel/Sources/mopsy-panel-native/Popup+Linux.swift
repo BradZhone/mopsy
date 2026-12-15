@@ -30,7 +30,7 @@
             }
             shim_on_next_paint(ptr, { _ in
                 MainActor.assumeIsolated {
-                    painted = true
+                    Popup.painted = true
                     SelfTest.log("FIRST_FRAME since_process_start_ms=\(SelfTest.sinceProcessStartMs())")
                 }
             }, nil)
