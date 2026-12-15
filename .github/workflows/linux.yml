@@ -92,7 +92,8 @@ jobs:
           grep -q "'ItemIsMenu': <true>" /tmp/getall.txt
           grep -q "'Menu': <objectpath '/MenuBar'>" /tmp/getall.txt
           grep -q "'IconPixmap': <\[(22, 22, \[byte 0x" /tmp/getall.txt
-          gdbus call --session --dest $name --object-path /MenuBar --method com.canonical.dbusmenu.GetLayout 0 -1 '[]' > /tmp/layout.txt
+          grep -q "'XAyatanaLabel': <'[0-9]*%'>" /tmp/getall.txt
+          gdbus call --session --dest $name --object-path /MenuBar --method com.canonical.dbusmenu.GetLayout -- 0 -1 '[]' > /tmp/layout.txt
           cat /tmp/layout.txt; echo
           grep -q "'label': <'Open the panel'>" /tmp/layout.txt
           grep -q "'label': <'Waiting for you (1)'>" /tmp/layout.txt
@@ -103,7 +104,7 @@ jobs:
           # A click on Quit, sent by gdbus, reaches the tray's handler and ends it.
           quit=$(grep -o "<([0-9]*, {'label': <'Quit'>" /tmp/layout.txt | grep -o '[0-9]*' | head -1)
           echo "quit item: $quit"
-          gdbus call --session --dest $name --object-path /MenuBar --method com.canonical.dbusmenu.Event "$quit" clicked '<0>' 0
+          gdbus call --session --dest $name --object-path /MenuBar --method com.canonical.dbusmenu.Event -- "$quit" clicked '<0>' 0
           for i in $(seq 1 20); do kill -0 $tray 2>/dev/null || break; sleep 0.5; done
           if kill -0 $tray 2>/dev/null; then echo "tray still running after Quit"; exit 1; fi
           echo "tray quit from the menu"

@@ -83,7 +83,7 @@ ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # 远程
 
 面板只监听 127.0.0.1。每次启动都会生成新的令牌，每个请求都要带上它打印出来的地址里的令牌，所以其他程序和网页用不了它。
 
-托盘图标显示内存和换页，菜单里只有点一下就能安全做的事：批准或拒绝 agent 的请求（可能丢数据的会改为打开面板）、清理残留进程、暂停或继续正在跑的任务、打开面板。它需要桌面支持 StatusNotifierItem 托盘：KDE Plasma、XFCE、Cinnamon、Budgie、LXQt、waybar，以及装了「AppIndicator and KStatusNotifierItem Support」扩展的 GNOME（Ubuntu 自带并默认开启）。没有托盘时 `mopsy tray` 会提示一次，面板和通知照常工作，托盘一出现图标就会显示。
+托盘图标直接显示内存占用百分比，下面的格子按内存压力变色（绿、橙、红）；鼠标停在上面能看到交换区和换页。日常操作在菜单里就能完成，不用开浏览器，而且只放点一下就能安全做的事：批准或拒绝 agent 的请求（可能丢数据的会改为打开面板）、清理残留进程、暂停或继续正在跑的任务。完整面板在菜单下面。它需要桌面支持 StatusNotifierItem 托盘：KDE Plasma、XFCE、Cinnamon、Budgie、LXQt、waybar，以及装了「AppIndicator and KStatusNotifierItem Support」扩展的 GNOME（Ubuntu 自带并默认开启）。没有托盘时 `mopsy tray` 会提示一次，面板和通知照常工作，托盘一出现图标就会显示。
 
 **在 Windows（x64）上：** 从 [Releases](https://github.com/BradZhone/mopsy/releases/latest) 下载
 `mopsy-<版本>-windows-x86_64.zip`（可以用旁边的 `.sha256` 校验），解压后把 `mopsy-<版本>-windows-x86_64` 文件夹加到

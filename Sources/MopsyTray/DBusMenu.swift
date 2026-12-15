@@ -80,6 +80,7 @@ public final class DBusMenu {
         // Underscores mark mnemonics in dbusmenu labels; a literal one is doubled.
         var p: [String: DBusValue] = ["label": .string(item.label.replacingOccurrences(of: "_", with: "__"))]
         if !item.enabled { p["enabled"] = .bool(false) }
+        if let icon = item.icon { p["icon-name"] = .string(icon) }
         if !item.children.isEmpty { p["children-display"] = .string("submenu") }
         return p
     }

@@ -23,7 +23,15 @@ public final class Tray {
     public let menu = DBusMenu()
     public let busName = "org.kde.StatusNotifierItem-\(getpid())-1"
 
-    public var openPanel: () -> Void = {}
+    /// Shows the full panel: for a left click on the icon (`Activate`) and the menu's 打开面板. `mopsy tray` sets it to
+    /// open the web panel. A native panel window can take over by setting this and `leftClickShowsPanel`.
+    public var showPanel: () -> Void = {}
+    /// False (the default, while the panel is a browser tab): any click opens the menu, which has every common action.
+    /// True: a left click calls `showPanel` and the menu moves to the right button. Set it before `start`.
+    public var leftClickShowsPanel: Bool {
+        get { !item.itemIsMenu }
+        set { item.itemIsMenu = !newValue }
+    }
     public var quit: () -> Void = {}
     /// A desktop notification with an action's outcome.
     public var notify: (String) -> Void = { _ in }
@@ -43,7 +51,7 @@ public final class Tray {
         self.panel = panel
         menu.onClick = { [weak self] a in self?.actions.async { self?.perform(a) } }
         menu.onAboutToShow = { [weak self] in self?.refreshSoon() }
-        item.onActivate = { [weak self] in self?.actions.async { self?.openPanel() } }
+        item.onActivate = { [weak self] in self?.actions.async { self?.showPanel() } }
     }
 
     /// Connects (and reconnects, if the bus goes away) with `connect`, then refreshes every `interval` seconds.
@@ -135,13 +143,13 @@ public final class Tray {
     /// Runs on `actions`, one at a time.
     func perform(_ a: TrayAction) {
         switch a {
-        case .openPanel: openPanel(); return
+        case .showPanel: showPanel(); return
         case .quit: quit(); return
         case .approve(let id), .deny(let id):
             let approve = { if case .approve = a { return true }; return false }()
             switch panel.answer(id, approve: approve) {
             case .stale: notify(tr("这个请求已经处理过或过期了", "This request was already answered or has expired"))
-            case .needsConfirmation: openPanel()
+            case .needsConfirmation: showPanel()
             case .denied: notify(tr("已拒绝", "Denied"))
             case .acted(let o): notify(tr("已批准：", "Approved: ") + o.message)
             }

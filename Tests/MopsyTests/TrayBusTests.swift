@@ -49,7 +49,7 @@ import Testing
 
         let tray = Tray(panel: TrayTests.demoPanel())
         let opened = DispatchSemaphore(value: 0)
-        tray.openPanel = { opened.signal() }
+        tray.showPanel = { opened.signal() }
         let saidLock = NSLock()
         var said: [String] = []
         tray.log = { line in saidLock.lock(); said.append(line); saidLock.unlock() }
@@ -76,6 +76,7 @@ import Testing
         // The demo has an agent request waiting.
         #expect(props["Status"] == .string("NeedsAttention"))
         #expect(props["IconPixmap"]?.elements?.count == 3)
+        #expect(props["XAyatanaLabel"]?.string?.hasSuffix("%") == true)
 
         let layout = try call(host, tray.busName, DBusMenu.path, DBusMenu.interfaceName, "GetLayout", [.int32(0), .int32(-1), .strings([])])
         #expect(layout.signature == "u(ia{sv}av)")

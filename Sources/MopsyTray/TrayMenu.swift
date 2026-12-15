@@ -9,7 +9,7 @@ public enum TrayAction: Equatable {
     /// The leftovers shown when the menu was built: the click is the confirmation, as with the Mac panel's 清理 button.
     case clean([String])
     case pause(String), resume(String)
-    case openPanel, quit
+    case showPanel, quit
 }
 
 /// One menu entry. `key` names what it is (e.g. `clean:leftovers:123@…`), so its D-Bus id stays the same while it is
@@ -19,11 +19,13 @@ public struct TrayMenuItem: Equatable {
     public var label: String
     public var enabled = true
     public var separator = false
+    /// A freedesktop icon name from the user's theme, shown before the label by hosts that draw menu icons.
+    public var icon: String?
     public var action: TrayAction?
     public var children: [TrayMenuItem] = []
 
-    public init(_ key: String, _ label: String, enabled: Bool = true, action: TrayAction? = nil, children: [TrayMenuItem] = []) {
-        self.key = key; self.label = label; self.enabled = enabled; self.action = action; self.children = children
+    public init(_ key: String, _ label: String, enabled: Bool = true, icon: String? = nil, action: TrayAction? = nil, children: [TrayMenuItem] = []) {
+        self.key = key; self.label = label; self.enabled = enabled; self.icon = icon; self.action = action; self.children = children
     }
 
     static func separator(_ key: String) -> TrayMenuItem {
@@ -50,7 +52,7 @@ public enum TrayMenu {
             let freed = leftovers.reduce(UInt64(0)) { $0 + $1.cost.memory }
             out.append(TrayMenuItem("leftovers", tr("可清理的残留 (\(leftovers.count)) · 可腾出 \(formatBytes(freed))",
                                                     "Leftovers to clean (\(leftovers.count)) · frees \(formatBytes(freed))"),
-                                    children: [TrayMenuItem("clean-all", tr("全部清理", "Clean up all"), action: .clean(leftovers.map(\.id))),
+                                    children: [TrayMenuItem("clean-all", tr("全部清理", "Clean up all"), icon: "edit-clear", action: .clean(leftovers.map(\.id))),
                                                .separator("sep-leftovers")]
                                         + leftovers.map { r in
                                             TrayMenuItem("clean:" + r.id, tr("清理「\(short(r.title))」· \(formatBytes(r.cost.memory))",
@@ -63,8 +65,8 @@ public enum TrayMenu {
             out.append(TrayMenuItem("jobs", tr("正在跑的任务", "Running tasks"), children: jobs.map { r in
                 let size = formatBytes(r.cost.memory)
                 return r.action("resume") != nil
-                    ? TrayMenuItem("resume:" + r.id, tr("继续「\(short(r.title))」（已暂停）· \(size)", "Resume “\(short(r.title))” (paused) · \(size)"), action: .resume(r.id))
-                    : TrayMenuItem("pause:" + r.id, tr("暂停「\(short(r.title))」· \(size)", "Pause “\(short(r.title))” · \(size)"), action: .pause(r.id))
+                    ? TrayMenuItem("resume:" + r.id, tr("继续「\(short(r.title))」（已暂停）· \(size)", "Resume “\(short(r.title))” (paused) · \(size)"), icon: "media-playback-start", action: .resume(r.id))
+                    : TrayMenuItem("pause:" + r.id, tr("暂停「\(short(r.title))」· \(size)", "Pause “\(short(r.title))” · \(size)"), icon: "media-playback-pause", action: .pause(r.id))
             }))
         }
         if s.resources == nil {
@@ -74,8 +76,8 @@ public enum TrayMenu {
         }
 
         out.append(.separator("sep-bottom"))
-        out.append(TrayMenuItem("open", tr("打开面板", "Open the panel"), action: .openPanel))
-        out.append(TrayMenuItem("quit", tr("退出", "Quit"), action: .quit))
+        out.append(TrayMenuItem("open", tr("打开面板", "Open the panel"), icon: "utilities-system-monitor", action: .showPanel))
+        out.append(TrayMenuItem("quit", tr("退出", "Quit"), icon: "application-exit", action: .quit))
         return out
     }
 
@@ -95,7 +97,7 @@ public enum TrayMenu {
         if let why = p.reason { children.append(TrayMenuItem("why:" + p.id, tr("理由：", "Why: ") + short(why, 80), enabled: false)) }
         // Approving something that can lose data takes the page's own confirmation, never one menu click.
         if p.risk == .destructive {
-            children.append(TrayMenuItem("in-panel:" + p.id, tr("在面板里处理…", "Handle in the panel…"), action: .openPanel))
+            children.append(TrayMenuItem("in-panel:" + p.id, tr("在面板里处理…", "Handle in the panel…"), action: .showPanel))
         } else {
             children.append(TrayMenuItem("approve:" + p.id, tr("批准", "Approve"), action: .approve(p.id)))
             children.append(TrayMenuItem("deny:" + p.id, tr("拒绝", "Deny"), action: .deny(p.id)))
@@ -114,9 +116,14 @@ extension StatusNotifierItem.Look {
     public init(_ s: Panel.Snapshot) {
         let risk: PressureLevel = s.risk.level == .critical ? .critical : s.risk.level == .high ? .warning : .normal
         let level = max(s.stats.pressure, risk)
-        var tip = TrayMenu.header(s)
-        if s.risk.level != .none { tip += "\n" + s.risk.headline }
+        let st = s.stats, percent = TrayIcon.percent(st.memoryFraction)
+        let paging = formatBytes(UInt64(max(0, s.paging)))
+        var tip = tr("内存 \(formatBytes(st.memoryUsed)) / \(formatBytes(st.totalMemory))（\(percent)%）· 压力\(st.pressure.label)",
+                     "Memory \(formatBytes(st.memoryUsed)) / \(formatBytes(st.totalMemory)) (\(percent)%) · pressure \(st.pressure.label.lowercased())")
+        tip += "\n" + tr("交换区 \(formatBytes(st.swapUsed)) / \(formatBytes(st.swapTotal)) · 换页 \(paging)/s",
+                         "Swap \(formatBytes(st.swapUsed)) / \(formatBytes(st.swapTotal)) · paging \(paging)/s")
+        if s.risk.level != .none { tip += "\n⚠ " + s.risk.headline }
         if !s.pending.isEmpty { tip += "\n" + tr("\(s.pending.count) 个 agent 请求等你批准", "\(s.pending.count) agent request(s) waiting for you") }
-        self.init(needsAttention: !s.pending.isEmpty || level == .critical, level: level, tooltip: tip)
+        self.init(needsAttention: !s.pending.isEmpty || level == .critical, percent: percent, level: level, tooltip: tip)
     }
 }

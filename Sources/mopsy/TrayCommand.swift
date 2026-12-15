@@ -44,7 +44,7 @@ enum TrayCommand {
         signal(SIGPIPE, SIG_IGN)
         return PanelCommand.serve(demo: demo, port: port, open: open, tray: true) { panel in
             let tray = Tray(panel: panel)
-            tray.openPanel = { PanelCommand.openBrowser(panel.url) }
+            tray.showPanel = { PanelCommand.openBrowser(panel.url) }
             tray.quit = {
                 if !demo { PanelCommand.Running.remove() }
                 exit(0)

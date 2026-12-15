@@ -95,9 +95,10 @@ ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # a remo
 It listens on 127.0.0.1 only, and every call needs the token from the address it prints (new on each start), so
 other programs and web pages can't use it.
 
-The tray icon shows memory and paging, and its menu offers only what is safe from one click: approve or deny an
-agent's request (anything that can lose data opens the panel instead), clean up leftovers, pause or resume a running
-task, and open the panel. It needs a desktop with a StatusNotifierItem tray: KDE Plasma, XFCE, Cinnamon, Budgie, LXQt,
+The tray icon shows the memory in use as a percentage, with a gauge in the pressure colour (green, amber, red);
+hover it for swap and paging. Its menu does the everyday work without opening a browser, and offers only what is
+safe from one click: approve or deny an agent's request (anything that can lose data opens the panel instead), clean
+up leftovers, and pause or resume a running task. The full panel is one item further down. It needs a desktop with a StatusNotifierItem tray: KDE Plasma, XFCE, Cinnamon, Budgie, LXQt,
 waybar, and GNOME with the "AppIndicator and KStatusNotifierItem Support" extension (Ubuntu ships it turned on).
 Without one, `mopsy tray` says so, keeps the panel and notifications running, and shows the icon as soon as a tray
 appears.

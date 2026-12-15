@@ -32,7 +32,7 @@ import Testing
         #expect(items.first?.key == "header" && items.first?.enabled == false)
         #expect(items[0].label == TrayMenu.header(s) && TrayMenu.header(s).contains(formatBytes(Demo.stats.totalMemory)))
         #expect(items.map(\.key).suffix(3) == ["sep-bottom", "open", "quit"])
-        #expect(find(items, "open")?.action == .openPanel && find(items, "quit")?.action == .quit)
+        #expect(find(items, "open")?.action == .showPanel && find(items, "quit")?.action == .quit)
 
         let pending = try #require(find(items, "pending"))
         #expect(pending.children.count == 1)
@@ -63,7 +63,7 @@ import Testing
         s.pending = [bad, ok]
         let items = TrayMenu.items(s)
         let r = find(items, "request:" + bad.id)
-        #expect(r?.children.compactMap(\.action) == [.openPanel])
+        #expect(r?.children.compactMap(\.action) == [.showPanel])
         #expect(find(items, "approve:" + bad.id) == nil)
         #expect(find(items, "approve:" + ok.id)?.action == .approve(ok.id))
     }
@@ -181,51 +181,61 @@ import Testing
         #expect(pixmaps.map { $0.fields?[0] } == [.int32(22), .int32(32), .int32(48)])
         #expect(pixmaps.map { $0.fields?[2].elements?.count } == [22 * 22 * 4, 32 * 32 * 4, 48 * 48 * 4])
 
-        item.update(.init(needsAttention: true, level: .critical, tooltip: "x"))
-        #expect(Set(signals) == ["NewIcon", "NewAttentionIcon", "NewStatus", "NewToolTip"])
+        item.update(.init(needsAttention: true, percent: 72, level: .critical, tooltip: "x"))
+        #expect(Set(signals) == ["NewIcon", "NewAttentionIcon", "XAyatanaNewLabel", "NewStatus", "NewToolTip"])
         signals = []
-        item.update(.init(needsAttention: true, level: .critical, tooltip: "x"))
+        item.update(.init(needsAttention: true, percent: 72, level: .critical, tooltip: "x"))
         #expect(signals.isEmpty)
-        #expect(try call(table, StatusNotifierItem.path, "org.freedesktop.DBus.Properties", "Get", [.string(StatusNotifierItem.interfaceName), .string("Status")]).body == [.variant(.string("NeedsAttention"))])
+        // A new number redraws the icon and the label, nothing else.
+        item.update(.init(needsAttention: true, percent: 73, level: .critical, tooltip: "x"))
+        #expect(signals == ["NewIcon", "NewAttentionIcon", "XAyatanaNewLabel"])
+        let get: (String) throws -> [DBusValue] = { name in
+            try self.call(table, StatusNotifierItem.path, "org.freedesktop.DBus.Properties", "Get", [.string(StatusNotifierItem.interfaceName), .string(name)]).body
+        }
+        #expect(try get("Status") == [.variant(.string("NeedsAttention"))])
+        #expect(try get("XAyatanaLabel") == [.variant(.string("73%"))] && get("XAyatanaLabelGuide") == [.variant(.string("100%"))])
+        let drawn = try get("IconPixmap")
+        #expect(drawn != [.variant(p["IconPixmap"]!)])
         #expect(try call(table, StatusNotifierItem.path, StatusNotifierItem.interfaceName, "Activate", [.int32(0), .int32(0)]).kind == .methodReturn)
         #expect(try call(table, StatusNotifierItem.path, StatusNotifierItem.interfaceName, "Scroll", [.int32(1), .string("vertical")]).kind == .methodReturn)
         #expect(activated == 1)
+        item.itemIsMenu = false
+        #expect(try get("ItemIsMenu") == [.variant(.bool(false))])
     }
 
-    @Test func iconIsARGBInNetworkOrder() {
+    @Test func iconShowsThePercentInARGBNetworkOrder() {
         for size in TrayIcon.sizes {
-            for level in [PressureLevel.normal, .warning, .critical] {
-                let px = TrayIcon.pixels(size: size, level: level)
-                #expect(px.count == size * size * 4)
-                // Outside the rounded tile: transparent. The middle of the tile: opaque and dark.
-                #expect(px[0] == 0)
-                let mid = (size / 2 * size + size / 2) * 4
-                #expect(px[mid] == 255)
-            }
+            let px = TrayIcon.pixels(size: size, percent: 72, level: .normal)
+            #expect(px.count == size * size * 4)
+            // Outside the rounded tile: transparent. Inside: opaque.
+            #expect(px[0] == 0 && px[(size / 2 * size + size / 2) * 4] == 255)
+            #expect(px != TrayIcon.pixels(size: size, percent: 73, level: .normal))
         }
-        // The accent cell (top right of the grid) in each pressure colour: alpha first, then red, green, blue.
-        func accentPixel(_ level: PressureLevel) -> [UInt8] {
-            let size = 48, w = 48.0 - 2 * 48 * 0.04, pitch = w * 0.74 / 4
-            let x = Int(48 * 0.04 + w / 2 + w * 0.74 / 2 - pitch / 2), y = Int(48 * 0.04 + w / 2 - w * 0.74 / 2 + pitch / 2)
-            let i = (y * size + x) * 4
-            return Array(TrayIcon.pixels(size: size, level: level)[i..<i + 4])
+        #expect(TrayIcon.percent(0.724) == 72 && TrayIcon.percent(0.996) == 99 && TrayIcon.percent(-1) == 0 && TrayIcon.percent(0.004) == 0)
+        // The first gauge cell at 48 px, in each pressure colour: alpha first, then red, green, blue.
+        func firstCell(_ percent: Int, _ level: PressureLevel) -> [UInt8] {
+            let i = (38 * 48 + 10) * 4
+            return Array(TrayIcon.pixels(size: 48, percent: percent, level: level)[i..<i + 4])
         }
-        let mint = accentPixel(.normal), amber = accentPixel(.warning), red = accentPixel(.critical)
+        let mint = firstCell(50, .normal), amber = firstCell(50, .warning), red = firstCell(50, .critical)
         #expect(mint[0] == 255 && mint[2] > 200 && mint[1] < 100)
         #expect(amber[0] == 255 && amber[1] == 255 && amber[3] < 100)
         #expect(red[0] == 255 && red[1] == 255 && red[2] < 100)
+        // Nothing used: no cell lit.
+        #expect(firstCell(0, .critical)[1] < 200)
     }
 
     @Test func lookFollowsPressureAndRequests() {
         var s = Self.demoPanel().snapshot()
         let busy = StatusNotifierItem.Look(s)
-        #expect(busy.needsAttention && busy.level >= .warning && busy.tooltip.contains(TrayMenu.header(s)))
+        #expect(busy.needsAttention && busy.level >= .warning && busy.tooltip.contains(s.risk.headline))
         s.pending = []
         s.stats = SystemStats(totalMemory: 16 << 30, appMemory: 4 << 30, wired: 1 << 30, compressed: 0, swapUsed: 0, swapTotal: 8 << 30,
                               pressure: .normal, loadAverage: (1, 1, 1))
         s.paging = 0
         s.risk = MemoryRisk.assess(s.stats, uptime: 3600)
         let calm = StatusNotifierItem.Look(s)
-        #expect(!calm.needsAttention && calm.level == .normal)
+        #expect(!calm.needsAttention && calm.level == .normal && calm.percent == 31 && calm.label == "31%")
+        #expect(calm.tooltip.contains("31%") && calm.tooltip.contains(formatBytes(8 << 30)))
     }
 }
