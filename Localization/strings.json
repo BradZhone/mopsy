@@ -387,6 +387,8 @@
       "Sources/MopsyPlugins/AppsPlugin.swift:41",
       "Sources/MopsyPlugins/AgentsPlugin.swift:29",
       "Sources/MopsyPlugins/AgentsPlugin.swift:30",
+      "Sources/MopsyPanel/PanelDemo.swift:42",
+      "Sources/MopsyPanel/PanelDemo.swift:44",
       "desktop/Sources/mopsy-desktop/DemoApps.swift:17"
     ],
     "en" : "%@",

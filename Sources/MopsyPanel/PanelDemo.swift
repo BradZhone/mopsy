@@ -39,9 +39,9 @@ public enum PanelDemo {
         let orphan = tr("父进程已退出", "Parent exited")
         return PluginRegistry([
             Plugin("leftovers", tr("残留进程", "Leftovers"), [
-                r("leftovers", "41210", .processTree, "next dev -p 3000", "~/code/storefront · " + plural(6, "process", "processes"), memory: 1400 * mb, cpu: 0,
+                r("leftovers", "41210", .processTree, "next dev -p 3000", "~/code/storefront · " + tr("6 个进程", "\(plural(6, "process", "processes"))"), memory: 1400 * mb, cpu: 0,
                   actions: [end], reasons: [orphan, tr("监听 :3000 但没有外部连接", "Listening on :3000 with no outside connections"), tr("日志 2 天没有更新", "Log not updated for 2 days")]),
-                r("leftovers", "52877", .processTree, "playwright-mcp --headless", "~/code/agent-sandbox · " + plural(4, "process", "processes"), memory: 640 * mb, cpu: 0,
+                r("leftovers", "52877", .processTree, "playwright-mcp --headless", "~/code/agent-sandbox · " + tr("4 个进程", "\(plural(4, "process", "processes"))"), memory: 640 * mb, cpu: 0,
                   actions: [end], reasons: [orphan, tr("启动它的 Claude Code 会话已经结束", "The Claude Code session that started it has ended")]),
                 r("leftovers", "60112", .processTree, "vitest --watch", "~/code/billing-api", memory: 610 * mb, cpu: 0.1,
                   actions: [end], reasons: [orphan, tr("测试跑完 5 小时没有退出", "Tests finished 5 hours ago but it never exited")]),
