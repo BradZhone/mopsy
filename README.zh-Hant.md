@@ -170,8 +170,8 @@ mopsy                             # 在終端機裡：上面這些功能的小�
   k3d、UTM、Tart 和 Parallels 裡的機器。
 - 記憶體快用完或某個程序持續增長時通知你。
 
-> 英文和中文。Mopsy 會跟隨你的 macOS 語言；可以在「設定」→「一般」裡更改，或每次執行時用
-> `mopsy --lang en|zh`（或 `MOPSY_LANG`）指定。
+> 支援 10 種語言：English、简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch、Português、Русский。Mopsy 會跟隨系統語言；
+> 可以在「設定」→「一般」、用 `mopsy config language zh-Hant`，或每次執行時用 `mopsy --lang zh-Hant` 更改。
 
 ## 規劃
 

@@ -184,8 +184,8 @@ mopsy                             # dans un terminal : un petit menu de ce qui p
   Lima, minikube, k3d, UTM, Tart et Parallels.
 - Des notifications quand la mémoire est sur le point de manquer ou qu’un processus ne cesse de grossir.
 
-> Anglais et chinois. Mopsy suit la langue de macOS ; changez-la dans Réglages → Général, ou pour une exécution avec
-> `mopsy --lang en|zh` (ou `MOPSY_LANG`).
+> En 10 langues : English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português et Русский. Mopsy suit la langue
+> du système ; changez-la dans Réglages → Général, avec `mopsy config language fr`, ou pour une exécution avec `mopsy --lang fr`.
 
 ## Feuille de route
 

@@ -106,7 +106,7 @@ public struct FlyoutContent: Equatable {
 
         return FlyoutContent(
             title: tr("内存 \(formatBytes(st.memoryUsed)) / \(formatBytes(st.totalMemory))", "Memory \(formatBytes(st.memoryUsed)) / \(formatBytes(st.totalMemory))"),
-            pill: tr("压力\(st.pressure.label)", "Pressure: \(st.pressure.label.lowercased())"), pillInk: pressureInk,
+            pill: tr("压力\(st.pressure.label)", "Pressure: \(st.pressure.label)"), pillInk: pressureInk,
             bars: bars, diagnosis: diagnosis, diagnosisInk: diagnosisInk, sections: sections, status: state.status,
             footer: [FlyoutButton("open-web", tr("在浏览器里打开", "Open in browser"), .openWeb),
                      FlyoutButton("quit", tr("退出 Mopsy", "Quit Mopsy"), .quit)])

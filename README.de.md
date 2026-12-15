@@ -181,8 +181,8 @@ mopsy                             # im Terminal: ein kleines Menü für all das
   minikube, k3d, UTM, Tart und Parallels.
 - Mitteilungen, wenn der Speicher bald ausgeht oder ein Prozess immer weiter wächst.
 
-> Englisch und Chinesisch. Mopsy folgt deiner macOS-Sprache; ändere sie unter Einstellungen → Allgemein oder pro Aufruf mit
-> `mopsy --lang en|zh` (oder `MOPSY_LANG`).
+> In 10 Sprachen: English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português und Русский. Mopsy folgt deiner
+> Systemsprache; ändere sie unter Einstellungen → Allgemein, mit `mopsy config language de` oder pro Aufruf mit `mopsy --lang de`.
 
 ## Roadmap
 

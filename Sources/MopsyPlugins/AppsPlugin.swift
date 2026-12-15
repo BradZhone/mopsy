@@ -64,6 +64,6 @@ public final class AppsPlugin: ResourcePlugin {
             return ActionOutcome(.failed, tr("还有 \(report.survivors.count) 个进程没有退出", "\(plural(report.survivors.count, "process", "processes")) still running")
                                    + (force ? "" : tr("，可以再选「强制结束」", "; you can choose “Force quit” next")))
         }
-        return ActionOutcome(.done, (force ? tr("已强制结束 ", "Force quit ") : tr("已退出 ", "Quit ")) + a.name, freedBytes: a.bytes)
+        return ActionOutcome(.done, force ? tr("已强制结束 \(a.name)", "Force quit \(a.name)") : tr("已退出 \(a.name)", "Quit \(a.name)"), freedBytes: a.bytes)
     }
 }

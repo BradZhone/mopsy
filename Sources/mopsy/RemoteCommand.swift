@@ -158,7 +158,7 @@ enum RemoteCommand {
                     print("\n## \(g["name"] ?? g["plugin"] ?? "")（\(rows.count)）")
                     for r in rows {
                         let mem = (r["memory"] as? NSNumber)?.uint64Value ?? 0, disk = (r["disk"] as? NSNumber)?.uint64Value ?? 0
-                        print("\(r["title"] ?? "")  \(mem > 0 ? formatBytes(mem) : disk > 0 ? tr("磁盘 ", "disk ") + formatBytes(disk) : "")")
+                        print("\(r["title"] ?? "")  \(mem > 0 ? formatBytes(mem) : disk > 0 ? tr("磁盘 \(formatBytes(disk))", "disk \(formatBytes(disk))") : "")")
                         print("  id  \(r["id"] ?? "")")
                         let acts = (r["actions"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
                         if !acts.isEmpty { print(tr("  操作  ", "  actions  ") + acts.joined(separator: "  ")) }

@@ -179,8 +179,8 @@ mopsy                             # ターミナルで: 上記をまとめた小
   minikube、k3d、UTM、Tart、Parallels のマシン。
 - メモリが尽きそうなときや、プロセスが増え続けるときの通知。
 
-> 英語と中国語。Mopsy は macOS の言語に従います。設定 → 一般で変更するか、実行ごとに
-> `mopsy --lang en|zh`（または `MOPSY_LANG`）で指定できます。
+> 10 言語に対応しています：English、简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch、Português、Русский。Mopsy はシステムの
+> 言語に従います。設定 → 一般、`mopsy config language ja`、または実行ごとに `mopsy --lang ja` で変更できます。
 
 ## ロードマップ
 

@@ -138,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         button.toolTip = (parts.count > 1 ? tr("M 内存，S swap，C CPU。", "M memory, S swap, C CPU. ") : "")
             + tr("内存 \(formatBytes(s.memoryUsed)) / \(formatBytes(s.totalMemory))，压力\(s.pressure.label)；swap \(formatBytes(s.swapUsed)) / \(formatBytes(s.swapTotal))",
                  "Memory \(formatBytes(s.memoryUsed)) / \(formatBytes(s.totalMemory)), pressure \(s.pressure.label); swap \(formatBytes(s.swapUsed)) / \(formatBytes(s.swapTotal))")
-            + (badge > 0 ? tr("；\(badge) 项可清理", "; \(badge) \(badge == 1 ? "item" : "items") to clean") : "")
+            + (badge > 0 ? tr("；\(badge) 项可清理", "; \(plural(badge, "item", "items")) to clean") : "")
         settingsWindow?.title = tr("Mopsy 设置", "Mopsy Settings")
     }
 

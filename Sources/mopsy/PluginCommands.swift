@@ -54,7 +54,7 @@ enum PluginCommands {
             print(tr("\n## \(plugin)（\(rows.count)）", "\n## \(plugin) (\(rows.count))"))
             for r in rows {
                 let cpu = r.cost.cpu.map { String(format: "  CPU %.0f%%", $0) } ?? ""
-                let size = r.cost.memory == 0 && (r.cost.disk ?? 0) > 0 ? tr("磁盘 ", "disk ") + formatBytes(r.cost.disk!) : formatBytes(r.cost.memory)
+                let size = r.cost.memory == 0 && (r.cost.disk ?? 0) > 0 ? tr("磁盘 \(formatBytes(r.cost.disk!))", "disk \(formatBytes(r.cost.disk!))") : formatBytes(r.cost.memory)
                 print("\(r.title)  \(size)\(cpu)  \(r.owner == .user ? "" : tr("（\(r.owner.rawValue)）", "(\(r.owner.rawValue))"))")
                 print("  id  \(r.id)")
                 if let s = r.subtitle, !s.isEmpty { print("  \(s)") }

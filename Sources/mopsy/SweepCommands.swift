@@ -95,7 +95,7 @@ enum SweepCommands {
         let f = DateFormatter()
         f.dateFormat = "MM-dd HH:mm"
         for e in entries {
-            let what = e.isContainers ? tr("容器 ", "containers ") + e.argv.joined(separator: ",") : shortCommand(argv: e.argv, fallback: (e.executable as NSString).lastPathComponent)
+            let what = e.isContainers ? tr("容器 \(e.argv.joined(separator: ","))", "containers \(e.argv.joined(separator: ","))") : shortCommand(argv: e.argv, fallback: (e.executable as NSString).lastPathComponent)
             print("\(f.string(from: e.time))  \(e.kind.rawValue.padding(toLength: 20, withPad: " ", startingAt: 0)) \(short(what, 60))  \(formatBytes(e.bytes))")
         }
         return 0

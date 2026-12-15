@@ -177,8 +177,8 @@ mopsy                             # 터미널에서: 위 기능들의 작은 메
   k3d, UTM, Tart, Parallels의 머신.
 - 메모리가 곧 부족해지거나 프로세스가 계속 커질 때 알림.
 
-> 영어와 중국어. Mopsy는 macOS 언어를 따라가요. 설정 → 일반에서 바꾸거나, 실행할 때마다
-> `mopsy --lang en|zh`(또는 `MOPSY_LANG`)로 지정할 수 있어요.
+> 10개 언어를 지원해요: English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português, Русский. Mopsy는 시스템 언어를
+> 따라가요. 설정 → 일반, `mopsy config language ko`, 또는 실행할 때 `mopsy --lang ko`로 바꿀 수 있어요.
 
 ## 로드맵
 

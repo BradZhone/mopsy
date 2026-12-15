@@ -343,7 +343,7 @@ final class AppModel: ObservableObject {
             }
         }
         let done = outcomes.count - failed.count
-        var msg = tr("已清理 \(done) 项，约 \(formatBytes(freed))", "Cleaned \(enCount(done, "item")), about \(formatBytes(freed))")
+        var msg = tr("已清理 \(done) 项，约 \(formatBytes(freed))", "Cleaned \(plural(done, "item", "items")), about \(formatBytes(freed))")
         if !failed.isEmpty { msg += tr("；\(failed.count) 项失败", "; \(failed.count) failed") }
         show(toast: msg)
         if auto { onNotify?(.autoCleaned(outcomes.map(\.0), freed: freed, failed: failed)) }
@@ -357,7 +357,7 @@ final class AppModel: ObservableObject {
         let alert = NSAlert()
         alert.alertStyle = force ? .critical : .warning
         alert.messageText = force ? tr("强制结束「\(app.name)」？", "Force quit “\(app.name)”?") : tr("退出「\(app.name)」？", "Quit “\(app.name)”?")
-        let action = force ? tr("会直接结束这 \(app.processes) 个进程，未保存的数据会丢失。", "This ends \(app.processes == 1 ? "its process" : "these \(app.processes) processes") right away. Unsaved data will be lost.")
+        let action = force ? tr("会直接结束这 \(app.processes) 个进程，未保存的数据会丢失。", "This ends \(plural(app.processes, "process", "processes")) right away. Unsaved data will be lost.")
             : tr("会先请求程序自己退出，再给它 \(formatAge(4)) 清理时间；不会自动强制结束。", "Mopsy asks the app to quit, then gives it \(formatAge(4)) to clean up. It is never force quit automatically.")
         alert.informativeText = tr("约占 \(formatBytes(app.bytes))。\n\n\(action)", "Uses about \(formatBytes(app.bytes)).\n\n\(action)")
             + (force ? tr("\n\n只会处理本次看到的进程，并逐一核对 PID 和启动时间，不会跟着 PID 复用误杀别的程序。", "\n\nOnly the processes seen just now are ended, each checked by PID and start time, so a reused PID never takes down another program.")
@@ -381,8 +381,7 @@ final class AppModel: ObservableObject {
         } else if o.status == .failed && !force {
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = tr("「\(app.name)」\(o.message.components(separatedBy: "，").first ?? "还有进程没有退出")",
-                                   "“\(app.name)”: \(o.message.components(separatedBy: ", ").first ?? "some processes haven’t quit")")
+            alert.messageText = tr("「\(app.name)」还有进程没有退出", "Some of “\(app.name)” hasn’t quit")
             alert.informativeText = tr("它可能正在保存数据，或者没有响应。要直接强制结束吗？\n\n强制结束会丢失未保存的数据。",
                                        "It may be saving data, or it isn’t responding. Force quit it now?\n\nForce quitting loses unsaved data.")
             alert.addButton(withTitle: tr("强制结束", "Force Quit"))
@@ -391,7 +390,7 @@ final class AppModel: ObservableObject {
             if alert.runModal() == .alertFirstButtonReturn { terminate(app, force: true) }
         } else {
             show(toast: o.status == .failed ? tr("强制结束 \(app.name) 时\(o.message)", "Force quitting \(app.name): \(o.message)")
-                                         : tr("\(o.message)（\(app.processes) 个进程）", "\(o.message) (\(enCount(app.processes, "process", "processes")))"))
+                                         : tr("\(o.message)（\(app.processes) 个进程）", "\(o.message) (\(plural(app.processes, "process", "processes")))"))
         }
         reloadJournal()
         refreshUsage()
@@ -637,13 +636,15 @@ final class AppModel: ObservableObject {
     func stopGroup(_ g: ContainerGroup) {
         guard !readOnly, !stoppingGroups.contains(g.id) else { return }
         let alert = NSAlert()
-        alert.messageText = tr("停止「\(g.project)」的 \(g.containers.count) 个容器？", "Stop \(enCount(g.containers.count, "container")) of “\(g.project)”?")
+        alert.messageText = tr("停止「\(g.project)」的 \(g.containers.count) 个容器？", "Stop \(plural(g.containers.count, "container", "containers")) of “\(g.project)”?")
         var info = tr("大约能腾出 \(formatBytes(g.memory)) 内存。容器和数据卷都会保留，数据不会丢。",
                        "This frees about \(formatBytes(g.memory)) of memory. The containers and volumes are kept, so no data is lost.")
         if g.connections > 0 { info += tr("\n\n⚠ 现在还有 \(g.connections) 个连接在用它，停了之后用它的程序会连不上。",
-                                         "\n\n⚠ \(enCount(g.connections, "connection")) still \(g.connections == 1 ? "uses" : "use") it. Programs using it won’t be able to connect once it stops.") }
-        else if let t = g.idleFor { info += tr("\n\n已经\(g.idleIsLowerBound ? "至少 " : " ")\(formatAge(t)) 没有程序连接它。",
-                                              "\n\nNothing has connected to it for \(g.idleIsLowerBound ? "at least " : "")\(formatAge(t)).") }
+                                         "\n\n⚠ Connections still using it: \(g.connections). Programs using it won’t be able to connect once it stops.") }
+        else if let t = g.idleFor {
+            info += g.idleIsLowerBound ? tr("\n\n已经至少 \(formatAge(t)) 没有程序连接它。", "\n\nNothing has connected to it for at least \(formatAge(t)).")
+                                       : tr("\n\n已经 \(formatAge(t)) 没有程序连接它。", "\n\nNothing has connected to it for \(formatAge(t)).")
+        }
         info += g.isSupabase ? tr("\n\n要再用时，在项目目录运行 supabase start，或在「清理记录」里点「重新启动」。",
                                   "\n\nTo use it again, run supabase start in the project folder, or click “Restart” in History.")
                              : tr("\n\n要再用时，在「清理记录」里点「重新启动」，或运行 docker start。",
@@ -662,7 +663,7 @@ final class AppModel: ObservableObject {
                 self.journal.append(JournalEntry(stopped: g, failures: failures))
                 self.show(toast: failures.isEmpty ? tr("已停止 \(g.project)，约腾出 \(formatBytes(g.memory))", "Stopped \(g.project), freeing about \(formatBytes(g.memory))")
                                                   : tr("停止 \(g.project) 时有 \(failures.count) 个容器失败",
-                                                       "\(enCount(failures.count, "container")) of \(g.project) failed to stop"))
+                                                       "\(plural(failures.count, "container", "containers")) of \(g.project) failed to stop"))
                 self.reloadJournal()
                 self.pollDocker(force: true)
             }
@@ -697,7 +698,7 @@ final class AppModel: ObservableObject {
         do {
             let pid = try restart(e, journal: journal)
             if e.isContainers {
-                show(toast: tr("已启动 \(e.argv.count) 个容器", "Started \(enCount(e.argv.count, "container"))"))
+                show(toast: tr("已启动 \(e.argv.count) 个容器", "Started \(plural(e.argv.count, "container", "containers"))"))
                 pollDocker(force: true)
             } else {
                 show(toast: tr("已重新启动，新进程 \(pid)，输出在 ~/Library/Logs/Mopsy/restarted/", "Restarted as process \(pid); output goes to ~/Library/Logs/Mopsy/restarted/"))
@@ -822,10 +823,6 @@ final class AppModel: ObservableObject {
     }
 }
 
-/// "1 item", "3 items": English counts for `tr`.
-private func enCount(_ n: Int, _ one: String, _ many: String? = nil) -> String {
-    "\(n) \(n == 1 ? one : many ?? one + "s")"
-}
 
 /// Settings shared with the broker on the reap queue.
 private final class SettingsBox: @unchecked Sendable {

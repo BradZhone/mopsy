@@ -115,7 +115,7 @@ Windows 自带的音量、网络面板一样的小窗：内存、页面文件和
 
 第一次启动时，系统会问能否发通知。不允许也能正常用，菜单栏上的 ⚠ 数字照样会提示有几项可清理。要开机自启，到 设置 → 通用 → 登录时自动启动 打开，它会写一个 `~/Library/LaunchAgents/io.github.bradzhone.mopsy.plist`。
 
-界面支持中文和英文，默认跟随系统语言，可以在 设置 → 通用 里切换；命令行可以用 `mopsy --lang zh|en`（或环境变量 `MOPSY_LANG`）。
+界面支持 10 种语言：English、简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch、Português、Русский。默认跟随系统语言，可以在 设置 → 通用 里切换，也可以用 `mopsy config language ja`，或者只对一次运行用 `mopsy --lang ja`。
 
 ## 功能详解
 

@@ -182,8 +182,8 @@ mopsy                             # en una terminal: un pequeño menú con lo an
   Colima, Podman, Lima, minikube, k3d, UTM, Tart y Parallels.
 - Notificaciones cuando la memoria está a punto de agotarse o un proceso no deja de crecer.
 
-> Inglés y chino. Mopsy sigue el idioma de macOS; cámbialo en Ajustes → General, o en cada ejecución con
-> `mopsy --lang en|zh` (o `MOPSY_LANG`).
+> En 10 idiomas: English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português y Русский. Mopsy sigue el idioma
+> del sistema; cámbialo en Ajustes → General, con `mopsy config language es`, o en cada ejecución con `mopsy --lang es`.
 
 ## Hoja de ruta
 

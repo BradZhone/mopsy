@@ -74,7 +74,7 @@ private struct RulesTab: View {
                                         Text(c).font(.system(size: 11)).foregroundStyle(.blue).fixedSize(horizontal: false, vertical: true)
                                     }
                                     if let n = shadow[r.id], n > 0 {
-                                        Text(tr("影子模式下，过去 7 天本来会自动清理 \(n) 次", "Shadow mode: would have auto-cleaned \(n) \(n == 1 ? "time" : "times") in the past 7 days")).font(.system(size: 11)).foregroundStyle(.orange)
+                                        Text(tr("影子模式下，过去 7 天本来会自动清理 \(n) 次", "Shadow mode: would have auto-cleaned \(plural(n, "time", "times")) in the past 7 days")).font(.system(size: 11)).foregroundStyle(.orange)
                                     }
                                 }
                                 Spacer()
@@ -108,7 +108,7 @@ private struct RulesTab: View {
                         Stepper(tr("启动不到 \(Int(model.settings.minAgeMinutes)) 分钟的不动", "Leave processes younger than \(Int(model.settings.minAgeMinutes)) minutes alone"), value: $model.settings.minAgeMinutes, in: 1...240, step: 5)
                         Stepper(tr("日志 \(Int(model.settings.logQuietMinutes)) 分钟内更新过就算还在用", "In use if its log changed in the last \(Int(model.settings.logQuietMinutes)) minutes"), value: $model.settings.logQuietMinutes, in: 1...240, step: 5)
                         Stepper(tr("整棵进程树 CPU 超过 \(Int(model.settings.idleCPUPercent))% 算还在用", "In use if the whole process tree uses over \(Int(model.settings.idleCPUPercent))% CPU"), value: $model.settings.idleCPUPercent, in: 1...50)
-                        Stepper(tr("caffeinate 运行超过 \(Int(model.settings.caffeinateMaxHours)) 小时才提示", "Report caffeinate only after it runs \(Int(model.settings.caffeinateMaxHours)) \(Int(model.settings.caffeinateMaxHours) == 1 ? "hour" : "hours")"), value: $model.settings.caffeinateMaxHours, in: 1...48)
+                        Stepper(tr("caffeinate 运行超过 \(Int(model.settings.caffeinateMaxHours)) 小时才提示", "Report caffeinate only after it runs \(plural(Int(model.settings.caffeinateMaxHours), "hour", "hours"))"), value: $model.settings.caffeinateMaxHours, in: 1...48)
                         Stepper(tr("单个进程超过 \(String(format: "%.0f", model.settings.memoryHogGB))G 算内存大户", "A single process over \(String(format: "%.0f", model.settings.memoryHogGB))G is a memory hog"), value: $model.settings.memoryHogGB, in: 1...32)
                         Stepper(tr("同样的命令有 \(model.settings.duplicateThreshold) 份以上算重复", "\(model.settings.duplicateThreshold) or more copies of the same command count as duplicates"), value: $model.settings.duplicateThreshold, in: 2...20)
                     }.font(.system(size: 12)).padding(6).frame(maxWidth: .infinity, alignment: .leading)
@@ -467,7 +467,7 @@ private struct HistoryRow: View {
     private func detail(_ e: JournalEntry) -> String {
         var parts = e.rule == "app-usage"
             ? [tr("约占 \(formatBytes(e.bytes))", "about \(formatBytes(e.bytes))")]
-            : [tr("\(e.treeSize) 个进程", "\(e.treeSize) \(e.treeSize == 1 ? "process" : "processes")"), formatBytes(e.bytes)]
+            : [tr("\(e.treeSize) 个进程", "\(plural(e.treeSize, "process", "processes"))"), formatBytes(e.bytes)]
         if let p = projectLabel(e.cwd) { parts.insert(p, at: 0) }
         if let r = e.report {
             if r.alreadyGone { parts.append(tr("已经自己退出了", "had already exited")) }
