@@ -54,6 +54,12 @@ public static class W {
     }
     public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(60); Mouse(0x2, 0x4); }
     public static void RightClick(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(60); Mouse(0x8, 0x10); }
+    public static void Wheel(int x, int y, int notches) {
+        SetCursorPos(x, y); System.Threading.Thread.Sleep(60);
+        var i = new INPUT[1];
+        i[0].type = 0; i[0].u.mi.dwFlags = 0x0800; i[0].u.mi.mouseData = unchecked((uint)(-120 * notches));
+        SendInput(1, i, Marshal.SizeOf(typeof(INPUT)));
+    }
     public static void Key(ushort vk) {
         var i = new INPUT[2];
         i[0].type = 1; i[0].u.ki.vk = vk;
@@ -136,6 +142,7 @@ if ($SystemPathOnly) { $env:PATH = "C:\Windows\System32;C:\Windows" }
 $env:MOPSY_LANG = "en"
 $script:p = Start-Process -FilePath $Exe -ArgumentList "tray", "--demo", "--no-open" -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError (Join-Path $Out "$Label-stderr.log")
 $env:PATH = $savedPath
+$null = $script:p.Handle  # keeps the exit code readable after it exits
 $ready = WaitFor "^TRAY READY" 0 30
 if ($ready -lt 0) { Fail "never ready" }
 $hwnd = [IntPtr][long](((Lines)[$ready] -split " " | Where-Object { $_ -like "hwnd=*" }) -replace "hwnd=", "")
@@ -145,25 +152,27 @@ Note "balloon: $((Lines)[(WaitFor '^TRAY BALLOON')])"
 Start-Sleep -Seconds 6
 Memory "idle_never_opened"
 
-# Open it with a real click on the icon. Windows 11 puts a new icon in the overflow: the first rectangle is then the
-# chevron, and clicking it opens the overflow, where the icon has a rectangle of its own.
-$from = (Lines).Count
-$opened = $null
-for ($attempt = 1; $attempt -le 3 -and -not $opened; $attempt++) {
-    $r = [W]::IconRect($hwnd)
-    if (-not $r) { break }
-    Note "icon rect (attempt $attempt): $($r -join ',')"
-    $t0 = Get-Date
-    [W]::Click([int](($r[0] + $r[2]) / 2), [int](($r[1] + $r[3]) / 2))
-    $deadline = $t0.AddSeconds(2)
-    while ((Get-Date) -lt $deadline -and -not (& $flyoutShown)) { Start-Sleep -Milliseconds 10 }
-    if (& $flyoutShown) { $opened = "real click, attempt $attempt"; Note ("click_to_visible_ms (driver, 10 ms polling) {0:N0}" -f ((Get-Date) - $t0).TotalMilliseconds) }
-}
-if (-not $opened) {
+# Opens the flyout with a real click on the icon. Windows 11 puts a new icon in the overflow: the first rectangle is
+# then the chevron, and clicking it opens the overflow, where the icon has a rectangle of its own.
+function OpenByClick($overflowShot) {
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $r = [W]::IconRect($hwnd)
+        if (-not $r) { break }
+        Note "icon rect (attempt $attempt): $($r -join ',')"
+        $t0 = Get-Date
+        [W]::Click([int](($r[0] + $r[2]) / 2), [int](($r[1] + $r[3]) / 2))
+        $deadline = $t0.AddSeconds(2)
+        while ((Get-Date) -lt $deadline -and -not (& $flyoutShown)) { Start-Sleep -Milliseconds 10 }
+        if (& $flyoutShown) { Note ("click_to_visible_ms (driver, 10 ms polling) {0:N0}" -f ((Get-Date) - $t0).TotalMilliseconds); return "real click, attempt $attempt" }
+        if ($overflowShot) { Start-Sleep -Milliseconds 400; Shot $overflowShot; $overflowShot = $null }
+    }
     # 0x8001 = WM_APP + 1, the icon's callback; NIN_SELECT (0x400) with the icon id in the high word.
     [W]::PostMessage($hwnd, 0x8001, [IntPtr]::Zero, [IntPtr](0x400 -bor (1 -shl 16))) | Out-Null
-    $opened = "posted NIN_SELECT"
+    return "posted NIN_SELECT"
 }
+
+$from = (Lines).Count
+$opened = OpenByClick "0-icon-in-overflow"
 $shown = WaitFor "^TRAY SHOWN" $from 5
 if ($shown -lt 0) { Fail "the flyout didn't open" }
 Note "opened by: $opened"
@@ -188,14 +197,43 @@ Note "outcome: $((Lines)[$status])"
 Start-Sleep -Seconds 1
 Shot "3-after-action"
 
-# Keyboard: Tab moves the focus ring, Esc closes.
+# Keyboard: Tab moves the focus ring.
 [W]::Key(0x09); Start-Sleep -Milliseconds 200; [W]::Key(0x09); Start-Sleep -Milliseconds 300
 Shot "4-keyboard-focus"
+
+# The mouse wheel scrolls the body to the servers; one opens in place with its own requests and leftovers.
+$f = [W]::FindClass("MopsyFlyout")
+$wr = New-Object W+RECT
+[W]::GetWindowRect($f, [ref]$wr) | Out-Null
+$from = (Lines).Count
+[W]::Wheel([int](($wr.Left + $wr.Right) / 2), [int](($wr.Top + $wr.Bottom) / 2), 20)
+if ((WaitFor "^BUTTON server:gpu-box" $from 5) -lt 0) { Fail "scrolling didn't bring the servers into view" }
+Start-Sleep -Milliseconds 400
+Shot "5-scrolled-to-servers"
+$from = (Lines).Count
+ClickButton "server:gpu-box"
+if ((WaitFor "^BUTTON (sapprove|sact):gpu-box" $from 15) -lt 0) { Fail "gpu-box didn't open in place" }
+Start-Sleep -Milliseconds 300
+[W]::Wheel([int](($wr.Left + $wr.Right) / 2), [int](($wr.Top + $wr.Bottom) / 2), 20)
+Start-Sleep -Milliseconds 500
+Shot "6-server-opened"
+
+# Esc closes.
 $from = (Lines).Count
 [W]::Key(0x1B)
 if ((WaitFor "^TRAY HIDDEN reason=escape" $from 5) -lt 0) { Fail "Esc didn't close the flyout" }
 Start-Sleep -Seconds 6
 Memory "idle_after_close"
+
+# Opening it again: Direct2D is made afresh each time, but its DLLs are loaded now.
+$from = (Lines).Count
+Note "reopened by: $(OpenByClick $null)"
+$frame = WaitFor "^TRAY FRAME first" $from 5
+if ($frame -lt 0) { Fail "no frame on reopening" }
+Note "second open: $((Lines)[$frame])"
+$from = (Lines).Count
+[W]::Key(0x1B)
+if ((WaitFor "^TRAY HIDDEN" $from 5) -lt 0) { Fail "Esc didn't close the reopened flyout" }
 
 # The right-click menu.
 $from = (Lines).Count
@@ -209,7 +247,7 @@ if ((WaitFor "^TRAY MENU" $from 3) -lt 0) {
     Note "menu opened by a posted WM_CONTEXTMENU"
 }
 Start-Sleep -Milliseconds 800
-Shot "5-menu"
+Shot "7-menu"
 [W]::Key(0x1B); Start-Sleep -Milliseconds 300; [W]::Key(0x1B)
 
 # A second `mopsy tray` shows the running one's flyout and exits; a click elsewhere closes it.
@@ -223,6 +261,25 @@ $from = (Lines).Count
 [W]::Click(8, 8)
 if ((WaitFor "^TRAY HIDDEN" $from 5) -lt 0) { Fail "a click elsewhere didn't close the flyout" }
 Note "click elsewhere: $((Lines)[(WaitFor '^TRAY HIDDEN' $from)])"
+
+# Dark mode: the flyout follows AppsUseLightTheme and the icon's tile SystemUsesLightTheme, read when they change.
+$theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+$saved = Get-ItemProperty $theme -ErrorAction SilentlyContinue
+New-Item -Force $theme -ErrorAction SilentlyContinue | Out-Null
+Set-ItemProperty $theme AppsUseLightTheme 0 -Type DWord
+Set-ItemProperty $theme SystemUsesLightTheme 0 -Type DWord
+[W]::PostMessage($hwnd, 0x001A, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+Start-Sleep -Milliseconds 500
+$from = (Lines).Count
+[W]::PostMessage($hwnd, 0x8001, [IntPtr]::Zero, [IntPtr](0x400 -bor (1 -shl 16))) | Out-Null
+if ((WaitFor "^TRAY SHOWN" $from 5) -lt 0) { Fail "the flyout didn't open in dark mode" }
+Start-Sleep -Seconds 2
+Shot "8-dark"
+[W]::Key(0x1B); Start-Sleep -Milliseconds 300
+foreach ($name in "AppsUseLightTheme", "SystemUsesLightTheme") {
+    if ($saved -and $null -ne $saved.$name) { Set-ItemProperty $theme $name $saved.$name -Type DWord } else { Remove-ItemProperty $theme $name -ErrorAction SilentlyContinue }
+}
+[W]::PostMessage($hwnd, 0x001A, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 
 # Explorer restarting broadcasts TaskbarCreated; the tray must add its icon again.
 $from = (Lines).Count
