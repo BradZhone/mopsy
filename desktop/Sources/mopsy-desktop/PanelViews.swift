@@ -31,7 +31,7 @@ struct PanelRoot: View {
                             .foregroundColor(.gray)
                     }
                     ForEach(model.failures, id: \.self) { f in
-                        Text(tr("出错：", "Failed: ") + f).font(.caption).foregroundColor(.red).lineLimit(2)
+                        Text(tr("出错：\(f)", "Failed: \(f)")).font(.caption).foregroundColor(.red).lineLimit(2)
                     }
                 }
                 .padding(12)
@@ -40,7 +40,7 @@ struct PanelRoot: View {
             HStack {
                 Text(model.message ?? tr("按 Esc 关闭", "Esc closes")).font(.caption).foregroundColor(.gray).lineLimit(2)
                 Spacer()
-                Text("Mopsy \(desktopVersion)" + (model.demo ? tr(" · 演示", " · demo") : "")).font(.caption).foregroundColor(.gray)
+                Text(model.demo ? tr("Mopsy \(desktopVersion) · 演示", "Mopsy \(desktopVersion) · demo") : "Mopsy \(desktopVersion)").font(.caption).foregroundColor(.gray)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
         }
@@ -124,12 +124,12 @@ struct RequestsView: View {
             ForEach(model.requests) { r in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(r.title).font(.body.weight(.semibold))
-                    Text(r.reason.map { tr("理由：", "Why: ") + $0 } ?? r.riskLabel).font(.caption).foregroundColor(.gray).lineLimit(2)
+                    Text(r.reason.map { why in tr("理由：\(why)", "Why: \(why)") } ?? r.riskLabel).font(.caption).foregroundColor(.gray).lineLimit(2)
                     if model.asking == .request(r) {
                         ConfirmView(model: model, confirmation: Sections.confirmation(r))
                     } else {
                         HStack {
-                            Button(tr("批准", "Approve") + (r.needsConfirmation ? "…" : "")) { model.answer(r, approve: true) }
+                            Button(r.needsConfirmation ? tr("批准…", "Approve…") : tr("批准", "Approve")) { model.answer(r, approve: true) }
                             Button(tr("拒绝", "Deny")) { model.answer(r, approve: false) }
                         }
                         .disabled(model.busy.contains(r.id))
@@ -158,7 +158,7 @@ struct SectionView: View {
                 }
                 Spacer()
                 if section.cleanAll.count > 1 && model.asking != .cleanAll(section) {
-                    Button(tr("全部清理", "Clean up all") + "…") { model.cleanAll(section) }.disabled(model.busy.contains("clean:" + section.id))
+                    Button(tr("全部清理…", "Clean up all…")) { model.cleanAll(section) }.disabled(model.busy.contains("clean:" + section.id))
                 }
             }
             if model.asking == .cleanAll(section) { ConfirmView(model: model, confirmation: Sections.confirmation(cleanAll: section)) }

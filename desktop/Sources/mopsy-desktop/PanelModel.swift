@@ -159,7 +159,7 @@ final class PanelModel: SwiftCrossUI.ObservableObject {
             case .stale: return tr("这个请求已经处理过或过期了", "This request was already answered or has expired")
             case .needsConfirmation: return tr("需要先确认", "This needs your confirmation first")
             case .denied: return tr("已拒绝", "Denied")
-            case .acted(let o): return tr("已批准：", "Approved: ") + o.message
+            case .acted(let o): return tr("已批准：\(o.message)", "Approved: \(o.message)")
             }
         }
     }

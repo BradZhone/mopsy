@@ -14,7 +14,7 @@ final class DemoApps: ResourcePlugin {
     func collect(_ ctx: CollectContext) throws -> [Resource] {
         Demo.apps.map { a in
             Resource(plugin: "apps", localID: a.name, kind: .app, title: a.name,
-                     subtitle: tr("\(a.processes) 个进程", "\(a.processes) processes"), cost: Cost(memory: a.bytes),
+                     subtitle: tr("\(a.processes) 个进程", "\(plural(a.processes, "process", "processes"))"), cost: Cost(memory: a.bytes),
                      actions: [AppsPlugin.quit, AppsPlugin.forceQuit])
         }
     }

@@ -116,7 +116,7 @@ public enum Sections {
             let bytes = cleanable.reduce(UInt64(0)) { $0 + $1.cost.memory }
             var sec = Section(id: "leftovers", title: tr("可以清理", "Ready to clean"),
                               note: cleanable.isEmpty ? tr("只有提示，没有建议清理的", "Hints only; nothing suggested for clean-up")
-                                  : tr("\(cleanable.count) 个残留，约 \(formatBytes(bytes))", "\(cleanable.count) leftovers, about \(formatBytes(bytes))"),
+                                  : tr("\(cleanable.count) 个残留，约 \(formatBytes(bytes))", "\(plural(cleanable.count, "leftover", "leftovers")), about \(formatBytes(bytes))"),
                               rows: (cleanable + info).map(row))
             sec.cleanAll = cleanable.map(\.id)
             sec.cleanAllBytes = bytes
@@ -192,7 +192,7 @@ public enum Sections {
         if t.priority == .low { bits.append(tr("低优先级", "low priority")) }
         if t.priority == .high { bits.append(tr("高优先级", "high priority")) }
         if let n = t.note { bits.append(n) }
-        return Row(id: "task:" + t.id, title: t.name, subtitle: bits.joined(separator: " · "), why: nil, cost: t.expectedBytes.map { tr("预计 ", "expects ") + formatBytes($0) } ?? "",
+        return Row(id: "task:" + t.id, title: t.name, subtitle: bits.joined(separator: " · "), why: nil, cost: t.expectedBytes.map { b in tr("预计 \(formatBytes(b))", "expects \(formatBytes(b))") } ?? "",
                    cpu: nil, badges: [tr("agent 登记", "registered by an agent")], actions: [], memory: 0)
     }
 
@@ -215,7 +215,7 @@ public enum Sections {
     }
 
     public static func confirmation(cleanAll s: Section) -> Confirmation {
-        Confirmation(question: tr("结束这 \(s.cleanAll.count) 个残留？", "End these \(s.cleanAll.count) leftovers?"),
+        Confirmation(question: tr("结束这 \(s.cleanAll.count) 个残留？", "End \(plural(s.cleanAll.count, "leftover", "leftovers"))?"),
                      detail: tr("约腾出 \(formatBytes(s.cleanAllBytes))。它们都可以重新启动。", "Frees about \(formatBytes(s.cleanAllBytes)). Each can be started again."),
                      button: tr("全部清理", "Clean up all"), destructive: false)
     }
@@ -230,8 +230,9 @@ public enum Sections {
     public static func summary(_ outcomes: [ActionOutcome]) -> String {
         if outcomes.count == 1 { return outcomes[0].message }
         let done = outcomes.filter(\.succeeded).count, freed = outcomes.reduce(UInt64(0)) { $0 + $1.freedBytes }
-        var msg = tr("已清理 \(done) 项，约 \(formatBytes(freed))", "Cleaned up \(done) item(s), about \(formatBytes(freed))")
-        if done < outcomes.count { msg += tr("；\(outcomes.count - done) 项失败", "; \(outcomes.count - done) failed") }
+        var msg = tr("已清理 \(done) 项，约 \(formatBytes(freed))", "Cleaned up \(plural(done, "item", "items")), about \(formatBytes(freed))")
+        let failed = outcomes.count - done
+        if failed > 0 { msg = tr("\(msg)；\(failed) 项失败", "\(msg); \(failed) failed") }
         return msg
     }
 }

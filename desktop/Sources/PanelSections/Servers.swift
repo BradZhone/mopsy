@@ -22,9 +22,9 @@ public enum Servers {
         public var summary: String {
             switch status {
             case "ok":
-                var s = leftovers > 0 ? tr("\(leftovers) 个残留 · 可腾出 \(formatBytes(leftoverBytes))", "\(leftovers) leftovers · \(formatBytes(leftoverBytes)) to free")
+                var s = leftovers > 0 ? tr("\(leftovers) 个残留 · 可腾出 \(formatBytes(leftoverBytes))", "\(plural(leftovers, "leftover", "leftovers")) · \(formatBytes(leftoverBytes)) to free")
                     : tr("没有残留", "no leftovers")
-                if pending > 0 { s += tr(" · \(pending) 个等你批准", " · \(pending) waiting") }
+                if pending > 0 { s = tr("\(s) · \(pending) 个等你批准", "\(s) · \(pending) waiting") }
                 return s
             case "error": return error ?? tr("连不上", "Unreachable")
             default: return tr("连接中…", "Connecting…")

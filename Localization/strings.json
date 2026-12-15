@@ -363,7 +363,8 @@
       "Sources/MopsyCore/Present.swift:101",
       "Sources/MopsyPlugins/AppsPlugin.swift:41",
       "Sources/MopsyPlugins/AgentsPlugin.swift:29",
-      "Sources/MopsyPlugins/AgentsPlugin.swift:30"
+      "Sources/MopsyPlugins/AgentsPlugin.swift:30",
+      "desktop/Sources/mopsy-desktop/DemoApps.swift:17"
     ],
     "en" : "%@",
     "zh" : "%@ 项"
@@ -525,7 +526,8 @@
   },
   "%@ in total, all rebuildable" : {
     "at" : [
-      "Sources/MopsyApp/PanelView.swift:64"
+      "Sources/MopsyApp/PanelView.swift:64",
+      "desktop/Sources/PanelSections/Sections.swift:158"
     ],
     "en" : "%@ in total, all rebuildable",
     "zh" : "共 %@，都能重建"
@@ -572,12 +574,26 @@
     "en" : "%@ minutes",
     "zh" : "%@ 分钟"
   },
+  "%@ more, %@ together" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:134"
+    ],
+    "en" : "%@ more, %@ together",
+    "zh" : "还有 %@ 个，共 %@"
+  },
   "%@ more. Clean the ones above first." : {
     "at" : [
       "Sources/MopsyApp/PanelView.swift:136"
     ],
     "en" : "%@ more. Clean the ones above first.",
     "zh" : "还有 %@ 项，先清理上面的再看"
+  },
+  "%@ needs a value" : {
+    "at" : [
+      "Sources/MopsyPanel/DesktopPanel.swift:69"
+    ],
+    "en" : "%@ needs a value",
+    "zh" : "%@ 后面要跟一个值"
   },
   "%@ of %@" : {
     "at" : [
@@ -700,7 +716,8 @@
   },
   "%@ wants to %@" : {
     "at" : [
-      "Sources/MopsyApp/Servers.swift:203"
+      "Sources/MopsyApp/Servers.swift:203",
+      "desktop/Sources/PanelSections/Servers.swift:43"
     ],
     "en" : "%@ wants to %@",
     "zh" : "%@ 想%@"
@@ -726,6 +743,20 @@
     "en" : "%@ · %@ running · VM %@",
     "zh" : "%@ · %@ 个在运行 · 虚拟机占 %@"
   },
+  "%@ · %@ to free" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Servers.swift:25"
+    ],
+    "en" : "%@ · %@ to free",
+    "zh" : "%@ 个残留 · 可腾出 %@"
+  },
+  "%@ · %@ waiting" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Servers.swift:27"
+    ],
+    "en" : "%@ · %@ waiting",
+    "zh" : "%@ · %@ 个等你批准"
+  },
   "%@ · about %@" : {
     "at" : [
       "Sources/MopsyApp/Notifier.swift:52"
@@ -735,7 +766,8 @@
   },
   "%@ “%@” on %@?" : {
     "at" : [
-      "Sources/MopsyApp/Servers.swift:99"
+      "Sources/MopsyApp/Servers.swift:99",
+      "desktop/Sources/PanelSections/Servers.swift:95"
     ],
     "en" : "%@ “%@” on %@?",
     "zh" : "在 %@ 上%@「%@」？"
@@ -743,7 +775,8 @@
   "%@ “%@”?" : {
     "at" : [
       "Sources/MopsyApp/AppModel.swift:449",
-      "Sources/MopsyApp/AppModel.swift:553"
+      "Sources/MopsyApp/AppModel.swift:553",
+      "desktop/Sources/PanelSections/Sections.swift:213"
     ],
     "en" : "%@ “%@”?",
     "zh" : "%@「%@」？"
@@ -762,9 +795,17 @@
     "en" : "%@'s main program isn't running (some apps keep background services running on purpose after you close the window)",
     "zh" : "%@ 的主程序没在运行（有些 App 关掉窗口后会故意让后台服务继续跑）"
   },
+  "%@, about %@" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:119"
+    ],
+    "en" : "%@, about %@",
+    "zh" : "%@ 个残留，约 %@"
+  },
   "%@/s" : {
     "at" : [
-      "Sources/MopsyApp/PanelView.swift:270"
+      "Sources/MopsyApp/PanelView.swift:270",
+      "desktop/Sources/PanelSections/Sections.swift:38"
     ],
     "en" : "%@/s",
     "zh" : "%@/秒"
@@ -789,7 +830,8 @@
   },
   "%@: %@ “%@”" : {
     "at" : [
-      "Sources/MopsyTray/TrayMenu.swift:105"
+      "Sources/MopsyTray/TrayMenu.swift:105",
+      "desktop/Sources/PanelSections/Sections.swift:54"
     ],
     "en" : "%@: %@ “%@”",
     "zh" : "%@：%@「%@」"
@@ -800,6 +842,13 @@
     ],
     "en" : "%@: up from %@ to %@ in %@",
     "zh" : "%@：%@ 内从 %@ 涨到 %@"
+  },
+  "%@; %@ failed" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:235"
+    ],
+    "en" : "%@; %@ failed",
+    "zh" : "%@；%@ 项失败"
   },
   "%@d %@h" : {
     "at" : [
@@ -894,6 +943,13 @@
     "en" : ", in %@",
     "zh" : "，目录 %@"
   },
+  "--at takes X,Y (integers), not “%@”" : {
+    "at" : [
+      "Sources/MopsyPanel/DesktopPanel.swift:81"
+    ],
+    "en" : "--at takes X,Y (integers), not “%@”",
+    "zh" : "--at 要写成 X,Y（整数），而不是「%@」"
+  },
   ". Add --yes to go ahead" : {
     "at" : [
       "Sources/mopsy/PluginCommands.swift:80",
@@ -955,7 +1011,7 @@
   },
   "; %@ failed" : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:161",
+      "Sources/MopsyTray/Tray.swift:169",
       "Sources/MopsyApp/AppModel.swift:347",
       "Sources/mopsy/SweepCommands.swift:77"
     ],
@@ -1035,7 +1091,8 @@
   "AI tools" : {
     "at" : [
       "Sources/MopsyApp/PanelView.swift:50",
-      "Sources/MopsyPlugins/AgentsPlugin.swift:10"
+      "Sources/MopsyPlugins/AgentsPlugin.swift:10",
+      "desktop/Sources/PanelSections/Sections.swift:142"
     ],
     "en" : "AI tools",
     "zh" : "AI 工具"
@@ -1234,7 +1291,9 @@
   },
   "An agent asked for this. It can lose unsaved data." : {
     "at" : [
-      "Sources/MopsyApp/Servers.swift:107"
+      "Sources/MopsyApp/Servers.swift:107",
+      "desktop/Sources/PanelSections/Servers.swift:99",
+      "desktop/Sources/PanelSections/Sections.swift:225"
     ],
     "en" : "An agent asked for this. It can lose unsaved data.",
     "zh" : "这是 agent 请求的操作，可能会丢失未保存的数据。"
@@ -1273,10 +1332,21 @@
       "Sources/MopsyApp/PanelView.swift:420",
       "Sources/MopsyApp/Servers.swift:108",
       "Sources/MopsyApp/Servers.swift:214",
-      "Sources/MopsyPanel/PanelStrings.swift:15"
+      "Sources/MopsyPanel/PanelStrings.swift:15",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:132",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:248",
+      "desktop/Sources/PanelSections/Servers.swift:100",
+      "desktop/Sources/PanelSections/Sections.swift:226"
     ],
     "en" : "Approve",
     "zh" : "批准"
+  },
+  "Approve %@: %@ “%@”?" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:224"
+    ],
+    "en" : "Approve %@: %@ “%@”?",
+    "zh" : "批准 %@：%@「%@」？"
   },
   "Approve or deny it in the menu bar panel." : {
     "at" : [
@@ -1287,10 +1357,38 @@
   },
   "Approved: " : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:154"
+      "Sources/MopsyTray/Tray.swift:162"
     ],
     "en" : "Approved: ",
     "zh" : "已批准："
+  },
+  "Approved: %@" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/PanelModel.swift:162"
+    ],
+    "en" : "Approved: %@",
+    "zh" : "已批准：%@"
+  },
+  "Approve…" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:132"
+    ],
+    "en" : "Approve…",
+    "zh" : "批准…"
+  },
+  "Apps" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/DemoApps.swift:9"
+    ],
+    "en" : "Apps",
+    "zh" : "App"
+  },
+  "Apps by memory" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:133"
+    ],
+    "en" : "Apps by memory",
+    "zh" : "按内存排的 App"
   },
   "Ask" : {
     "at" : [
@@ -1568,10 +1666,17 @@
   },
   "Can't reach the D-Bus session bus (%@); retrying in 10 s. The panel and notifications still work" : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:77"
+      "Sources/MopsyTray/Tray.swift:85"
     ],
     "en" : "Can't reach the D-Bus session bus (%@); retrying in 10 s. The panel and notifications still work",
     "zh" : "连不上 D-Bus 会话总线（%@），10 秒后重试；面板和通知照常工作"
+  },
+  "Can't start mopsy-desktop: %@" : {
+    "at" : [
+      "Sources/mopsy/TrayDesktop.swift:49"
+    ],
+    "en" : "Can't start mopsy-desktop: %@",
+    "zh" : "打不开 mopsy-desktop：%@"
   },
   "Can't tell whether it's still needed. Clean it?" : {
     "at" : [
@@ -1592,7 +1697,8 @@
       "Sources/MopsyApp/PanelView.swift:227",
       "Sources/MopsyApp/PanelView.swift:240",
       "Sources/MopsyApp/Servers.swift:133",
-      "Sources/MopsyPanel/PanelStrings.swift:51"
+      "Sources/MopsyPanel/PanelStrings.swift:51",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:107"
     ],
     "en" : "Cancel",
     "zh" : "取消"
@@ -1702,10 +1808,18 @@
   },
   "Clean up all" : {
     "at" : [
-      "Sources/MopsyTray/TrayMenu.swift:55"
+      "Sources/MopsyTray/TrayMenu.swift:55",
+      "desktop/Sources/PanelSections/Sections.swift:220"
     ],
     "en" : "Clean up all",
     "zh" : "全部清理"
+  },
+  "Clean up all…" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:161"
+    ],
+    "en" : "Clean up all…",
+    "zh" : "全部清理…"
   },
   "Clean up “%@” · %@" : {
     "at" : [
@@ -1745,9 +1859,16 @@
   },
   "Cleaned up %@ item(s), about %@" : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:160"
+      "Sources/MopsyTray/Tray.swift:168"
     ],
     "en" : "Cleaned up %@ item(s), about %@",
+    "zh" : "已清理 %@ 项，约 %@"
+  },
+  "Cleaned up %@, about %@" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:233"
+    ],
+    "en" : "Cleaned up %@, about %@",
     "zh" : "已清理 %@ 项，约 %@"
   },
   "Cleaning" : {
@@ -1853,7 +1974,8 @@
     "at" : [
       "Sources/MopsyApp/Servers.swift:186",
       "Sources/MopsyApp/Servers.swift:195",
-      "Sources/MopsyPanel/PanelStrings.swift:47"
+      "Sources/MopsyPanel/PanelStrings.swift:47",
+      "desktop/Sources/PanelSections/Servers.swift:30"
     ],
     "en" : "Connecting…",
     "zh" : "连接中…"
@@ -1862,7 +1984,8 @@
     "at" : [
       "Sources/MopsyApp/PanelView.swift:658",
       "Sources/MopsyPlugins/ContainersPlugin.swift:10",
-      "Sources/MopsyPanel/PanelDemo.swift:60"
+      "Sources/MopsyPanel/PanelDemo.swift:60",
+      "desktop/Sources/PanelSections/Sections.swift:152"
     ],
     "en" : "Containers",
     "zh" : "容器"
@@ -1976,14 +2099,16 @@
   },
   "Demo mode: nothing was done to “%@”" : {
     "at" : [
-      "Sources/MopsyPanel/PanelDemo.swift:21"
+      "Sources/MopsyPanel/PanelDemo.swift:21",
+      "desktop/Sources/mopsy-desktop/DemoApps.swift:23"
     ],
     "en" : "Demo mode: nothing was done to “%@”",
     "zh" : "演示模式：没有真的执行「%@」"
   },
   "Denied" : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:153"
+      "Sources/MopsyTray/Tray.swift:161",
+      "desktop/Sources/mopsy-desktop/PanelModel.swift:161"
     ],
     "en" : "Denied",
     "zh" : "已拒绝"
@@ -1993,7 +2118,9 @@
       "Sources/MopsyTray/TrayMenu.swift:103",
       "Sources/MopsyApp/PanelView.swift:419",
       "Sources/MopsyApp/Servers.swift:213",
-      "Sources/MopsyPanel/PanelStrings.swift:16"
+      "Sources/MopsyPanel/PanelStrings.swift:16",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:133",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:249"
     ],
     "en" : "Deny",
     "zh" : "拒绝"
@@ -2014,7 +2141,8 @@
   },
   "Dev services and VMs" : {
     "at" : [
-      "Sources/MopsyApp/PanelView.swift:57"
+      "Sources/MopsyApp/PanelView.swift:57",
+      "desktop/Sources/PanelSections/Sections.swift:147"
     ],
     "en" : "Dev services and VMs",
     "zh" : "开发服务与虚拟机"
@@ -2056,7 +2184,8 @@
   },
   "Disk: developer caches" : {
     "at" : [
-      "Sources/MopsyApp/PanelView.swift:63"
+      "Sources/MopsyApp/PanelView.swift:63",
+      "desktop/Sources/PanelSections/Sections.swift:157"
     ],
     "en" : "Disk: developer caches",
     "zh" : "磁盘：开发缓存"
@@ -2155,6 +2284,13 @@
     "en" : "End",
     "zh" : "结束"
   },
+  "End %@?" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:218"
+    ],
+    "en" : "End %@?",
+    "zh" : "结束这 %@ 个残留？"
+  },
   "End session" : {
     "at" : [
       "Sources/MopsyPlugins/AgentsPlugin.swift:15"
@@ -2235,6 +2371,13 @@
     "en" : "Enter a model name first.",
     "zh" : "请先填写模型名。"
   },
+  "Esc closes" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:41"
+    ],
+    "en" : "Esc closes",
+    "zh" : "按 Esc 关闭"
+  },
   "Everyday" : {
     "at" : [
       "Sources/MopsyApp/OnboardingView.swift:31"
@@ -2291,6 +2434,13 @@
     ],
     "en" : "Failed: ",
     "zh" : "出错："
+  },
+  "Failed: %@" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:34"
+    ],
+    "en" : "Failed: %@",
+    "zh" : "出错：%@"
   },
   "Files" : {
     "at" : [
@@ -2378,6 +2528,13 @@
     "en" : "Found %@ leftover %@, about %@",
     "zh" : "发现 %@ 个残留进程，约 %@"
   },
+  "Frees about %@. Each can be started again." : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:219"
+    ],
+    "en" : "Frees about %@. Each can be started again.",
+    "zh" : "约腾出 %@。它们都可以重新启动。"
+  },
   "Froze %@; %@ of them appeared after the snapshot and were caught by the rescan" : {
     "at" : [
       "Sources/mopsy/main.swift:165"
@@ -2456,6 +2613,13 @@
     ],
     "en" : "Helpers left behind after an app restart",
     "zh" : "App 重启后残留的辅助进程"
+  },
+  "Hints only; nothing suggested for clean-up" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:118"
+    ],
+    "en" : "Hints only; nothing suggested for clean-up",
+    "zh" : "只有提示，没有建议清理的"
   },
   "History" : {
     "at" : [
@@ -2802,6 +2966,13 @@
     "en" : "Leave processes younger than %@ minutes alone",
     "zh" : "启动不到 %@ 分钟的不动"
   },
+  "Left-click the tray icon for the panel window (%@); right-click for the menu" : {
+    "at" : [
+      "Sources/mopsy/TrayDesktop.swift:26"
+    ],
+    "en" : "Left-click the tray icon for the panel window (%@); right-click for the menu",
+    "zh" : "左键点托盘图标打开面板窗口（%@），右键打开菜单"
+  },
   "Leftover processes" : {
     "at" : [
       "Sources/MopsyPlugins/LeftoversPlugin.swift:9"
@@ -2919,7 +3090,7 @@
   },
   "Lost the session bus; reconnecting in 10 s" : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:73"
+      "Sources/MopsyTray/Tray.swift:81"
     ],
     "en" : "Lost the session bus; reconnecting in 10 s",
     "zh" : "和会话总线的连接断了，10 秒后重连"
@@ -2956,7 +3127,8 @@
   "Memory" : {
     "at" : [
       "Sources/MopsyApp/PanelView.swift:276",
-      "Sources/MopsyPanel/PanelStrings.swift:9"
+      "Sources/MopsyPanel/PanelStrings.swift:9",
+      "desktop/Sources/PanelSections/Sections.swift:31"
     ],
     "en" : "Memory",
     "zh" : "内存"
@@ -3082,7 +3254,8 @@
   },
   "Memory pressure: %@" : {
     "at" : [
-      "Sources/MopsyApp/PanelView.swift:299"
+      "Sources/MopsyApp/PanelView.swift:299",
+      "desktop/Sources/PanelSections/Sections.swift:42"
     ],
     "en" : "Memory pressure: %@",
     "zh" : "内存压力 %@"
@@ -3143,6 +3316,13 @@
     ],
     "en" : "Mopsy %@ is available: run mopsy update (Homebrew: brew upgrade --cask mopsy)",
     "zh" : "有新版本 %@：在终端运行 mopsy update（Homebrew：brew upgrade --cask mopsy）"
+  },
+  "Mopsy %@ · demo" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:43"
+    ],
+    "en" : "Mopsy %@ · demo",
+    "zh" : "Mopsy %@ · 演示"
   },
   "Mopsy Settings" : {
     "at" : [
@@ -3500,6 +3680,13 @@
     "en" : "Not found; scan again",
     "zh" : "找不到这一项，请重新扫描"
   },
+  "Not leftovers; pause one when memory is tight" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:128"
+    ],
+    "en" : "Not leftovers; pause one when memory is tight",
+    "zh" : "不是垃圾；内存紧张时可以先暂停"
+  },
   "Not needed on Windows: run mopsy panel and it opens in the browser." : {
     "at" : [
       "Sources/mopsy/PanelDesktop.swift:38"
@@ -3533,14 +3720,16 @@
   "Nothing needs attention" : {
     "at" : [
       "Sources/MopsyTray/TrayMenu.swift:75",
-      "Sources/MopsyApp/Servers.swift:195"
+      "Sources/MopsyApp/Servers.swift:195",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:235"
     ],
     "en" : "Nothing needs attention",
     "zh" : "没有需要处理的东西"
   },
   "Nothing needs attention." : {
     "at" : [
-      "Sources/MopsyPanel/PanelStrings.swift:17"
+      "Sources/MopsyPanel/PanelStrings.swift:17",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:30"
     ],
     "en" : "Nothing needs attention.",
     "zh" : "没有发现需要处理的东西。"
@@ -3829,7 +4018,8 @@
   "Paging" : {
     "at" : [
       "Sources/MopsyApp/PanelView.swift:269",
-      "Sources/MopsyPanel/PanelStrings.swift:11"
+      "Sources/MopsyPanel/PanelStrings.swift:11",
+      "desktop/Sources/PanelSections/Sections.swift:38"
     ],
     "en" : "Paging",
     "zh" : "换页"
@@ -4086,9 +4276,17 @@
     "en" : "Quit…",
     "zh" : "退出…"
   },
+  "Reading…" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:70"
+    ],
+    "en" : "Reading…",
+    "zh" : "正在读取…"
+  },
   "Ready to clean" : {
     "at" : [
-      "Sources/MopsyApp/PanelView.swift:121"
+      "Sources/MopsyApp/PanelView.swift:121",
+      "desktop/Sources/PanelSections/Sections.swift:117"
     ],
     "en" : "Ready to clean",
     "zh" : "可以清理"
@@ -4251,6 +4449,13 @@
     "en" : "Resume “%@” (paused) · %@",
     "zh" : "继续「%@」（已暂停）· %@"
   },
+  "Risk: %@" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:212"
+    ],
+    "en" : "Risk: %@",
+    "zh" : "风险：%@"
+  },
   "Rules" : {
     "at" : [
       "Sources/MopsyApp/SettingsView.swift:12"
@@ -4331,7 +4536,8 @@
   "Running tasks" : {
     "at" : [
       "Sources/MopsyTray/TrayMenu.swift:65",
-      "Sources/MopsyPanel/PanelDemo.swift:49"
+      "Sources/MopsyPanel/PanelDemo.swift:49",
+      "desktop/Sources/PanelSections/Sections.swift:127"
     ],
     "en" : "Running tasks",
     "zh" : "正在跑的任务"
@@ -4423,7 +4629,8 @@
   },
   "Scanning… the first pass can take a few seconds." : {
     "at" : [
-      "Sources/MopsyPanel/PanelStrings.swift:18"
+      "Sources/MopsyPanel/PanelStrings.swift:18",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:29"
     ],
     "en" : "Scanning… the first pass can take a few seconds.",
     "zh" : "正在扫描…第一次可能要十几秒。"
@@ -4444,10 +4651,18 @@
   },
   "Servers" : {
     "at" : [
-      "Sources/MopsyApp/Servers.swift:156"
+      "Sources/MopsyApp/Servers.swift:156",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:207"
     ],
     "en" : "Servers",
     "zh" : "服务器"
+  },
+  "Services and VMs you started; stopping them frees memory" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:148"
+    ],
+    "en" : "Services and VMs you started; stopping them frees memory",
+    "zh" : "你启动的服务和虚拟机，停掉就能腾出内存"
   },
   "Services, simulators and VMs you started; stopping them frees memory" : {
     "at" : [
@@ -4455,6 +4670,13 @@
     ],
     "en" : "Services, simulators and VMs you started; stopping them frees memory",
     "zh" : "你启动的服务、模拟器和虚拟机，停掉就能腾出内存"
+  },
+  "Sessions and local models" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:142"
+    ],
+    "en" : "Sessions and local models",
+    "zh" : "会话和本地模型"
   },
   "Sessions and local models; memory counted in apps above" : {
     "at" : [
@@ -4738,7 +4960,8 @@
   },
   "Swap" : {
     "at" : [
-      "Sources/MopsyPanel/PanelStrings.swift:10"
+      "Sources/MopsyPanel/PanelStrings.swift:10",
+      "desktop/Sources/PanelSections/Sections.swift:34"
     ],
     "en" : "Swap",
     "zh" : "交换区"
@@ -5014,14 +5237,14 @@
   },
   "The tray host refused the registration: %@" : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:125"
+      "Sources/MopsyTray/Tray.swift:133"
     ],
     "en" : "The tray host refused the registration: %@",
     "zh" : "托盘宿主拒绝了注册：%@"
   },
   "The tray is already running; opening the panel: " : {
     "at" : [
-      "Sources/mopsy/TrayCommand.swift:35"
+      "Sources/mopsy/TrayCommand.swift:38"
     ],
     "en" : "The tray is already running; opening the panel: ",
     "zh" : "托盘已经在运行，打开面板："
@@ -5104,6 +5327,13 @@
     "en" : "This build has no installer; reinstall with the command in the README.",
     "zh" : "这个版本没有带安装脚本，请从 README 里的命令重新安装。"
   },
+  "This can lose unsaved data." : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:210"
+    ],
+    "en" : "This can lose unsaved data.",
+    "zh" : "这个操作可能丢失未保存的数据。"
+  },
   "This can lose unsaved data. Go ahead?" : {
     "at" : [
       "Sources/MopsyPanel/PanelStrings.swift:23"
@@ -5127,7 +5357,7 @@
   },
   "This desktop has no tray host (StatusNotifierWatcher), so there is no icon yet; the panel and notifications still work, and the icon appears as soon as a host starts. GNOME needs the \"AppIndicator and KStatusNotifierItem Support\" extension (Ubuntu ships it)." : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:105"
+      "Sources/MopsyTray/Tray.swift:113"
     ],
     "en" : "This desktop has no tray host (StatusNotifierWatcher), so there is no icon yet; the panel and notifications still work, and the icon appears as soon as a host starts. GNOME needs the \"AppIndicator and KStatusNotifierItem Support\" extension (Ubuntu ships it).",
     "zh" : "这个桌面没有托盘宿主（StatusNotifierWatcher），所以暂时看不到图标；面板和通知照常工作，宿主一出现就会自动显示。GNOME 需要「AppIndicator and KStatusNotifierItem Support」扩展（Ubuntu 自带）。"
@@ -5181,6 +5411,13 @@
     "en" : "This may lose unsaved data.",
     "zh" : "这个操作可能丢失未保存的数据。"
   },
+  "This needs your confirmation first" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/PanelModel.swift:160"
+    ],
+    "en" : "This needs your confirmation first",
+    "zh" : "需要先确认"
+  },
   "This page has no access token. Open the address mopsy panel printed." : {
     "at" : [
       "Sources/MopsyPanel/PanelStrings.swift:27"
@@ -5211,8 +5448,9 @@
   },
   "This request was already answered or has expired" : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:151",
-      "Sources/MopsyPanel/Panel.swift:226"
+      "Sources/MopsyTray/Tray.swift:159",
+      "Sources/MopsyPanel/Panel.swift:226",
+      "desktop/Sources/mopsy-desktop/PanelModel.swift:159"
     ],
     "en" : "This request was already answered or has expired",
     "zh" : "这个请求已经处理过或过期了"
@@ -5282,7 +5520,7 @@
   },
   "Tray icon registered (%@)" : {
     "at" : [
-      "Sources/MopsyTray/Tray.swift:122"
+      "Sources/MopsyTray/Tray.swift:130"
     ],
     "en" : "Tray icon registered (%@)",
     "zh" : "托盘图标已注册（%@）"
@@ -5300,6 +5538,13 @@
     ],
     "en" : "Undoable: pause tasks, unload models",
     "zh" : "可撤销的操作：暂停任务、卸载本地模型"
+  },
+  "Unknown argument: %@" : {
+    "at" : [
+      "Sources/MopsyPanel/DesktopPanel.swift:83"
+    ],
+    "en" : "Unknown argument: %@",
+    "zh" : "不认识的参数：%@"
   },
   "Unload" : {
     "at" : [
@@ -5322,6 +5567,13 @@
     ],
     "en" : "Unloaded %@",
     "zh" : "已卸载 %@"
+  },
+  "Unreachable" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Servers.swift:29"
+    ],
+    "en" : "Unreachable",
+    "zh" : "连不上"
   },
   "Until then, press ⌘ Space and search for “Mopsy” to open this window." : {
     "at" : [
@@ -5400,6 +5652,13 @@
     "en" : "Usage: mopsy serve --stdio (run by Mopsy on another machine over SSH; not meant to be run by hand)",
     "zh" : "用法：mopsy serve --stdio（给另一台机器上的 Mopsy 通过 SSH 调用，平时不用手动运行）"
   },
+  "Usage: mopsy-desktop [--popup] [--at X,Y] [--demo]\n  Mopsy's panel as a native window. mopsy tray normally opens it when you click the tray icon.\n  --popup     the tray popup: no title bar, closes when it loses focus or on Esc\n  --at X,Y    where the click was, in screen pixels (X11 only; on Wayland the desktop places windows)\n  --demo      made-up data; nothing on this computer is acted on" : {
+    "at" : [
+      "Sources/MopsyPanel/DesktopPanel.swift:108"
+    ],
+    "en" : "Usage: mopsy-desktop [--popup] [--at X,Y] [--demo]\n  Mopsy's panel as a native window. mopsy tray normally opens it when you click the tray icon.\n  --popup     the tray popup: no title bar, closes when it loses focus or on Esc\n  --at X,Y    where the click was, in screen pixels (X11 only; on Wayland the desktop places windows)\n  --demo      made-up data; nothing on this computer is acted on",
+    "zh" : "用法：mopsy-desktop [--popup] [--at X,Y] [--demo]\n  Mopsy 面板的原生窗口。通常由 mopsy tray 在你点托盘图标时打开。\n  --popup     托盘弹出窗：没有标题栏，失去焦点或按 Esc 就关闭\n  --at X,Y    点击的位置（屏幕像素，仅 X11；Wayland 由桌面决定窗口位置）\n  --demo      演示数据，不会对这台电脑做任何事"
+  },
   "Use on or off" : {
     "at" : [
       "Sources/mopsy/ConfigCommand.swift:31",
@@ -5425,7 +5684,9 @@
   },
   "Uses about %@. You can start it again later if you need it." : {
     "at" : [
-      "Sources/MopsyApp/Servers.swift:100"
+      "Sources/MopsyApp/Servers.swift:100",
+      "desktop/Sources/PanelSections/Servers.swift:96",
+      "desktop/Sources/PanelSections/Sections.swift:211"
     ],
     "en" : "Uses about %@. You can start it again later if you need it.",
     "zh" : "约占 %@。之后需要的话可以重新启动它。"
@@ -5474,7 +5735,8 @@
   },
   "Waiting for you" : {
     "at" : [
-      "Sources/MopsyPanel/PanelStrings.swift:13"
+      "Sources/MopsyPanel/PanelStrings.swift:13",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:123"
     ],
     "en" : "Waiting for you",
     "zh" : "等你批准"
@@ -5584,6 +5846,13 @@
     ],
     "en" : "Why: ",
     "zh" : "理由："
+  },
+  "Why: %@" : {
+    "at" : [
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:127"
+    ],
+    "en" : "Why: %@",
+    "zh" : "理由：%@"
   },
   "With two or more items, the menu bar switches to a compact two-row style: M is memory, S is swap, C is CPU, and the color of the bar on the left shows memory pressure. On a MacBook with a notch, macOS hides icons that don’t fit, and the more items you show, the more likely the icon is hidden." : {
     "at" : [
@@ -5780,7 +6049,8 @@
   },
   "expects %@" : {
     "at" : [
-      "Sources/MopsyApp/PanelView.swift:449"
+      "Sources/MopsyApp/PanelView.swift:449",
+      "desktop/Sources/PanelSections/Sections.swift:195"
     ],
     "en" : "expects %@",
     "zh" : "预计 %@"
@@ -5809,14 +6079,16 @@
   "high priority" : {
     "at" : [
       "Sources/MopsyApp/PanelView.swift:444",
-      "Sources/MopsyPanel/PanelStrings.swift:33"
+      "Sources/MopsyPanel/PanelStrings.swift:33",
+      "desktop/Sources/PanelSections/Sections.swift:193"
     ],
     "en" : "high priority",
     "zh" : "高优先级"
   },
   "idle" : {
     "at" : [
-      "Sources/MopsyPanel/PanelStrings.swift:36"
+      "Sources/MopsyPanel/PanelStrings.swift:36",
+      "desktop/Sources/PanelSections/Sections.swift:176"
     ],
     "en" : "idle",
     "zh" : "空闲"
@@ -5859,7 +6131,8 @@
   },
   "low" : {
     "at" : [
-      "Sources/MopsyApp/PanelView.swift:269"
+      "Sources/MopsyApp/PanelView.swift:269",
+      "desktop/Sources/PanelSections/Sections.swift:38"
     ],
     "en" : "low",
     "zh" : "很少"
@@ -5867,7 +6140,8 @@
   "low priority" : {
     "at" : [
       "Sources/MopsyApp/PanelView.swift:444",
-      "Sources/MopsyPanel/PanelStrings.swift:32"
+      "Sources/MopsyPanel/PanelStrings.swift:32",
+      "desktop/Sources/PanelSections/Sections.swift:192"
     ],
     "en" : "low priority",
     "zh" : "低优先级"
@@ -5902,10 +6176,17 @@
   },
   "mopsy panel is already running (pid %@). Stop it with mopsy panel --stop, then start the tray.\n" : {
     "at" : [
-      "Sources/mopsy/TrayCommand.swift:39"
+      "Sources/mopsy/TrayCommand.swift:42"
     ],
     "en" : "mopsy panel is already running (pid %@). Stop it with mopsy panel --stop, then start the tray.\n",
     "zh" : "mopsy panel 已经在运行（pid %@）。先用 mopsy panel --stop 停止它，再启动托盘。\n"
+  },
+  "mopsy-desktop not found: clicking the tray icon opens the menu, and the panel opens in the browser" : {
+    "at" : [
+      "Sources/mopsy/TrayDesktop.swift:18"
+    ],
+    "en" : "mopsy-desktop not found: clicking the tray icon opens the menu, and the panel opens in the browser",
+    "zh" : "没找到 mopsy-desktop，点托盘图标会打开菜单，面板在浏览器里打开"
   },
   "mopsy: find and clean up leftover processes. Read-only by default; it never ends a process unless asked.\n  mopsy sweep                    Dry run: list leftover processes that can be cleaned and the memory they hold\n  mopsy sweep --yes              Clean for real, then print a one-line summary (--json for scripts)\n  mopsy history [count]          Recent cleanups\n  mopsy --version                Version\n  mopsy                          List findings (filtered by Mopsy's settings)\n  mopsy --all                    Also show reasons for orphaned command-line processes under \"Info only\"\n  mopsy --plan                   Also print each cleanable item's identity and cleanup steps\n  mopsy --json                   Output JSON for scripts and agents\n  mopsy --defaults               Ignore the settings file and use the default rules\n  mopsy --min-age SECONDS        Leave processes younger than this alone\n  mopsy --lang CODE              Language for this run: en, zh, zh-Hant, ja, ko, es, fr, de, pt-BR, ru (default: settings)\n  mopsy docker                   Docker / OrbStack containers: resources, idle or not, emulated or not\n  mopsy docker stop PROJECT      Stop all containers of a compose project (keeps containers and volumes; logged)\n  mopsy docker start NAME...     Start containers again\n  mopsy status                   Memory, swap, paging and the biggest users\n  mopsy disk                     Developer caches Mopsy can clean (npm, pip, Homebrew, Xcode…); clean with mopsy act ID clean|trash --yes\n  mopsy update [--check]         Update to the latest release (Homebrew installs: brew upgrade)\n  mopsy remove --yes             Uninstall the app and CLI (keeps settings and history)\n  mopsy ask \"question\"           Ask the built-in assistant (your own model; set it up in Settings → Assistant); --steps shows its tool calls; mopsy ask --set-key stores the key from stdin\n  mopsy config [KEY [VALUE]]     Show or change settings (assistant, daily token limit, agent permissions, language); no arguments lists them\n  mopsy tray                     Linux tray icon: memory use on the icon; approve requests, clean leftovers and pause tasks from its menu\n  mopsy remote                   Manage other machines over SSH: mopsy remote add NAME [TARGET], then mopsy remote shows them all\n  mopsy panel                    Open the panel in a browser (for Linux and remote machines; --install adds it to the app menu, --stop stops it)\n  mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp config prints setup\n  mopsy plugins                  List plugins, the permissions they declare, and whether they are on\n  mopsy resources                List resources from all plugins and their actions (--json, --plugin id, --others)\n  mopsy act RESOURCE-ID ACTION   Run an action; anything riskier than \"undoable\" needs --yes\n  mopsy id PID                   Print a process identity (pid + start time)\n  mopsy reap PID START-TIME      End a process tree. Refuses if the start time does not match\nSettings file: %@" : {
     "at" : [
@@ -5930,7 +6211,8 @@
   },
   "no leftovers" : {
     "at" : [
-      "Sources/MopsyApp/Servers.swift:181"
+      "Sources/MopsyApp/Servers.swift:181",
+      "desktop/Sources/PanelSections/Servers.swift:26"
     ],
     "en" : "no leftovers",
     "zh" : "没有残留"
@@ -5951,7 +6233,8 @@
   },
   "none" : {
     "at" : [
-      "Sources/MopsyApp/PanelView.swift:267"
+      "Sources/MopsyApp/PanelView.swift:267",
+      "desktop/Sources/PanelSections/Sections.swift:34"
     ],
     "en" : "none",
     "zh" : "未用"
@@ -5967,21 +6250,24 @@
   },
   "other user" : {
     "at" : [
-      "Sources/MopsyPanel/PanelStrings.swift:34"
+      "Sources/MopsyPanel/PanelStrings.swift:34",
+      "desktop/Sources/PanelSections/Sections.swift:178"
     ],
     "en" : "other user",
     "zh" : "其他用户"
   },
   "over SSH; add with mopsy remote add" : {
     "at" : [
-      "Sources/MopsyApp/Servers.swift:157"
+      "Sources/MopsyApp/Servers.swift:157",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:208"
     ],
     "en" : "over SSH; add with mopsy remote add",
     "zh" : "通过 SSH；mopsy remote add 添加"
   },
   "paused" : {
     "at" : [
-      "Sources/MopsyPanel/PanelStrings.swift:37"
+      "Sources/MopsyPanel/PanelStrings.swift:37",
+      "desktop/Sources/PanelSections/Sections.swift:175"
     ],
     "en" : "paused",
     "zh" : "已暂停"
@@ -6071,7 +6357,8 @@
       "Sources/MopsyApp/PanelView.swift:148",
       "Sources/MopsyApp/PanelView.swift:208",
       "Sources/MopsyApp/PanelView.swift:220",
-      "Sources/mopsy/main.swift:248"
+      "Sources/mopsy/main.swift:248",
+      "desktop/Sources/PanelSections/Sections.swift:233"
     ],
     "en" : "%@ item / %@ items",
     "zh" : ""
@@ -6083,6 +6370,15 @@
       "Sources/mopsy/SweepCommands.swift:76"
     ],
     "en" : "%@ leftover process / %@ leftover processes",
+    "zh" : ""
+  },
+  "plural|leftover|leftovers" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Servers.swift:25",
+      "desktop/Sources/PanelSections/Sections.swift:119",
+      "desktop/Sources/PanelSections/Sections.swift:218"
+    ],
+    "en" : "%@ leftover / %@ leftovers",
     "zh" : ""
   },
   "plural|local connection|local connections" : {
@@ -6123,7 +6419,8 @@
       "Sources/MopsyPlugins/AppsPlugin.swift:41",
       "Sources/MopsyPlugins/AppsPlugin.swift:64",
       "Sources/MopsyPlugins/AgentsPlugin.swift:29",
-      "Sources/MopsyPlugins/AgentsPlugin.swift:49"
+      "Sources/MopsyPlugins/AgentsPlugin.swift:49",
+      "desktop/Sources/mopsy-desktop/DemoApps.swift:17"
     ],
     "en" : "%@ process / %@ processes",
     "zh" : ""
@@ -6222,6 +6519,13 @@
     "en" : "read-only",
     "zh" : "只读"
   },
+  "registered by an agent" : {
+    "at" : [
+      "desktop/Sources/PanelSections/Sections.swift:196"
+    ],
+    "en" : "registered by an agent",
+    "zh" : "agent 登记"
+  },
   "reversible" : {
     "at" : [
       "Sources/MopsyKit/Model.swift:46"
@@ -6308,7 +6612,8 @@
   },
   "system" : {
     "at" : [
-      "Sources/MopsyPanel/PanelStrings.swift:35"
+      "Sources/MopsyPanel/PanelStrings.swift:35",
+      "desktop/Sources/PanelSections/Sections.swift:177"
     ],
     "en" : "system",
     "zh" : "系统"
