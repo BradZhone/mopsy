@@ -30,6 +30,12 @@ public final class Panel {
     private var scanning = false
     /// Servers managed over SSH (`mopsy remote`), shown next to this machine. Nil: this machine only.
     public var hub: RemoteHub?
+    /// Where each full collection is also written, for another process to show at once (the tray writes it; the
+    /// Linux desktop panel, started on a click, reads it while its own first pass runs). Owner-only.
+    public var sharedCollection: URL?
+    public static var sharedCollectionFile: URL { Paths.supportDir.appendingPathComponent("panel-collection.json") }
+
+    struct Shared: Codable { let at: Date; let resources: [Resource]; let failures: [String: String] }
 
     /// Machine reads, swappable for the demo and tests.
     public struct Machine {
@@ -138,7 +144,9 @@ public final class Panel {
         if start {
             scan.async { [self] in
                 let fresh = machine.collect(registry, settings(), nil)
-                lock.lock(); cached = (Date(), fresh.resources, fresh.failures); scanning = false; lock.unlock()
+                let at = Date()
+                lock.lock(); cached = (at, fresh.resources, fresh.failures); scanning = false; lock.unlock()
+                if let url = sharedCollection { Self.write(Shared(at: at, resources: fresh.resources, failures: fresh.failures), to: url) }
             }
         }
         return c.map { ($0.resources, $0.failures, start || scanning) }
@@ -300,6 +308,31 @@ public final class Panel {
     /// panel); the Windows flyout and the Linux desktop panel pass `confirmed` after their own explicit confirmation.
     public func answer(_ id: String, approve: Bool, confirmed: Bool = false) -> Answer {
         work.sync { decide(id, approve: approve, confirmed: confirmed) }
+    }
+
+    /// Shows what another process collected less than `maxAge` ago until this one's own first pass is done. Its
+    /// resources are only displayed: an action always collects its plugin again first, here.
+    @discardableResult
+    public func preload(from url: URL = Panel.sharedCollectionFile, maxAge: TimeInterval = 120, now: Date = Date()) -> Bool {
+        let dec = JSONDecoder()
+        dec.dateDecodingStrategy = .iso8601
+        guard let data = try? Data(contentsOf: url), data.count < 16 << 20,
+              let s = try? dec.decode(Shared.self, from: data), now.timeIntervalSince(s.at) < maxAge, s.at <= now else { return false }
+        lock.lock(); defer { lock.unlock() }
+        if cached == nil { cached = (s.at, s.resources, s.failures) }
+        return true
+    }
+
+    static func write(_ s: Shared, to url: URL) {
+        let enc = JSONEncoder()
+        enc.dateEncodingStrategy = .iso8601
+        guard let data = try? enc.encode(s) else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // Created owner-only before anything is written: it lists the user's processes and their folders.
+        let tmp = url.appendingPathExtension("tmp")
+        try? FileManager.default.removeItem(at: tmp)
+        guard FileManager.default.createFile(atPath: tmp.path, contents: data, attributes: [.posixPermissions: 0o600]) else { return }
+        _ = try? FileManager.default.replaceItemAt(url, withItemAt: tmp)
     }
 
     /// Starts a collection now if the last one is older than `maxAge`, without waiting for it.

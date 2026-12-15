@@ -66,7 +66,8 @@ final class PanelModel: SwiftCrossUI.ObservableObject {
             panel = Panel(registry: PluginRegistry(Builtins.plugins()), version: desktopVersion)
             hub = RemoteHub()
         }
-        // The first collection takes a moment; start it before the window is built.
+        // What the tray collected a moment ago shows at once; the window's own first pass replaces it.
+        if !demo { panel.preload() }
         panel.refreshSoon()
     }
 

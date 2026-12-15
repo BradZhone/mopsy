@@ -116,3 +116,25 @@ import Testing
         #expect(p.handle(get("/api/hosts", token: nil)).status == 401)
     }
 }
+
+@Suite struct SharedCollectionTests {
+    @Test func aFreshCollectionFromAnotherProcessShowsAtOnce() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("mopsy-shared-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let r = Resource(plugin: "leftovers", localID: "1", kind: .processTree, title: "next dev")
+        Panel.write(.init(at: Date().addingTimeInterval(-5), resources: [r], failures: [:]), to: url)
+        #if !os(Windows)
+        let mode = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber
+        #expect(mode?.intValue == 0o600)
+        #endif
+        let p = Panel(registry: PluginRegistry([]), settings: { Settings() }, journal: nil, pending: PendingActionStore(url: nil),
+                      tasks: AgentTaskStore(url: nil), machine: PanelDemo.machine())
+        #expect(p.preload(from: url))
+        #expect(p.collection(maxAge: .infinity)?.resources.map(\.title) == ["next dev"])
+        // Too old, or from the future: ignored.
+        let q = Panel(registry: PluginRegistry([]), settings: { Settings() }, journal: nil, pending: PendingActionStore(url: nil),
+                      tasks: AgentTaskStore(url: nil), machine: PanelDemo.machine())
+        #expect(!q.preload(from: url, maxAge: 1))
+        #expect(!q.preload(from: url, now: Date().addingTimeInterval(-60)))
+    }
+}

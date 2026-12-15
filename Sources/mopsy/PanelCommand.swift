@@ -42,6 +42,10 @@ enum PanelCommand {
             : Panel(registry: PluginRegistry(Builtins.plugins()), version: SweepCommands.version)
         panel.port = server.port
         panel.hub = demo ? PanelDemo.hub() : RemoteHub()
+        #if os(Linux)
+        // The tray's collections, for the desktop panel window to show the moment it opens.
+        if tray && !demo { panel.sharedCollection = Panel.sharedCollectionFile }
+        #endif
         if !demo { Running(pid: getpid(), start: startTime(of: getpid()) ?? Date(), port: server.port, token: panel.token, tray: tray ? true : nil).save() }
 
         print(tr("Mopsy 面板：", "Mopsy panel: ") + panel.url)

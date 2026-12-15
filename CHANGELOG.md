@@ -4,6 +4,9 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+- Linux: the desktop panel shows what the tray collected a moment ago as soon as it opens, instead of waiting a few
+  seconds for its own first scan (which then replaces it).
+
 ## [1.5.0] - 2026-12-15
 
 - **Native panels on Linux and Windows.** Click the tray icon and a native panel opens next to it, as on the Mac:
