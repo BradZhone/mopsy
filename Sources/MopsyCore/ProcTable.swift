@@ -23,6 +23,8 @@ public struct Proc {
     public var footprint: UInt64 = 0
     public var cpuNanos: UInt64 = 0
     public var readable = false
+    /// Linux: part of a systemd service (its cgroup is a .service unit), which systemd keeps running on purpose.
+    public var systemdService = false
 
     public var identity: ProcIdentity { ProcIdentity(pid: pid, startTime: startTime) }
     public var commandLine: String { argv.isEmpty ? (path.isEmpty ? comm : path) : argv.joined(separator: " ") }

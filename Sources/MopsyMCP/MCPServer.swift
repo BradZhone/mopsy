@@ -139,7 +139,7 @@ public final class MCPServer {
              ["task_id": ["type": "string"], "pid": ["type": "integer"]], required: ["task_id"]),
         tool("release_task", "Remove a registered task when it is finished.", ["task_id": ["type": "string"]], required: ["task_id"]),
         tool("list_tasks", "Tasks agents have registered and that are still running.", [:], readOnly: true),
-        tool("request_action", "Ask Mopsy to act on a resource (for example end a leftover, pause a task, unload a model). Runs at once if the user allowed agents to; otherwise returns status pending and the user decides in the menu bar.",
+        tool("request_action", "Ask Mopsy to act on a resource (for example end a leftover, pause a task, unload a model). Runs at once if the user allowed agents to; otherwise returns status pending and the user decides in Mopsy's panel (the menu bar on a Mac, the tray icon on Linux and Windows).",
              ["id": ["type": "string"], "action": ["type": "string"], "reason": ["type": "string", "description": "Why, in one sentence the user will see"]],
              required: ["id", "action"], destructive: true),
         tool("get_request", "Status of a pending request from request_action: pending, approved, denied, done, failed or expired.",
@@ -265,7 +265,7 @@ public final class MCPServer {
             let p = pending.add(PendingAction(resourceID: id, action: action, actionTitle: a.title, resourceTitle: r.title,
                                               risk: a.risk, agent: client, reason: reason))
             return ["status": "pending", "request_id": p.id,
-                    "message": "Waiting for the user to approve this in the Mopsy menu bar. Tell them, then check get_request."]
+                    "message": "Waiting for the user to approve this in Mopsy (the menu bar on a Mac, the tray icon on Linux and Windows). Tell them, then check get_request."]
         }
         return ["status": o.status.rawValue, "message": o.message, "freed_bytes": o.freedBytes]
     }

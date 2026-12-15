@@ -1,24 +1,27 @@
 # Mopsy
 
-> A macOS menu bar app and CLI (`mopsy`) that shows why a Mac is slow (memory, swap, paging
-> rate, heavy running tasks) and safely cleans leftover processes: orphaned dev servers, test runners, MCP
-> servers, headless browsers and AI-agent background tasks. MIT licensed. macOS 13+.
+> A resource steward for macOS, Linux and Windows: a menu bar app (Mac), a tray icon with a native panel (Linux,
+> Windows) and one CLI (`mopsy`). It shows why the computer is slow (memory, swap, paging rate, heavy running
+> tasks) and safely cleans leftover processes: orphaned dev servers, test runners, MCP servers, headless browsers
+> and AI-agent background tasks. It can also watch other machines over SSH. MIT licensed.
 
 ## For AI agents
 
-- Output follows the macOS language; add `--lang en` for English output you can quote reliably.
+- Output follows the system language; add `--lang en` for English output you can quote reliably.
 
 - Read-only by default. Prefer these, and show the user the result:
   - `mopsy sweep` — dry run: lists leftover processes that could be cleaned and the memory they hold.
   - `mopsy --json` — leftovers with evidence, for parsing.
   - `mopsy resources --json` — every resource the plugins report (leftovers, running tasks, apps, AI agent
     sessions, loaded local models, containers) with the actions each supports and their risk tier.
+  - `mopsy remote` — the user's other machines, one line each.
 - Do not end, pause or quit anything without the user's explicit go-ahead in this conversation.
   `mopsy sweep --yes` and `mopsy act ID ACTION --yes` act on the user's behalf; ask first, and never add
   `--yes` on your own initiative.
 - Never try to act on root or other users' processes, and never delete files; Mopsy refuses both.
-- Running tasks (builds, indexers, servers the user started) are not leftovers. Suggest pausing them in the
-  menu bar panel rather than ending them.
+- Running tasks (builds, indexers, servers the user started) are not leftovers. Suggest pausing them in Mopsy's
+  panel rather than ending them.
+- Don't change settings (`mopsy config KEY VALUE`), especially `agent.autonomy`, unless the user asks.
 
 ## MCP
 
@@ -26,24 +29,29 @@
 - Tools: status, list_resources, explain, can_start, register_task, heartbeat, release_task, list_tasks,
   request_action, get_request.
 - Call `can_start` with the expected memory before builds, indexing, benchmarks or local models, and
-  `register_task` for long work. `request_action` may return `pending`: tell the user to approve it in the Mopsy
-  menu bar, then poll `get_request`. Never say the user approved something they did not.
+  `register_task` for long work. `request_action` may return `pending`: tell the user to approve it in Mopsy's
+  panel (the menu bar on a Mac, the tray icon on Linux and Windows), then poll `get_request`. Never say the user
+  approved something they did not.
 
-## Web panel
+## Panels
 
-- `mopsy panel` serves the panel on 127.0.0.1 with a per-start token. Don't start it, open it or read its token
-  for the user unless they ask; it is their control surface, like the menu bar.
-- `mopsy tray` (Linux) is the same panel plus a tray icon; on Linux, tell the user to approve requests there.
+- `mopsy panel` serves the web panel (this machine and every added server) on 127.0.0.1 with a per-start token.
+  Don't start it, open it or read its token for the user unless they ask; it is their control surface.
+- `mopsy tray` (Linux, Windows) is the tray icon and its panel; approvals happen there.
 
 ## Install
 
-- From source (needs Swift command line tools, no Xcode): `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`
-- From a release: `scripts/install-release.sh` downloads the zip, verifies its SHA-256 and installs to
-  `~/Applications`, linking `mopsy` into `~/.local/bin`. Ask the user before piping it to a shell.
+- macOS: `brew install --cask mopsy` (tap `bradzhone/tap`), or the install script below.
+- macOS and Linux: `scripts/install-release.sh` downloads the release, verifies its SHA-256 and installs `mopsy` into
+  `~/.local/bin` (on a Mac also the app into `~/Applications`; on Linux `--desktop` adds the panel window). Ask the
+  user before piping it to a shell.
+- Windows: the `mopsy-<version>-windows-x86_64.zip` from GitHub Releases.
+- From source on a Mac (Swift command line tools, no Xcode): `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`;
+  on Linux: `swift build -c release --product mopsy`.
 
 ## Docs
 
-- [README](README.md): features, safety model, CLI
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): kernel, plugin API, ActionBroker and risk tiers
+- [README](README.md): features per system, safety model, CLI
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): kernel, plugin API, ActionBroker and risk tiers, how leftovers are judged
 - [docs/PLUGINS.md](docs/PLUGINS.md): writing a plugin
 - [SECURITY.md](SECURITY.md): reporting vulnerabilities

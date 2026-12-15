@@ -1,6 +1,6 @@
 # Contributing to Mopsy
 
-Thanks for helping improve Mopsy. It is a native macOS utility that can inspect processes and send signals to processes owned by the current user, so changes must favor explicit behavior and safe failure over clever automation.
+Thanks for helping improve Mopsy. It is a native utility for macOS, Linux and Windows that can inspect processes and send signals to processes owned by the current user, so changes must favor explicit behavior and safe failure over clever automation.
 
 ## Before opening a pull request
 
@@ -14,15 +14,15 @@ Thanks for helping improve Mopsy. It is a native macOS utility that can inspect 
 
 Requirements:
 
-- macOS 13 or later
-- Swift Command Line Tools (Xcode is not required)
-- Apple Silicon is the primary tested architecture
+- macOS 13 or later with the Swift Command Line Tools (Xcode is not required), or Linux with Swift 6.1
+  (Windows builds run in CI, `windows.yml`, with the Swift toolchain for Windows)
+- CI builds and tests every push on macOS (Apple Silicon), Linux (x86_64 and aarch64) and Windows x64
 
 ```bash
 swift build
 swift test
 ./scripts/regression.sh
-./scripts/build-app.sh
+./scripts/build-app.sh   # macOS: dist/Mopsy.app
 ```
 
 The regression script starts throwaway processes under `/tmp/psv-reg`, verifies classification and cleanup, and removes them on exit. It must not be changed to target existing user processes.
@@ -87,4 +87,17 @@ A useful pull request includes:
 1. A short explanation of the user-visible behavior.
 2. Tests for changed classification, identity, signal, or persistence behavior.
 3. The exact commands run and their results.
-4. Notes about macOS version, architecture, and any permission requirements.
+4. The systems you tried it on (OS, version, architecture), and any permission requirements.
+
+## Releases
+
+Changes land on `main` and go under **Unreleased** in `CHANGELOG.md`; merging doesn't release anything.
+
+- **Minor releases (1.x.0)** come about once a month, when Unreleased holds something worth updating for.
+- **Patch releases (1.x.y)** only for a security issue, a crash, data loss or a regression that blocks people, and
+  as soon as the fix is verified.
+- Each release: CI green on all four workflows (macOS, Linux, Windows, Secrets), `VERSION` and
+  `desktop/Sources/mopsy-desktop/Version.swift` bumped, `docs/releases/<version>.md` written, then the tag; the
+  release workflow builds every platform's packages, and `scripts/update-tap.sh` updates Homebrew.
+
+The app looks for a new release at most once a day, so fewer releases also mean fewer update prompts.

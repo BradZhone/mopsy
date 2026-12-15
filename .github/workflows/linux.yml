@@ -45,6 +45,28 @@ jobs:
           if kill -0 "$pid" 2>/dev/null && [ "$(cut -d' ' -f3 /proc/$pid/stat)" != Z ]; then echo "still running"; exit 1; fi
           echo "reaped $pid"
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","arguments":{}}}' | $B mcp | head -c 400
+      - name: Leftovers adopted by the user's systemd (a child subreaper) are found
+        run: |
+          # A stand-in for `systemd --user`: a normal user's process named systemd, started by pid 1, that adopts orphans.
+          cat > /tmp/systemd.c <<'EOF'
+          #include <sys/prctl.h>
+          #include <unistd.h>
+          #include <stdlib.h>
+          int main(void) {
+              prctl(PR_SET_CHILD_SUBREAPER, 1);
+              if (fork() == 0) { execl("/bin/bash", "bash", "-c", "exec -a 'python3 -m http.server 8001' sleep 600 &", (char *)0); _exit(1); }
+              for (;;) pause();
+          }
+          EOF
+          mkdir -p /tmp/sr && clang -o /tmp/sr/systemd /tmp/systemd.c
+          cp .build/release/mopsy /tmp/sr/mopsy && chmod -R a+rx /tmp/sr
+          useradd -m tester
+          su tester -c '( cd /tmp && nohup /tmp/sr/systemd >/dev/null 2>&1 & )'; sleep 2
+          ps -o pid,ppid,user,comm,args -u tester
+          out=$(su tester -c 'cd /tmp && MOPSY_LANG=en /tmp/sr/mopsy resources --plugin leftovers')
+          echo "$out"
+          pkill -u tester || true
+          echo "$out" | grep -q "http.server 8001"
       - name: Smoke test the web panel
         run: |
           B=.build/release/mopsy

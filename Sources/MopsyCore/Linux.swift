@@ -82,6 +82,12 @@ extension ProcTable {
             }
             out.append(p)
         }
+        // Orphans adopted by the user's systemd count as under pid 1, and services count as managed; see Subreaper.
+        let managers = Set(out.filter { Subreaper.isUserManager(comm: $0.comm, uid: $0.uid, ppid: $0.ppid) }.map(\.pid))
+        for i in out.indices where out[i].uid == uid && (out[i].ppid == 1 || managers.contains(out[i].ppid)) {
+            if Subreaper.isService(cgroup: readText("/proc/\(out[i].pid)/cgroup") ?? "") { out[i].systemdService = true }
+            else { out[i].ppid = 1 }
+        }
         return ProcTable(procs: out)
     }
 }

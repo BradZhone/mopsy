@@ -74,7 +74,7 @@ import Testing
     }
 
     @Test func catchesChildrenForkedDuringTheGracePeriod() throws {
-        let p = try spawn("trap '' TERM; while true; do sleep 30 & sleep 0.05; done")
+        let p = try spawn("trap '' TERM; while true; do sleep 37 & sleep 0.05; done")
         waitForChildren(of: p.processIdentifier, count: 3)
         let id = ProcIdentity(pid: p.processIdentifier, startTime: try #require(startTime(of: p.processIdentifier)))
         let r = reap(id, grace: 1)
@@ -82,7 +82,8 @@ import Testing
         usleep(200_000)
         #expect(r.survivors.isEmpty)
         #expect(r.lateMembers > 0)
-        let leftovers = ProcTable.snapshot(.full).procs.values.filter { $0.ppid == 1 && $0.argv == ["sleep", "30"] && $0.age < 10 }
+        // `sleep 37` is this test's alone: other suites running alongside start (and end) their own `sleep 30`s.
+        let leftovers = ProcTable.snapshot(.full).procs.values.filter { $0.ppid == 1 && $0.argv == ["sleep", "37"] && $0.age < 10 }
         #expect(leftovers.isEmpty)
     }
 }

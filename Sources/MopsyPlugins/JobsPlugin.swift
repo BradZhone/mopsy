@@ -2,12 +2,12 @@ import Foundation
 import MopsyKit
 import MopsyCore
 
-/// Running tasks that are slowing the Mac down right now: the user's own work, so nothing here is automatic.
+/// Running tasks that are slowing the computer down right now: the user's own work, so nothing here is automatic.
 /// Pausing is reversible and recorded in a store the app resumes from when it quits or starts.
 public final class JobsPlugin: ResourcePlugin {
     public static let id = "jobs"
     public var manifest: PluginManifest { PluginManifest(
-        id: Self.id, name: tr("正在拖慢电脑的任务", "Tasks slowing down your Mac"),
+        id: Self.id, name: tr("正在拖慢电脑的任务", "Tasks slowing down your computer"),
         summary: tr("占内存或 CPU 很多、仍在运行的命令和脚本（含 tmux 里的）", "Running commands and scripts that use a lot of memory or CPU (including ones in tmux)"),
         kinds: [.job], audience: .everyone,
         capabilities: [.readProcesses, .readEnvironment, .signalProcesses]) }

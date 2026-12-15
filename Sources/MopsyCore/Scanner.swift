@@ -123,7 +123,7 @@ public struct Scanner {
         func isProtected(_ p: Proc) -> Bool {
             if settings.protectedPathPrefixes.contains(where: { pathHasPrefix(p.path, $0) }) || isMultiplexer(p) { return true }
             if protectRx.contains(where: { $0.matches(p.commandLine) || $0.matches(p.cwd) }) { return true }
-            if input.launchd.manages(p) { return true }
+            if input.launchd.manages(p) || p.systemdService { return true }
             #if os(Windows)
             // No app bundles: a process with a window on screen is an app the user can see.
             if input.isRegisteredApp(p) && !headlessRx.matches(p.commandLine) { return true }
@@ -169,7 +169,7 @@ public struct Scanner {
             var tree = treePids.compactMap { table.procs[$0] }
             // A protected process anywhere in the tree (say postgres under a dev script) keeps the whole tree untouched.
             if tree.dropFirst().contains(where: { p in
-                input.launchd.manages(p) || isMultiplexer(p) || protectRx.contains { $0.matches(p.commandLine) || $0.matches(p.cwd) }
+                input.launchd.manages(p) || p.systemdService || isMultiplexer(p) || protectRx.contains { $0.matches(p.commandLine) || $0.matches(p.cwd) }
                     || windowedChild(p)
             }) { continue }
             var helper: HelperStatus? = nil
@@ -183,10 +183,10 @@ public struct Scanner {
             }) else { continue }
 
             var confidence = kind.confidence
-            #if os(Windows)
-            var reasons = [tr("父进程已退出", "Parent exited")]
-            #else
+            #if os(macOS)
             var reasons = [tr("父进程已退出，现在挂在 launchd 下", "Parent exited; now running under launchd")]
+            #else
+            var reasons = [tr("父进程已退出", "Parent exited")]
             #endif
             var blockers: [String] = []
             var keep: [Proc] = []

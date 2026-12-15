@@ -3,7 +3,7 @@ import PackageDescription
 
 // The app target is named MopsyApp and the CLI mopsy: on a case-insensitive disk
 // "Mopsy" and "mopsy" would be the same build product.
-// On Linux and Windows only the CLI (with the MCP server, assistant and web panel) builds; the menu bar app is macOS-only.
+// On Linux and Windows the CLI builds (with the MCP server, assistant, web panel and tray); the menu bar app is macOS-only.
 
 // Windows only: Direct2D and DirectWrite (C++ only: DirectWrite has no C interface), DWM and per-monitor DPI, behind a C header.
 // Only Windows builds it, so the Linux and Mac binaries link no C++.

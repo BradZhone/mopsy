@@ -6,6 +6,13 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 - Linux: the desktop panel shows what the tray collected a moment ago as soon as it opens, instead of waiting a few
   seconds for its own first scan (which then replaces it).
+- Linux desktops: leftovers adopted by the user's `systemd --user` (what a closed terminal or editor leaves behind)
+  are now found; before, only those under pid 1 were. Processes in systemd services are never leftovers, like
+  launchd jobs on a Mac.
+- Linux and Windows no longer mention launchd or the Mac in findings, `mopsy` output, MCP replies and the assistant;
+  `mopsy mcp config` and `mopsy ask` point to `mopsy config` there.
+- Docs: the README describes all three systems (what each gets, how to install and try it), and how leftovers are
+  judged moved to docs/ARCHITECTURE.md. CONTRIBUTING.md has the release cadence.
 
 ## [1.5.0] - 2026-12-15
 

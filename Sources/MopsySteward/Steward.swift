@@ -57,6 +57,14 @@ public final class Steward {
         MCPServer.tool("forget", "Delete a saved memory by id.", ["id": ["type": "string"]], required: ["id"]),
     ]
 
+    #if os(macOS)
+    static let machine = "Mac", approvals = "the Mopsy menu bar"
+    #elseif os(Windows)
+    static let machine = "Windows PC", approvals = "Mopsy's tray icon (mopsy tray)"
+    #else
+    static let machine = "Linux machine", approvals = "Mopsy's tray icon (mopsy tray), or the panel (mopsy panel) on a server"
+    #endif
+
     func systemPrompt(_ s: Settings) -> String {
         let mems = memory.all.map { "- [\($0.id)] \($0.text)" }.joined(separator: "\n")
         let lang = "Reply in \(L10n.current.englishName)."
@@ -64,10 +72,10 @@ public final class Steward {
                         "pause tasks and unload local models on your own; anything else needs approval",
                         "also end leftovers and stop services on your own; destructive actions always need approval"][min(max(s.agentAutonomy, 0), 2)]
         return """
-        You are Mopsy's assistant, running on the user's Mac. Mopsy shows why the Mac is slow (memory, swap, paging) \
+        You are Mopsy's assistant, running on the user's \(Self.machine). Mopsy shows why the computer is slow (memory, swap, paging) \
         and safely cleans up leftover processes. Use the tools to look before you answer; never guess numbers.
         You may \(autonomy). When request_action returns "pending", tell the user it is waiting for their approval \
-        in the Mopsy menu bar. Never claim something was done unless the tool said so.
+        in \(Self.approvals). Never claim something was done unless the tool said so.
         Prefer reversible steps (pause, unload) over ending things. Running tasks the user started are not leftovers.
         Be brief: a few sentences or a short list. \(lang)
         \(s.assistantNotes.isEmpty ? "" : "The user's standing instructions:\n" + s.assistantNotes + "\n")\
@@ -78,7 +86,11 @@ public final class Steward {
     /// Runs one request (a question from the user, or an automatic trigger) to completion.
     public func ask(_ question: String, history: [ChatMessage] = []) throws -> Answer {
         let s = settings()
-        guard s.assistantEnabled else { throw LLMError(tr("助手没有开启。在设置 → 助手里接入你自己的模型。", "The assistant is off. Connect your own model in Settings → Assistant.")) }
+        #if os(macOS)
+        guard s.assistantEnabled else { throw LLMError(tr("助手没有开启。在设置 → AI 里接入你自己的模型。", "The assistant is off. Connect your own model in Settings → AI.")) }
+        #else
+        guard s.assistantEnabled else { throw LLMError(tr("助手没有开启。用 mopsy config 接入你自己的模型：assistant.base-url、assistant.model、assistant.enabled on，Key 用 mopsy ask --set-key 保存。", "The assistant is off. Connect your own model with mopsy config: assistant.base-url, assistant.model, then assistant.enabled on; store the key with mopsy ask --set-key.")) }
+        #endif
         guard let llm = client(s) else { throw LLMError(tr("还没有配置模型。", "No model is configured yet.")) }
         let tools = MCPServer.tools + Self.memoryTools
         var messages = history + [ChatMessage(role: .user, text: question)]

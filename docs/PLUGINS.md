@@ -1,8 +1,8 @@
 # Writing a Mopsy plugin
 
-Plugins tell Mopsy about one family of things that use the Mac's resources, and what can be done about
+Plugins tell Mopsy about one family of things that use the computer's resources, and what can be done about
 them. They never act on their own: every action goes through the `ActionBroker`, which applies the same safety
-rules for the menu bar, the CLI and AI agents. See [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit.
+rules for the panels, the CLI and AI agents. See [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit.
 
 There are three ways to add one:
 
@@ -10,12 +10,13 @@ There are three ways to add one:
 2. **An external plugin** (any language): an executable that answers JSON-RPC on stdin/stdout.
 3. **A Swift plugin** compiled into Mopsy (`Sources/MopsyPlugins`), for anything that needs the full API.
 
-Packs and external plugins go in `~/Library/Application Support/Mopsy/plugins/` and load at the next launch
-(the CLI loads them every run). `mopsy plugins` lists them, with any errors.
+Packs and external plugins go in the `plugins` folder next to the settings file and load at the next launch
+(the CLI loads them every run): `~/Library/Application Support/Mopsy/plugins/` on a Mac,
+`~/.local/share/mopsy/plugins/` on Linux, `%APPDATA%\Mopsy\plugins\` on Windows. `mopsy plugins` lists them, with any errors.
 
 ## JSON packs
 
-`~/Library/Application Support/Mopsy/plugins/acme.json`:
+`plugins/acme.json`:
 
 ```json
 {

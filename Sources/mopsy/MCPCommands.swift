@@ -32,7 +32,12 @@ enum MCPCommands {
             }
           }
         """)
-        print(tr("\nagent 不用问你就能做什么，在 Mopsy 设置 → 插件 里调整；需要你确认的操作会出现在菜单栏面板里。",
-                 "\nChoose what agents may do without asking in Mopsy Settings → Plugins; anything else waits for you in the menu bar panel."))
+        #if os(macOS)
+        print(tr("\nagent 不用问你就能做什么，在 Mopsy 设置 → AI 里调整；需要你确认的操作会出现在菜单栏面板里。",
+                 "\nChoose what agents may do without asking in Mopsy Settings → AI; anything else waits for you in the menu bar panel."))
+        #else
+        print(tr("\nagent 不用问你就能做什么，用 mopsy config agent.autonomy 0|1|2 调整；需要你确认的操作会出现在托盘图标的面板里（mopsy tray）。",
+                 "\nChoose what agents may do without asking with mopsy config agent.autonomy 0|1|2; anything else waits for you in the tray icon's panel (mopsy tray)."))
+        #endif
     }
 }

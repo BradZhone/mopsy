@@ -46,7 +46,11 @@ public enum Demo {
                     reasons: reasons, blockers: blockers, reclaimBytes: p.footprint,
                     listening: port.map { [ListenSocket(port: $0, wildcard: false)] } ?? [], cleanable: cleanable)
         }
+        #if os(macOS)
         let orphan = tr("父进程已退出，现在挂在 launchd 下", "Parent exited; now running under launchd")
+        #else
+        let orphan = tr("父进程已退出", "Parent exited")
+        #endif
         return [
             leftover(RuleID.devServer, proc(41210, name: "node", argv: ["next", "dev", "-p", "3000"], cwd: "code/storefront",
                                             started: ago(2 * 24 * 60), bytes: 1400 * mb),

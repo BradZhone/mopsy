@@ -5,14 +5,16 @@ A short map for contributors. It describes the code as it is; [PLUGINS.md](PLUGI
 ## Layers
 
 ```
- Surfaces    MopsyApp (menu bar)        mopsy (CLI)
-             ───────────────┬──────────────────────┬──────
+ Surfaces    MopsyApp (macOS menu bar) · mopsy (CLI, MCP, assistant) · Panel API → web panel, Linux tray,
+             mopsy-desktop (GTK 4), Windows tray and flyout · mopsy serve (remote machines over SSH)
+             ──────────────────────────────────────────────────────────────────────────────
  Plugin API  MopsyKit: Resource · ActionDescriptor · RiskTier · Capability
                            PluginRegistry · ActionBroker
-             ───────────────┴──────────────────────┴──────
- Plugins     MopsyPlugins: leftovers · jobs · apps · ai-agents · local-models · containers
-             ─────────────────────────────────────────────
+             ──────────────────────────────────────────────────────────────────────────────
+ Plugins     MopsyPlugins: leftovers · jobs · apps · ai-agents · local-models · containers · vms · dev-services · disk
+             ──────────────────────────────────────────────────────────────────────────────
  Kernel      MopsyCore: ProcTable · SystemStats · Scanner/Rules/Policy · Reaper · Journal · Settings
+             (one per system: macOS libproc/sysctl, Linux /proc, Windows Win32)
 ```
 
 - **Kernel (`MopsyCore`)** reads the machine and owns the dangerous primitives: process snapshots,
@@ -44,15 +46,40 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 
 - Every signal targets a `pid + start time` identity, re-checked immediately before sending.
 - Trees are frozen (SIGSTOP) and re-scanned before SIGTERM, then SIGKILL; anything left is continued (SIGCONT).
-- Terminal multiplexers, launchd jobs, registered apps' main executables and protect patterns are never leftovers.
+- Terminal multiplexers, services the system runs (launchd jobs, systemd services), registered apps' main
+  executables and protect patterns are never leftovers.
 - Root and other users' processes are display-only. Mopsy never asks for administrator rights.
+
+## How a leftover is judged
+
+1. **Candidates**: the user's own processes whose parent has exited (adopted by launchd, by pid 1, or on a Linux
+   desktop by the user's `systemd --user`; Windows never reparents, see below). Skipped outright: programs under
+   system paths, services the system runs, registered apps' main executables, and protect patterns. A protected
+   process anywhere in a tree keeps the whole tree. Protect patterns match the command line and the working
+   directory, so `Work/my-app` protects a whole project.
+2. **Kind**: the command line and path say which kind of leftover it is (dev server, MCP server, test runner,
+   headless browser, agent background task, stale app helper…). Each kind starts with a confidence.
+3. **Still in use?** Any of these makes it info only: an outside connection to a port it listens on, the tree using
+   more than 2% CPU, its log written in the last 15 minutes, started less than 10 minutes ago. Talking to another
+   local program (playwright to Electron's debug port) lowers the confidence one step; databases and Docker don't
+   count. An older copy of a command that was started again in the same folder, or an agent's background script
+   listening with no connections, is raised to the top.
+4. **Verdict**: *auto-clean*, *suggested* or *info only*. Rules set to auto act only on auto-clean findings seen in
+   two scans in a row, at most 3 per rule and 10 in all per hour, not in the first 10 minutes after start or 5 after
+   waking, and in shadow mode until you turn it off. One started by an agent session that is still open must stay
+   idle for 30 minutes first.
+
+Cleaning a tree: check the identity, freeze the tree (SIGSTOP), re-scan for children forked meanwhile, SIGTERM and
+SIGCONT, wait up to 5 seconds, freeze and re-scan again, check the identity again, SIGKILL what's left, and write a
+journal line. A cleaned command can be started again from history with its old command line and folder; its
+environment isn't saved, so that is best effort.
 
 ## Where things live
 
 | Path | What |
 | --- | --- |
 | `Sources/MopsyCore/Windows.swift`, `WindowsShim.swift` | the Windows kernel: Toolhelp, GetProcessTimes, private bytes, the token's user, and the command line, working directory and environment from the PEB for `ProcTable`; GlobalMemoryStatusEx and the commit charge for `SystemStats`; GetExtendedTcpTable for `SocketMap`; and `kill`/`getuid` over Win32 so the shared code stays the same |
-| `Sources/MopsyCore/Linux.swift` | the Linux kernel: the same `ProcTable`, `SystemStats`, `SocketMap`, `startTime(of:)` and `systemUptime()` read from /proc, PSI and /proc/net/tcp |
+| `Sources/MopsyCore/Linux.swift`, `Subreaper.swift` | the Linux kernel: the same `ProcTable`, `SystemStats`, `SocketMap`, `startTime(of:)` and `systemUptime()` read from /proc, PSI and /proc/net/tcp; orphans adopted by `systemd --user` and processes in systemd services, from /proc/<pid>/cgroup |
 | `Sources/MopsyCore` | kernel: `Agents` (AI agent recognition), `ProcTable`, `System`, `Sockets`, `Launchd`, `Rules`, `Scanner`, `Policy`, `Reaper`, `HeavyJobs`, `AppControl`, `Docker*`, `Journal`, `Settings`, `Present` |
 | `Sources/MopsyKit` | `Model` (resources, actions, outcomes), `Plugin` (manifest, capabilities, contexts), `Registry`, `Broker`, `Coordination` (tasks agents register, requests waiting for the user; small owner-only JSON files shared by the app, CLI and MCP server) |
 | `Sources/MopsyPlugins` | built-in plugins and `Builtins.plugins()` |
@@ -69,6 +96,21 @@ Plugins then re-check identity right before signalling (the kernel primitives do
 | `Tests/MopsyTests` | Swift Testing suites; `ReaperTests`, `HeavyJobTests` and `AppControlTests` start real throwaway processes |
 | `scripts/` | `build-app.sh`, `install.sh`, `install-release.sh`, `regression.sh` (end-to-end with real orphan processes), `update-tap.sh`, `package-windows.sh`, `windows-tray-check.ps1` (CI: drives the Windows tray with real clicks and keys), and generators for the icon, terminal GIFs and social preview |
 | `docs/releases/` | release notes, one file per version; the release workflow publishes `docs/releases/<version>.md` |
+
+## Linux
+
+The CLI, the MCP server, the assistant, `mopsy panel`, `mopsy serve` and `mopsy tray` run on Linux x86_64 and
+aarch64 as one static binary; `mopsy-desktop` (the panel window) is a separate package because it links GTK 4.
+
+- **Orphans.** On a desktop, `systemd --user` is a child subreaper, so what a terminal or an editor leaves behind gets
+  it as parent, not pid 1. Mopsy treats those as orphans too. Processes in a systemd service (their cgroup is a
+  `.service` unit, under the user's manager or the system's) are the equivalent of launchd jobs and never leftovers.
+- **Memory.** Per process: resident plus swapped. Pressure comes from PSI (`/proc/pressure/memory`), paging from
+  `/proc/vmstat`. The memory warning names the OOM killer.
+- **Tray.** `mopsy tray` speaks D-Bus itself (`MopsyDBus`): a StatusNotifierItem with a com.canonical.dbusmenu menu,
+  so the binary needs no libdbus, GTK or libappindicator. A left click starts `mopsy-desktop --popup` next to the
+  icon; it shows the tray's last collection at once (an owner-only file), then scans for itself.
+- **Not here.** VMs and dev services (Homebrew services, simulators) are macOS plugins.
 
 ## Windows
 

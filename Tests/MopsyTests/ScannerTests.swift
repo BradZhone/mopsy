@@ -289,3 +289,28 @@ import Testing
         #expect(gone.autoHold == 0 && gone.reasons.contains { $0.contains("Claude Code 会话已经不在了") })
     }
 }
+
+@Suite struct SubreaperTests {
+    @Test func userManagerIsANormalUsersSystemdUnderPid1() {
+        #expect(Subreaper.isUserManager(comm: "systemd", uid: 1000, ppid: 1))
+        #expect(!Subreaper.isUserManager(comm: "systemd", uid: 0, ppid: 0))      // pid 1 itself
+        #expect(!Subreaper.isUserManager(comm: "systemd", uid: 1000, ppid: 4242))
+        #expect(!Subreaper.isUserManager(comm: "bash", uid: 1000, ppid: 1))
+    }
+
+    @Test func aSystemdServiceIsNeverALeftover() {
+        var tree = devServerTree()
+        tree[0].systemdService = true
+        #expect(scan(inputs(tree, sockets: listening3000)).isEmpty)
+        #expect(!scan(inputs(devServerTree(), sockets: listening3000)).isEmpty)
+    }
+
+    @Test func servicesOfTheManagerAreNotOrphans() {
+        #expect(Subreaper.isService(cgroup: "0::/user.slice/user-1000.slice/user@1000.service/session.slice/pipewire.service\n"))
+        #expect(!Subreaper.isService(cgroup: "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.gnome.Terminal.slice/vte-spawn-1a2b.scope\n"))
+        #expect(!Subreaper.isService(cgroup: "0::/\n"))
+        #expect(!Subreaper.isService(cgroup: ""))
+        // cgroup v1 (hybrid): the name=systemd hierarchy decides.
+        #expect(Subreaper.isService(cgroup: "12:pids:/user.slice\n1:name=systemd:/user.slice/user-1000.slice/user@1000.service/app.slice/xdg-desktop-portal.service\n0::/"))
+    }
+}
