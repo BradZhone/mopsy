@@ -8,12 +8,16 @@ struct SettingsView: View {
     let notifier: Notifier
 
     var body: some View {
+        // Ordered by how often people come here: everyday preferences first, then what Mopsy cleans and what it
+        // leaves alone, alerts, the parts it is built from, AI and other machines, and the record of what it did.
         TabView(selection: $model.settingsTab) {
-            RulesTab(model: model).tabItem { Label(tr("规则", "Rules"), systemImage: "list.bullet.rectangle") }.tag(AppModel.SettingsTab.rules)
+            GeneralTab(model: model).tabItem { Label(tr("通用", "General"), systemImage: "gearshape") }.tag(AppModel.SettingsTab.general)
+            RulesTab(model: model).tabItem { Label(tr("清理规则", "Rules"), systemImage: "list.bullet.rectangle") }.tag(AppModel.SettingsTab.rules)
             ProtectTab(model: model).tabItem { Label(tr("保护名单", "Protected"), systemImage: "lock.shield") }.tag(AppModel.SettingsTab.protect)
+            AlertsTab(model: model, notifier: notifier).tabItem { Label(tr("提醒", "Alerts"), systemImage: "bell") }.tag(AppModel.SettingsTab.alerts)
             PluginsTab(model: model).tabItem { Label(tr("插件", "Plugins"), systemImage: "puzzlepiece.extension") }.tag(AppModel.SettingsTab.plugins)
-            AssistantTab(model: model).tabItem { Label(tr("助手", "Assistant"), systemImage: "sparkles") }.tag(AppModel.SettingsTab.assistant)
-            GeneralTab(model: model, notifier: notifier).tabItem { Label(tr("通用", "General"), systemImage: "gearshape") }.tag(AppModel.SettingsTab.general)
+            AssistantTab(model: model).tabItem { Label("AI", systemImage: "sparkles") }.tag(AppModel.SettingsTab.assistant)
+            ServersTab(model: model.servers).tabItem { Label(tr("服务器", "Servers"), systemImage: "server.rack") }.tag(AppModel.SettingsTab.servers)
             HistoryTab(model: model).tabItem { Label(tr("清理记录", "History"), systemImage: "clock.arrow.circlepath") }.tag(AppModel.SettingsTab.history)
         }
         .padding(16)
@@ -95,6 +99,12 @@ private struct RulesTab: View {
 
                 GroupBox(tr("判断阈值", "Thresholds")) {
                     VStack(alignment: .leading, spacing: 6) {
+                        Picker(tr("多久扫描一次残留进程", "Scan for leftover processes every"), selection: $model.settings.scanIntervalSeconds) {
+                            ForEach([15.0, 30, 60, 120, 300], id: \.self) { Text($0 < 60 ? tr("\(Int($0)) 秒", "\(Int($0)) seconds") : $0 == 60 ? tr("1 分钟", "1 minute") : tr("\(Int($0 / 60)) 分钟", "\(Int($0 / 60)) minutes")).tag($0) }
+                        }.fixedSize()
+                        Text(tr("一次完整扫描约 0.15 秒 CPU。内存和 CPU 数字每 2 秒刷新。", "A full scan costs about 0.15 s of CPU. Memory and CPU numbers refresh every 2 seconds."))
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                        Divider()
                         Stepper(tr("启动不到 \(Int(model.settings.minAgeMinutes)) 分钟的不动", "Leave processes younger than \(Int(model.settings.minAgeMinutes)) minutes alone"), value: $model.settings.minAgeMinutes, in: 1...240, step: 5)
                         Stepper(tr("日志 \(Int(model.settings.logQuietMinutes)) 分钟内更新过就算还在用", "In use if its log changed in the last \(Int(model.settings.logQuietMinutes)) minutes"), value: $model.settings.logQuietMinutes, in: 1...240, step: 5)
                         Stepper(tr("整棵进程树 CPU 超过 \(Int(model.settings.idleCPUPercent))% 算还在用", "In use if the whole process tree uses over \(Int(model.settings.idleCPUPercent))% CPU"), value: $model.settings.idleCPUPercent, in: 1...50)
@@ -183,6 +193,17 @@ private struct PluginsTab: View {
                                 .font(.system(size: 11)).foregroundStyle(.tertiary)
                         }
                     }
+                    // A plugin's own options sit right under it, shown while it is on.
+                    if m.id == ContainersPlugin.id && model.settings.dockerEnabled {
+                        Picker(tr("多久没有程序连接算闲置", "Idle after no connections for"), selection: $model.settings.dockerIdleHours) {
+                            ForEach(Array(Set([1.0, 2, 4, 8, 24, model.settings.dockerIdleHours])).sorted(), id: \.self) {
+                                Text($0 == 1 ? tr("1 小时", "1 hour") : tr("\(Int($0)) 小时", "\(Int($0)) hours")).tag($0)
+                            }
+                        }.padding(.leading, 16)
+                        Text(tr("闲置是看本机程序有没有连接容器映射出来的端口。闲置的容器只会提示，要你点「停止」才会停；停止后容器和数据卷都会保留。",
+                                 "A container is idle when no program on this Mac connects to its published ports. Idle containers are only reported; they stop when you click “Stop”, and their containers and volumes are kept."))
+                            .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.leading, 16)
+                    }
                 }
             } header: {
                 Text(tr("已安装的插件", "Installed plugins"))
@@ -193,54 +214,19 @@ private struct PluginsTab: View {
                     .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            Section {
-                Picker(tr("AI agent 不用问你就能做的事", "Allowed without asking"), selection: $model.settings.agentAutonomy) {
-                    Text(tr("只能查看", "View only")).tag(0)
-                    Text(tr("可撤销的操作：暂停任务、卸载本地模型", "Undoable: pause tasks, unload models")).tag(1)
-                    Text(tr("也能结束残留进程、停止服务", "Also end leftovers, stop services")).tag(2)
-                }
-                Text(tr("通过 MCP 接入的 agent 和内置管家都按这个来。超出的操作会出现在菜单栏面板里等你批准。不管怎么设，agent 都不能替你确认，强制结束、删除文件这类可能丢数据的操作永远要你自己点。",
-                         "Applies to agents connected over MCP and to the built-in assistant. Anything beyond it waits for your approval in the menu bar panel. Whatever you choose, an agent can never confirm for you: actions that may lose data, like force quitting or deleting files, always need your own click."))
-                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            } header: {
-                Text(tr("AI agent 的权限", "AI agent permissions"))
-            }
-
-            Section {
-                ForEach(mcpSetups, id: \.0) { name, command in
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(name).fontWeight(.medium)
-                            Text(command).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
-                                .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer()
-                        Button(tr("复制", "Copy")) {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(command, forType: .string)
-                        }.controlSize(.small)
-                    }
-                }
-                Text(tr("接入后，agent 可以在开始大任务前问 Mopsy 内存够不够、登记自己在跑什么，也能请求清理；它们登记的任务和请求会显示在面板里。",
-                         "Once connected, an agent can ask Mopsy whether there is memory for a big task, register what it runs, and request cleanups; its tasks and requests show up in the panel."))
-                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            } header: {
-                Text(tr("接入 AI agent（MCP）", "Connect AI agents (MCP)"))
-            }
         }
         .formStyle(.grouped)
     }
 
-    /// The CLI inside this app bundle: agents launch it directly.
-    private var mcpSetups: [(String, String)] {
-        let exe = Bundle.main.bundlePath + "/Contents/Resources/mopsy"
-        return [("Claude Code", "claude mcp add --scope user mopsy -- \"\(exe)\" mcp"),
-                ("Codex", "codex mcp add mopsy -- \"\(exe)\" mcp"),
-                ("Cursor / Windsurf / Cline", "{ \"mcpServers\": { \"mopsy\": { \"command\": \"\(exe)\", \"args\": [\"mcp\"] } } }")]
-    }
-
     private func enabled(_ id: String) -> Binding<Bool> {
-        if id == ContainersPlugin.id { return $model.settings.dockerEnabled }
+        if id == ContainersPlugin.id {
+            return Binding(get: { model.settings.dockerEnabled && !model.settings.disabledPlugins.contains(id) },
+                           set: { on in
+                               model.settings.dockerEnabled = on
+                               model.settings.disabledPlugins.removeAll { $0 == id }
+                               if !on { model.settings.disabledPlugins.append(id) }
+                           })
+        }
         return Binding(get: { !model.settings.disabledPlugins.contains(id) },
                        set: { on in
                            model.settings.disabledPlugins.removeAll { $0 == id }
@@ -273,7 +259,6 @@ private struct PluginsTab: View {
 
 private struct GeneralTab: View {
     @ObservedObject var model: AppModel
-    let notifier: Notifier
     @State private var loginEnabled = LoginItem.isEnabled
     @State private var loginError: String?
 
@@ -285,12 +270,11 @@ private struct GeneralTab: View {
                         Text(l == .system ? "\(l.nativeName) (\(L10n.systemLanguage.nativeName))" : l.nativeName).tag(l)
                     }
                 }
-            }
-            Section(tr("更新", "Updates")) {
-                Toggle(tr("每天检查一次有没有新版本", "Check for a new version once a day"), isOn: $model.settings.checkForUpdates)
-                Text(tr("只向 GitHub 请求最新版本号，不发送这台 Mac 的任何信息；更新需要你自己运行 mopsy update 或 brew upgrade。",
-                        "Only asks GitHub for the latest version number, and sends nothing about this Mac. Updating stays up to you (mopsy update or brew upgrade)."))
-                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Toggle(tr("登录时自动启动", "Open at login"), isOn: Binding(get: { loginEnabled }, set: { on in
+                    do { try LoginItem.setEnabled(on); loginEnabled = LoginItem.isEnabled; loginError = nil }
+                    catch { loginError = error.localizedDescription }
+                }))
+                if let loginError { Text(loginError).foregroundStyle(.red).font(.system(size: 11)) }
             }
             Section(tr("菜单栏", "Menu bar")) {
                 Toggle(tr("内存占用百分比（左边的条按内存压力变色）", "Memory used, in percent (the bar on the left changes color with memory pressure)"), isOn: $model.settings.showMemoryInMenuBar)
@@ -305,15 +289,54 @@ private struct GeneralTab: View {
                         .font(.system(size: 11)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Section(tr("扫描", "Scanning")) {
-                Picker(tr("多久扫描一次残留进程", "Scan for leftover processes every"), selection: $model.settings.scanIntervalSeconds) {
-                    ForEach([15.0, 30, 60, 120, 300], id: \.self) { Text($0 < 60 ? tr("\(Int($0)) 秒", "\(Int($0)) seconds") : tr("\(Int($0 / 60)) 分钟", "\(Int($0 / 60)) \(Int($0 / 60) == 1 ? "minute" : "minutes")")).tag($0) }
-                }
-                Text(tr("一次完整扫描约 0.15 秒 CPU。内存和 CPU 数字每 2 秒刷新。", "A full scan costs about 0.15 s of CPU. Memory and CPU numbers refresh every 2 seconds.")).font(.system(size: 11)).foregroundStyle(.secondary)
+            Section(tr("更新", "Updates")) {
+                Toggle(tr("每天检查一次有没有新版本", "Check for a new version once a day"), isOn: $model.settings.checkForUpdates)
+                Text(tr("只向 GitHub 请求最新版本号，不发送这台 Mac 的任何信息；更新需要你自己运行 mopsy update 或 brew upgrade。",
+                        "Only asks GitHub for the latest version number, and sends nothing about this Mac. Updating stays up to you (mopsy update or brew upgrade)."))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            Section(tr("通知", "Notifications")) {
-                Toggle(tr("发现可以清理的进程时通知我", "Notify me when there are processes to clean"), isOn: $model.settings.notifyOnAsk)
+            Section(tr("文件", "Files")) {
+                HStack {
+                    Button(tr("在访达中显示设置文件", "Show Settings File in Finder")) { revealSettings() }
+                    Button(tr("打开日志文件夹", "Open Logs Folder")) { NSWorkspace.shared.open(Paths.logsDir) }
+                }
+                Text(tr("命令行工具 mopsy 读写的是同一个设置文件（mopsy config 可以直接改），在别处改过会自动生效：\(Paths.settingsFile.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))",
+                        "The mopsy command line reads and writes the same settings file (mopsy config changes it), and changes made elsewhere take effect on their own: \(Paths.settingsFile.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))"))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func revealSettings() {
+        if !FileManager.default.fileExists(atPath: Paths.settingsFile.path) { try? model.settings.save() }
+        NSWorkspace.shared.activateFileViewerSelecting([Paths.settingsFile])
+    }
+}
+
+// MARK: - Alerts
+
+/// Every notification Mopsy can send, in one place.
+private struct AlertsTab: View {
+    @ObservedObject var model: AppModel
+    let notifier: Notifier
+
+    var body: some View {
+        Form {
+            if !notifier.authorized {
+                Section {
+                    Text(tr("系统通知没有打开。到 系统设置 → 通知 → Mopsy 打开；没打开时，菜单栏上的 ⚠ 数字照样会提示。",
+                             "Notifications are off. Turn them on in System Settings → Notifications → Mopsy. While they are off, the ⚠ count in the menu bar still shows what needs attention."))
+                        .font(.system(size: 11)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Section(tr("内存", "Memory")) {
                 Toggle(tr("内存压力持续偏高时提醒，并列出可回收的内存", "Alert me when memory pressure stays high, with what can be reclaimed"), isOn: $model.settings.pressureAlert)
+                Picker(tr("swap 剩余低于这个比例时也提醒", "Also alert when free swap drops below"), selection: $model.settings.pressureAlertSwapFreePercent) {
+                    ForEach(Array(Set([5.0, 10, 15, 20, 30, model.settings.pressureAlertSwapFreePercent])).sorted(), id: \.self) {
+                        Text("\(Int($0))%").tag($0)
+                    }
+                }.disabled(!model.settings.pressureAlert)
                 Toggle(tr("某个进程内存持续上涨时提醒（可能是泄漏）", "Alert me when a process keeps growing in memory (possible leak)"), isOn: $model.settings.growthAlert)
                 Picker(tr("涨多少算", "Growth of at least"), selection: $model.settings.growthAlertMB) {
                     ForEach(Array(Set([300.0, 500, 1000, 2000, model.settings.growthAlertMB])).sorted(), id: \.self) {
@@ -325,53 +348,22 @@ private struct GeneralTab: View {
                         Text(tr("\(Int($0)) 分钟", "\(Int($0)) minutes")).tag($0)
                     }
                 }.disabled(!model.settings.growthAlert)
-                Picker(tr("swap 剩余低于这个比例时也提醒", "Also alert when free swap drops below"), selection: $model.settings.pressureAlertSwapFreePercent) {
-                    ForEach(Array(Set([5.0, 10, 15, 20, 30, model.settings.pressureAlertSwapFreePercent])).sorted(), id: \.self) {
-                        Text("\(Int($0))%").tag($0)
-                    }
-                }
-                if !notifier.authorized {
-                    Text(tr("系统通知没有打开。到 系统设置 → 通知 → Mopsy 打开；没打开时，菜单栏上的 ⚠ 数字照样会提示。",
-                             "Notifications are off. Turn them on in System Settings → Notifications → Mopsy. While they are off, the ⚠ count in the menu bar still shows what needs attention."))
-                        .font(.system(size: 11)).foregroundStyle(.orange)
-                }
             }
-            Section(tr("容器（Docker / OrbStack）", "Containers (Docker / OrbStack)")) {
-                Toggle(tr("在面板里显示容器", "Show containers in the panel"), isOn: $model.settings.dockerEnabled)
-                Picker(tr("多久没有程序连接算闲置", "Idle after no connections for"), selection: $model.settings.dockerIdleHours) {
-                    ForEach(Array(Set([1.0, 2, 4, 8, 24, model.settings.dockerIdleHours])).sorted(), id: \.self) {
-                        Text(tr("\(Int($0)) 小时", "\(Int($0)) \(Int($0) == 1 ? "hour" : "hours")")).tag($0)
-                    }
-                }.disabled(!model.settings.dockerEnabled)
+            Section(tr("清理", "Cleanup")) {
+                Toggle(tr("发现可以清理的进程时通知我", "Notify me when there are processes to clean"), isOn: $model.settings.notifyOnAsk)
+                Text(tr("只对设成「询问」的规则发通知；AI agent 请你批准的操作总会通知。", "Only for rules set to “Ask”. Requests from AI agents that need your approval always notify."))
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            Section(tr("容器", "Containers")) {
                 Toggle(tr("有容器在模拟运行 x86、持续占满 CPU 时提醒", "Alert me when a container emulating x86 keeps the CPU busy"), isOn: $model.settings.dockerEmulationAlert)
                     .disabled(!model.settings.dockerEnabled)
-                Text(tr("闲置是看本机程序有没有连接容器映射出来的端口。闲置的容器只会提示，要你点「停止」才会停；停止后容器和数据卷都会保留。",
-                         "A container is idle when no program on this Mac connects to its published ports. Idle containers are only reported; they stop when you click “Stop”, and their containers and volumes are kept."))
-                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Section(tr("启动", "Startup")) {
-                Toggle(tr("登录时自动启动", "Open at login"), isOn: Binding(get: { loginEnabled }, set: { on in
-                    do { try LoginItem.setEnabled(on); loginEnabled = LoginItem.isEnabled; loginError = nil }
-                    catch { loginError = error.localizedDescription }
-                }))
-                if let loginError { Text(loginError).foregroundStyle(.red).font(.system(size: 11)) }
-            }
-            Section(tr("文件", "Files")) {
-                HStack {
-                    Button(tr("在访达中显示设置文件", "Show Settings File in Finder")) { revealSettings() }
-                    Button(tr("重新读取设置文件", "Reload Settings File")) { model.reloadSettingsFromDisk() }
-                    Button(tr("打开日志文件夹", "Open Logs Folder")) { NSWorkspace.shared.open(Paths.logsDir) }
+                if !model.settings.dockerEnabled {
+                    Text(tr("容器插件已关闭（设置 → 插件）。", "The containers plugin is off (Settings → Plugins)."))
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
-                Text(tr("命令行工具 mopsy 读的是同一个设置文件：\(Paths.settingsFile.path)", "The mopsy command-line tool reads the same settings file: \(Paths.settingsFile.path)"))
-                    .font(.system(size: 11)).foregroundStyle(.secondary).textSelection(.enabled)
             }
         }
         .formStyle(.grouped)
-    }
-
-    private func revealSettings() {
-        if !FileManager.default.fileExists(atPath: Paths.settingsFile.path) { try? model.settings.save() }
-        NSWorkspace.shared.activateFileViewerSelecting([Paths.settingsFile])
     }
 }
 

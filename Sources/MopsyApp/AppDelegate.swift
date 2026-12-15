@@ -214,11 +214,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         popover.contentViewController?.view.window?.makeKey()
     }
 
-    private func openSettings(_ tab: AppModel.SettingsTab) {
+    /// Nil keeps the tab the user last looked at, as Settings windows on the Mac do.
+    private func openSettings(_ tab: AppModel.SettingsTab?) {
         popover.performClose(nil)
         panelWindow?.close()
-        model.settingsTab = tab
-        if tab == .history { model.reloadJournal() }
+        if let tab { model.settingsTab = tab }
+        if model.settingsTab == .history { model.reloadJournal() }
         if settingsWindow == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, notifier: notifier)))
             w.title = tr("Mopsy 设置", "Mopsy Settings")

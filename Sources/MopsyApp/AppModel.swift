@@ -10,7 +10,7 @@ import MopsyPlugins
 final class AppModel: ObservableObject {
     struct Sample { let memory: Double; let swap: Double; let cpu: Double }
     enum Outcome { case cleaned(UInt64), gone, failed(String) }
-    enum SettingsTab: Hashable { case rules, protect, plugins, assistant, general, history }
+    enum SettingsTab: Hashable { case general, rules, protect, alerts, plugins, assistant, servers, history }
 
     @Published private(set) var stats = SystemStats.read()
     @Published private(set) var cpu: Double = 0
@@ -98,7 +98,7 @@ final class AppModel: ObservableObject {
     private lazy var userPluginIDs = Set(registry.plugins.map(\.manifest.id).filter { $0.hasPrefix("pack.") || $0.hasPrefix("ext.") })
     /// Every installed plugin, for the settings screen. Containers are polled by the app itself, so their manifest
     /// is listed here and their switch is `dockerEnabled`.
-    lazy var pluginManifests: [PluginManifest] = registry.plugins.map(\.manifest) + [ContainersPlugin().manifest]
+    lazy var pluginManifests: [PluginManifest] = registry.plugins.map(\.manifest)
     private lazy var broker = ActionBroker(registry: registry, settings: { [settingsBox] in settingsBox.value },
                                            journal: readOnly ? nil : journal)
     /// The settings as plain data for the broker, which runs on the reap queue.

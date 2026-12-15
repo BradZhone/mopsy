@@ -2,7 +2,8 @@ import MopsySteward
 import SwiftUI
 import MopsyCore
 
-/// Settings → Assistant: connect the user's own model, set limits and standing instructions, and see what it remembers.
+/// Settings → AI: what AI agents may do and how to connect them over MCP, then the optional built-in assistant
+/// (the user's own model, its limits, standing instructions and what it remembers).
 struct AssistantTab: View {
     @ObservedObject var model: AppModel
     @State private var key = ""
@@ -28,14 +29,58 @@ struct AssistantTab: View {
         return (presets.contains(current) || current <= 0 ? presets : (presets + [current]).sorted()) + [0]
     }
 
+    /// The CLI inside this app bundle: agents launch it directly.
+    private var mcpSetups: [(String, String)] {
+        let exe = Bundle.main.bundlePath + "/Contents/Resources/mopsy"
+        return [("Claude Code", "claude mcp add --scope user mopsy -- \"\(exe)\" mcp"),
+                ("Codex", "codex mcp add mopsy -- \"\(exe)\" mcp"),
+                ("Cursor / Windsurf / Cline", "{ \"mcpServers\": { \"mopsy\": { \"command\": \"\(exe)\", \"args\": [\"mcp\"] } } }")]
+    }
+
+
     var body: some View {
         Form {
+            Section {
+                Picker(tr("AI agent 不用问你就能做的事", "Allowed without asking"), selection: $model.settings.agentAutonomy) {
+                    Text(tr("只能查看", "View only")).tag(0)
+                    Text(tr("可撤销的操作：暂停任务、卸载本地模型", "Undoable: pause tasks, unload models")).tag(1)
+                    Text(tr("也能结束残留进程、停止服务", "Also end leftovers, stop services")).tag(2)
+                }
+                Text(tr("通过 MCP 接入的 agent 和内置管家都按这个来。超出的操作会出现在菜单栏面板里等你批准。不管怎么设，agent 都不能替你确认，强制结束、删除文件这类可能丢数据的操作永远要你自己点。",
+                         "Applies to agents connected over MCP and to the built-in assistant. Anything beyond it waits for your approval in the menu bar panel. Whatever you choose, an agent can never confirm for you: actions that may lose data, like force quitting or deleting files, always need your own click."))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(tr("AI agent 的权限", "AI agent permissions"))
+            }
+
+            Section {
+                ForEach(mcpSetups, id: \.0) { name, command in
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(name).fontWeight(.medium)
+                            // Shown with ~ for the home folder; Copy puts the full path on the clipboard.
+                            Text(command.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                                .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer()
+                        Button(tr("复制", "Copy")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(command, forType: .string)
+                        }.controlSize(.small)
+                    }
+                }
+                Text(tr("接入后，agent 可以在开始大任务前问 Mopsy 内存够不够、登记自己在跑什么，也能请求清理；它们登记的任务和请求会显示在面板里。",
+                         "Once connected, an agent can ask Mopsy whether there is memory for a big task, register what it runs, and request cleanups; its tasks and requests show up in the panel."))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(tr("接入 AI agent（MCP）", "Connect AI agents (MCP)"))
+            }
             Section {
                 Toggle(tr("开启内置助手", "Turn on the assistant"), isOn: $model.settings.assistantEnabled)
                 Text(tr("助手用你自己的模型，通过和 MCP 一样的工具查看这台 Mac，并在「AI agent 的权限」允许的范围内动手；超出的操作会在菜单栏等你批准。不配置就不会联网。",
                         "The assistant uses your own model. It looks at this Mac through the same tools as MCP agents and acts only within “AI agent permissions”; anything more waits for your approval in the menu bar. Nothing goes online until you set it up."))
                     .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
+            } header: { Text(tr("内置助手", "Built-in assistant")) }
 
             Section {
                 HStack(spacing: 6) {

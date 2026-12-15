@@ -4,6 +4,14 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+- **Settings, reorganized** (Mac): General (language, open at login, menu bar, updates, files) · Rules (now with the
+  scan interval) · Protected · Alerts (every notification in one place) · Plugins (a plugin's options sit under it;
+  the containers switch no longer appears twice) · AI (agent permissions and MCP setup, then the built-in assistant)
+  · Servers (new: add, check, install on and remove servers without the terminal) · History. The gear in the panel
+  reopens the tab you last used.
+- The menu bar panel shows what can be cleaned right after "why it's slow" and running tasks, above the longer lists.
+- Fix: the containers plugin was listed twice in Settings → Plugins.
+
 - **Fix: spared processes could be hung up.** When Mopsy ended a process tree but left a subtree running (a dev server
   inside an agent's session), the kernel could send that subtree SIGHUP: if the tree's root exited while another
   member was still frozen, its process group was orphaned with a stopped member. The root is now resumed and ended
