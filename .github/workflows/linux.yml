@@ -102,7 +102,7 @@ jobs:
           gdbus introspect --session --dest $name --object-path /MenuBar | grep -q "interface com.canonical.dbusmenu"
           gdbus introspect --session --dest $name --object-path / | grep -q StatusNotifierItem
           # A click on Quit, sent by gdbus, reaches the tray's handler and ends it.
-          quit=$(grep -o "<([0-9]*, {'label': <'Quit'>" /tmp/layout.txt | grep -o '[0-9]*' | head -1)
+          quit=$(grep -o "<([0-9]*, {[^}]*'label': <'Quit'>" /tmp/layout.txt | grep -o '^<([0-9]*' | tr -dc 0-9)
           echo "quit item: $quit"
           gdbus call --session --dest $name --object-path /MenuBar --method com.canonical.dbusmenu.Event -- "$quit" clicked '<0>' 0
           for i in $(seq 1 20); do kill -0 $tray 2>/dev/null || break; sleep 0.5; done

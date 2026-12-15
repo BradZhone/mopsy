@@ -89,7 +89,7 @@ final class RequestNotifier {
                 proc.executableURL = URL(fileURLWithPath: notify)
                 proc.arguments = ["--app-name=Mopsy", "--icon=utilities-system-monitor",
                                   tr("\(p.agent) 请求\(p.actionTitle)", "\(p.agent) asks to \(p.actionTitle.lowercased())"),
-                                  "\(p.resourceTitle)" + (p.reason.map { "\n" + $0 } ?? "") + tr("\n在 Mopsy 面板里批准或拒绝。", "\nApprove or deny it in the Mopsy panel.")]
+                                  "\(p.resourceTitle)" + (p.reason.map { "\n" + $0 } ?? "") + tr("\n在 Mopsy 的托盘菜单或面板里批准或拒绝。", "\nApprove or deny it from Mopsy's tray menu or panel.")]
                 proc.standardOutput = FileHandle.nullDevice
                 proc.standardError = FileHandle.nullDevice
                 try? proc.run()

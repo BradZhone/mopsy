@@ -47,7 +47,8 @@ enum TrayCommand {
             tray.showPanel = { PanelCommand.openBrowser(panel.url) }
             tray.quit = {
                 if !demo { PanelCommand.Running.remove() }
-                exit(0)
+                // A moment for the reply to the menu click to reach the host before the item disappears.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exit(0) }
             }
             tray.notify = notify
             tray.log = { print($0); fflush(stdout) }
