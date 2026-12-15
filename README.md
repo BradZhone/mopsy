@@ -54,8 +54,9 @@ brew install --cask mopsy
 # Or the install script (verifies the SHA-256 of the download)
 curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
 
-# Linux: the same script installs the mopsy command (x86_64 or aarch64) into ~/.local/bin
-curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
+# Linux: the same script installs the mopsy command (x86_64 or aarch64) into ~/.local/bin;
+# --desktop adds mopsy-desktop, the panel window the tray icon opens (it asks when run in a terminal)
+curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash -s -- --desktop
 
 # Or build from source (Swift command line tools only, no Xcode)
 git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh
@@ -85,15 +86,33 @@ by pressure (green, amber, red); hover it for swap and paging. Its menu does the
 deny an agent's request (anything that can lose data opens the panel instead), clean up leftovers, and pause or resume
 a running task.
 
+With **mopsy-desktop** installed, a left click on the icon opens the panel as a native window by the icon, and a
+right click opens the menu. The window has what the Mac panel has: memory, swap and paging with the diagnosis,
+agents' requests to approve or deny, leftovers (one by one or all at once), running tasks to pause, resume or end,
+apps by memory, AI sessions and local models, containers, developer caches, and your servers, each opened in place.
+Anything above reversible asks you first, in the window, and approving a request that can lose data takes an explicit
+confirmation. It follows the system's light or dark style, closes when you click elsewhere or press Esc, and keeps
+nothing in memory once closed. Without mopsy-desktop, any click opens the menu and the full panel opens in the
+browser.
+
 ```bash
 mopsy tray                  # the tray icon; run it again to open the full panel
 mopsy tray --install        # add Mopsy to the app menu (--autostart: start the tray at login)
 mopsy tray --stop           # stop it
+mopsy-desktop --demo        # the panel window on its own, with made-up data
 ```
+
+Mopsy for Linux comes as two packages. `mopsy` is one static binary with no desktop libraries, so it also suits
+servers. `mopsy-desktop` links GTK 4, so it is separate: `mopsy-desktop-<version>-linux-<arch>.tar.gz`, or a `.deb`
+(`sudo apt install ./mopsy-desktop_<version>_amd64.deb` brings GTK 4 along). The install script's `--desktop` puts it
+next to `mopsy`, adds Mopsy to the app menu and starts the tray at login. If GTK 4 is missing it prints the command
+that installs it, and never installs it itself. `MOPSY_DESKTOP=off` keeps the menu and the web panel.
 
 It needs a desktop with a StatusNotifierItem tray: KDE Plasma, XFCE, Cinnamon, Budgie, LXQt, waybar, and GNOME with
 the "AppIndicator and KStatusNotifierItem Support" extension (Ubuntu ships it turned on). Without one, `mopsy tray`
-says so, keeps notifications running, and shows the icon as soon as a tray appears.
+says so, keeps notifications running, and shows the icon as soon as a tray appears. On X11 the panel window opens
+right by the icon. On Wayland an app can't place its own windows, so the desktop decides (GNOME centres it), and
+the window may not stay above others.
 
 **Your servers, in one place:** add each machine once, then see them all side by side and act on any of them
 (made-up demo data):

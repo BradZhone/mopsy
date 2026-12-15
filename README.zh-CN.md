@@ -43,8 +43,9 @@ brew install --cask mopsy
 # 或者用安装脚本（会校验下载文件的 SHA-256）
 curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
 
-# Linux：同一个脚本会把 mopsy 命令（x86_64 或 aarch64）装到 ~/.local/bin
-curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash
+# Linux：同一个脚本会把 mopsy 命令（x86_64 或 aarch64）装到 ~/.local/bin；
+# 加 --desktop 会一起装上 mopsy-desktop，也就是点托盘图标打开的面板窗口（在终端里运行时会问你）
+curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash -s -- --desktop
 
 # 或者从源码安装（只需要 Swift 命令行工具，不需要 Xcode）
 git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh
@@ -71,13 +72,18 @@ codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
 
 **在 Linux 上：** `mopsy tray` 把 Mopsy 放进系统托盘。图标直接显示内存占用百分比，颜色跟着内存压力变（绿、橙、红）；鼠标停在上面能看到交换区和换页。日常操作在菜单里直接完成：批准或拒绝 agent 的请求（可能丢数据的会改为打开面板）、清理残留进程、暂停或继续正在跑的任务。
 
+装了 **mopsy-desktop** 之后，左键点图标会在图标旁边打开原生的面板窗口，右键打开菜单。窗口里的内容和 Mac 面板一样：内存、交换区和换页以及诊断，agent 等你批准或拒绝的请求，残留进程（可以逐个清理，也可以全部清理），正在跑的任务（暂停、继续或结束），按内存排的 App，AI 会话和本地模型，容器，开发缓存，还有你的服务器（点开就能就地处理）。比「可撤销」风险高的操作会先在窗口里问你，批准可能丢数据的请求要再明确确认一次。窗口跟着系统的浅色或深色外观，点别处或按 Esc 就关闭，关闭后不占内存。没装 mopsy-desktop 时，点图标打开菜单，完整面板在浏览器里打开。
+
 ```bash
 mopsy tray                  # 托盘图标；再运行一次就打开完整面板
 mopsy tray --install        # 加到应用菜单（--autostart：登录时启动托盘）
 mopsy tray --stop           # 停止
+mopsy-desktop --demo        # 单独打开面板窗口，用演示数据
 ```
 
-它需要桌面支持 StatusNotifierItem 托盘：KDE Plasma、XFCE、Cinnamon、Budgie、LXQt、waybar，以及装了「AppIndicator and KStatusNotifierItem Support」扩展的 GNOME（Ubuntu 自带并默认开启）。没有托盘时 `mopsy tray` 会提示一次，通知照常工作，托盘一出现图标就会显示。
+Linux 版分成两个包。`mopsy` 是一个不带任何桌面库的静态程序，服务器上也能用。`mopsy-desktop` 链接了 GTK 4，所以单独提供：`mopsy-desktop-<版本>-linux-<架构>.tar.gz`，或者 `.deb`（`sudo apt install ./mopsy-desktop_<版本>_amd64.deb` 会顺带装上 GTK 4）。安装脚本的 `--desktop` 会把它放在 `mopsy` 旁边，把 Mopsy 加到应用菜单，并让托盘在登录时启动。缺 GTK 4 时脚本会打印安装它的命令，但不会自己去装。设置 `MOPSY_DESKTOP=off` 就继续用菜单和网页面板。
+
+它需要桌面支持 StatusNotifierItem 托盘：KDE Plasma、XFCE、Cinnamon、Budgie、LXQt、waybar，以及装了「AppIndicator and KStatusNotifierItem Support」扩展的 GNOME（Ubuntu 自带并默认开启）。没有托盘时 `mopsy tray` 会提示一次，通知照常工作，托盘一出现图标就会显示。在 X11 上面板窗口会紧挨着图标打开；Wayland 不允许程序自己决定窗口位置，由桌面来摆（GNOME 会放在屏幕中间），窗口也不一定能保持在最上层。
 
 **所有服务器放在一起管：** 每台机器添加一次，之后就能并排看所有机器，并直接对任意一台操作（图里是演示数据）：
 

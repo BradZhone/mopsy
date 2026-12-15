@@ -56,7 +56,7 @@ jobs:
       - name: Install GTK 4 and dpkg-dev
         run: |
           apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-4-dev clang pkg-config dpkg-dev > /dev/null
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-4-dev pkg-config dpkg-dev > /dev/null
       - name: Build
         working-directory: desktop
         run: swift build -c release --product mopsy-desktop --static-swift-stdlib

@@ -139,6 +139,15 @@ import Testing
         #expect(DesktopPanel.claim(lockFile: file, isAlive: { _ in false }))
         #expect(Lock.load(file)?.pid == Int32(getpid()))
         // Another window really is open (a throwaway process stands in for it): it is closed, and this one leaves.
+        // macOS only: on Linux, Foundation's Process children inherit the test runner's blocked signals.
+        if TestHost.isMacOS { try anotherOpenWindowIsClosed(file) }
+        // Releasing someone else's lock leaves it alone.
+        Lock(pid: 999_999, start: Date(timeIntervalSince1970: 5)).save(file)
+        DesktopPanel.release(lockFile: file)
+        #expect(Lock.load(file)?.closedAt == nil)
+    }
+
+    private func anotherOpenWindowIsClosed(_ file: URL) throws {
         let other = Process()
         other.executableURL = URL(fileURLWithPath: "/bin/sleep")
         other.arguments = ["30"]
@@ -149,10 +158,6 @@ import Testing
         #expect(!DesktopPanel.claim(lockFile: file))
         other.waitUntilExit()
         #expect(other.terminationReason == .uncaughtSignal && other.terminationStatus == SIGTERM)
-        // Releasing someone else's lock leaves it alone.
-        Lock(pid: 999_999, start: Date(timeIntervalSince1970: 5)).save(file)
-        DesktopPanel.release(lockFile: file)
-        #expect(Lock.load(file)?.closedAt == nil)
     }
 
     // MARK: The tray's side

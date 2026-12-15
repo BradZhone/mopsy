@@ -121,7 +121,7 @@ jobs:
       - name: Install GTK 4 and dpkg-dev (build), and an X server, window manager, screenshots and D-Bus (test only)
         run: |
           apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-4-dev clang pkg-config dpkg-dev \
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-4-dev pkg-config dpkg-dev \
             xvfb openbox imagemagick x11-utils procps fonts-dejavu-core dbus libglib2.0-bin curl > /dev/null
           dbus-uuidgen --ensure
           pkg-config --modversion gtk4

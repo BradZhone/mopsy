@@ -40,6 +40,15 @@ struct DesktopApp: App {
 enum Startup {
     /// The command line; `--version`, `--help` and mistakes end the process here, before any window.
     static func options(_ args: [String] = Array(CommandLine.arguments.dropFirst())) -> DesktopPanel.Options {
+        #if os(Linux)
+        // The tray closes the window with SIGTERM. A process started with those signals blocked (Foundation's Process
+        // passes its parent's mask on) would never see it; unblock them before GTK starts any thread.
+        var set = sigset_t()
+        sigemptyset(&set)
+        sigaddset(&set, SIGTERM)
+        sigaddset(&set, SIGINT)
+        pthread_sigmask(SIG_UNBLOCK, &set, nil)
+        #endif
         do {
             let o = try DesktopPanel.Options.parse(args)
             if o.help { print(DesktopPanel.Options.usage); exit(0) }

@@ -51,6 +51,27 @@ MOPSY_FULL_LIST=1 MOPSY_LANG=en dist/Mopsy.app/Contents/MacOS/MopsyApp --snapsho
 swift scripts/make-icon.swift /tmp/mopsy-icon.png 1024 && swift scripts/make-social.swift /tmp/mopsy-icon.png docs/images/social-preview.png
 ```
 
+### The Linux desktop panel (`desktop/`)
+
+`mopsy-desktop`, the panel window the Linux tray opens, is a package of its own in `desktop/` so the main package
+never depends on GTK. On Linux it needs the GTK 4 headers (`sudo apt install libgtk-4-dev`, or
+`sudo dnf install gtk4-devel`). Use the clang that comes with the Swift toolchain: a distribution clang earlier on
+`PATH` breaks debug builds (`unknown argument: '-index-store-path'`).
+
+```bash
+cd desktop
+swift build --product mopsy-desktop
+swift test                                   # PanelSections: what the window shows and asks
+.build/debug/mopsy-desktop --demo            # an ordinary window with made-up data
+.build/debug/mopsy-desktop --demo --popup    # the tray popup (closes on Esc or when it loses focus)
+```
+
+To try the whole click path, put the built `mopsy-desktop` next to `mopsy` (or on `PATH`) and run
+`mopsy tray --demo`. On macOS the package also builds, with SwiftCrossUI's AppKit backend, for working on the
+views; the window there doesn't close on focus loss. CI (`linux.yml`, job `desktop`) runs `ci/selftest.sh` and
+`ci/tray-click.sh` under Xvfb and uploads screenshots. A release needs `desktop/Sources/mopsy-desktop/Version.swift`
+bumped with `VERSION`; a test checks it.
+
 ## Code style
 
 Match the surrounding Swift style: small focused types, comments where a platform behavior is non-obvious, and no unnecessary abstraction. Prefer the existing Swift Testing suite over XCTest. Keep the CLI and app on the same `MopsyCore` behavior instead of duplicating process logic.
