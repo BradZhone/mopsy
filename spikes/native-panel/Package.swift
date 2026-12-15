@@ -36,7 +36,11 @@ let package = Package(
                 .product(name: "WinUI", package: "swift-winui", condition: .when(platforms: [.windows])),
                 .product(name: "WinAppSDK", package: "swift-winui", condition: .when(platforms: [.windows])),
             ],
-            linkerSettings: ["user32", "shell32", "gdi32"].map { .linkedLibrary($0, .when(platforms: [.windows])) }
+            linkerSettings: ["user32", "shell32", "gdi32"].map { .linkedLibrary($0, .when(platforms: [.windows])) } + [
+                // swift-cross-ui 0.11.0's CGtk/header.h defines three globals (DBUS_*_FLAGS_NONE) in a header, so a
+                // release build on Linux defines them once per object file that uses them. They are identical.
+                .unsafeFlags(["-Xlinker", "--allow-multiple-definition"], .when(platforms: [.linux])),
+            ]
         ),
     ]
 )
