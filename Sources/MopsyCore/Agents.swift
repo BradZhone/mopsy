@@ -59,8 +59,8 @@ public struct AgentMark: Equatable {
 }
 
 public func agentMark(_ p: Proc) -> AgentMark? {
-    for a in agentProfiles where a.envMarkers.contains(where: { p.env[$0] != nil }) {
-        return AgentMark(agent: a.id, name: a.name, session: a.sessionEnv.flatMap { p.env[$0] })
+    for a in agentProfiles where a.envMarkers.contains(where: { p.environment($0) != nil }) {
+        return AgentMark(agent: a.id, name: a.name, session: a.sessionEnv.flatMap { p.environment($0) })
     }
     return nil
 }

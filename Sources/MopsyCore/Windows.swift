@@ -3,8 +3,8 @@ import Foundation
 import WinSDK
 
 // Windows kernel: the same data as the macOS sysctl/libproc calls and Linux's /proc, from Toolhelp, the process
-// APIs and iphlpapi. A normal user can read the path, start time and memory of most processes; the command line
-// only of their own. Environment, working directory and a controlling terminal aren't readable, so they stay empty.
+// APIs and iphlpapi. A normal user can read the path, start time and memory of most processes; the command line,
+// working directory and environment only of their own (not elevated) ones. There is no controlling terminal.
 
 /// FILETIME: 100 ns ticks since 1601.
 private func ticks(_ ft: FILETIME) -> UInt64 { UInt64(ft.dwHighDateTime) << 32 | UInt64(ft.dwLowDateTime) }
@@ -105,6 +105,128 @@ private func commandLine(_ h: HANDLE) -> String? {
     }
 }
 
+// MARK: Working directory and environment
+
+/// Offsets in the PEB and RTL_USER_PROCESS_PARAMETERS (phnt's ntpebteb.h / ntrtl.h; psutil reads the same fields).
+/// A 64-bit Mopsy reads 64-bit targets with the native layout and 32-bit (WOW64) targets with the 32-bit one.
+private struct ParamsLayout {
+    let pointer: Int  // pointer size in the target
+    let processParameters: Int  // in the PEB
+    let length: Int  // RTL_USER_PROCESS_PARAMETERS.Length, the size of the structure as the target has it
+    let currentDirectory: Int  // CurrentDirectory.DosPath, a UNICODE_STRING
+    let stringBuffer: Int  // offset of Buffer inside a UNICODE_STRING
+    let environment: Int
+    let environmentSize: Int  // Windows 8 and later; zero or past `length` before that
+    static let x64 = ParamsLayout(pointer: 8, processParameters: 0x20, length: 0x4, currentDirectory: 0x38, stringBuffer: 8,
+                                  environment: 0x80, environmentSize: 0x3F0)
+    static let x86 = ParamsLayout(pointer: 4, processParameters: 0x10, length: 0x4, currentDirectory: 0x24, stringBuffer: 4,
+                                  environment: 0x48, environmentSize: 0x290)
+}
+
+private let maxEnvironmentBytes = 1 << 20
+private let maxDirectoryBytes = 32 * 1024 * 2
+
+/// `count` bytes of another process's memory, or nil if any of it can't be read (it exited, or changed under us).
+private func readMemory(_ h: HANDLE, _ address: UInt64, _ count: Int) -> [UInt8]? {
+    guard count > 0, address != 0, let base = UnsafeRawPointer(bitPattern: UInt(truncatingIfNeeded: address)) else { return nil }
+    var buf = [UInt8](repeating: 0, count: count)
+    var read: SIZE_T = 0
+    let ok = buf.withUnsafeMutableBytes { ReadProcessMemory(h, base, $0.baseAddress, SIZE_T(count), &read) }
+    return ok && Int(read) == count ? buf : nil
+}
+
+/// An environment block of unknown size: page by page until the empty string that ends it, the first page that
+/// can't be read, or `maxEnvironmentBytes`.
+private func readEnvironmentPages(_ h: HANDLE, _ address: UInt64) -> [UInt8] {
+    var out: [UInt8] = [], at = address
+    while out.count < maxEnvironmentBytes {
+        let toPageEnd = Int(pageSize - at % pageSize)
+        guard let chunk = readMemory(h, at, Swift.min(toPageEnd, maxEnvironmentBytes - out.count)) else { break }
+        let start = out.count
+        out += chunk
+        // Two NUL code units in a row, at an even offset: the end of the block.
+        var i = Swift.max(0, start - 2) & ~1
+        while i + 3 < out.count {
+            if out[i] == 0, out[i + 1] == 0, out[i + 2] == 0, out[i + 3] == 0 { return Array(out[..<(i + 4)]) }
+            i += 2
+        }
+        at += UInt64(chunk.count)
+    }
+    return out
+}
+
+private extension Array where Element == UInt8 {
+    /// Little-endian unsigned integer of `size` bytes at `offset`; nil past the end.
+    func uint(at offset: Int, size: Int) -> UInt64? {
+        guard offset >= 0, offset + size <= count else { return nil }
+        var v: UInt64 = 0
+        for i in (0..<size).reversed() { v = v << 8 | UInt64(self[offset + i]) }
+        return v
+    }
+}
+
+/// Environments already read, by identity. A process's environment is fixed when it starts (agents set their markers
+/// then); only the process itself can change it later, so it is read once while the folder, which changes, is read
+/// on every snapshot. Pruned to the processes of the latest full snapshot.
+private let environmentCache = EnvironmentCache()
+private final class EnvironmentCache {
+    private let lock = NSLock()
+    private var entries: [ProcIdentity: [String: String]] = [:]
+    func get(_ id: ProcIdentity) -> [String: String]? { lock.lock(); defer { lock.unlock() }; return entries[id] }
+    func set(_ id: ProcIdentity, _ env: [String: String]) { lock.lock(); entries[id] = env; lock.unlock() }
+    func keep(_ ids: Set<ProcIdentity>) { lock.lock(); entries = entries.filter { ids.contains($0.key) }; lock.unlock() }
+}
+
+/// The working directory and environment of a process of this user, read from its PEB as psutil and Process
+/// Explorer do. `knownEnvironment`: skip reading the environment and return this one. Needs PROCESS_VM_READ, which Windows grants for the user's own processes at the same or lower
+/// integrity; elevated and other users' processes fail to open and keep both empty. Everything read is bounded
+/// and checked, since the target can change or exit while we read.
+private func directoryAndEnvironment(_ pid: pid_t, knownEnvironment: [String: String]?) -> (cwd: String, env: [String: String])? {
+    guard let query = ntQueryInformationProcess,
+          let h = OpenProcess(DWORD(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ), false, DWORD(bitPattern: pid)) else { return nil }
+    defer { CloseHandle(h) }
+    var layout = ParamsLayout.x64
+    var peb: UInt64 = 0
+    // ProcessWow64Information (26): the PEB32's address for a 32-bit process, zero for a native one.
+    var peb32: UInt = 0
+    var len: ULONG = 0
+    if query(h, 26, &peb32, ULONG(MemoryLayout<UInt>.size), &len) >= 0, peb32 != 0 {
+        layout = .x86
+        peb = UInt64(peb32)
+    } else {
+        // ProcessBasicInformation (0): PebBaseAddress is the second field, after the padded exit status.
+        var pbi = [UInt8](repeating: 0, count: 48)
+        let ok = pbi.withUnsafeMutableBytes { query(h, 0, $0.baseAddress, 48, &len) } >= 0
+        guard ok, let address = pbi.uint(at: 8, size: 8) else { return nil }
+        peb = address
+    }
+    guard let pp = readMemory(h, peb + UInt64(layout.processParameters), layout.pointer),
+          let params = pp.uint(at: 0, size: layout.pointer), params != 0 else { return nil }
+    // The whole structure up to EnvironmentSize when the target has it, else just the fields before it.
+    let full = layout.environmentSize + layout.pointer
+    guard let block = readMemory(h, params, full) ?? readMemory(h, params, layout.environment + layout.pointer) else { return nil }
+
+    var cwd = ""
+    if let bytes = block.uint(at: layout.currentDirectory, size: 2),
+       let buffer = block.uint(at: layout.currentDirectory + layout.stringBuffer, size: layout.pointer),
+       bytes > 0, bytes % 2 == 0, bytes <= maxDirectoryBytes, let raw = readMemory(h, buffer, Int(bytes)) {
+        cwd = String(decoding: stride(from: 0, to: raw.count - 1, by: 2).map { UInt16(raw[$0]) | UInt16(raw[$0 + 1]) << 8 }, as: UTF16.self)
+        // Windows keeps a trailing backslash on the folder (C:\work\app\); only a drive root needs it.
+        if cwd.count > 3, cwd.hasSuffix("\\") { cwd.removeLast() }
+    }
+
+    var env = knownEnvironment ?? [:]
+    if knownEnvironment == nil, let address = block.uint(at: layout.environment, size: layout.pointer), address != 0 {
+        let structSize = block.uint(at: layout.length, size: 4).map(Int.init) ?? 0
+        let declared = block.count == full && structSize >= full ? Int(block.uint(at: layout.environmentSize, size: layout.pointer) ?? 0) : 0
+        var raw: [UInt8]? = nil
+        if declared > 0, declared <= maxEnvironmentBytes { raw = readMemory(h, address, declared & ~1) }
+        let bytes = raw ?? readEnvironmentPages(h, address)
+        env = parseWindowsEnvironmentBlock(stride(from: 0, to: bytes.count - 1, by: 2).lazy.map { UInt16(bytes[$0]) | UInt16(bytes[$0 + 1]) << 8 })
+    }
+    return (cwd, env)
+}
+
 extension ProcTable {
     public static func snapshot(_ detail: Detail = .full, uid: uid_t = getuid()) -> ProcTable {
         var entries: [(pid: pid_t, ppid: pid_t, exe: String)] = []
@@ -120,7 +242,10 @@ extension ProcTable {
             more = Process32NextW(snap, &pe)
         }
 
-        struct Info { var start = bootTime, uid: uid_t = 0, path = "", footprint: UInt64 = 0, cpu: UInt64 = 0, argv: [String] = [] }
+        struct Info {
+            var start = bootTime, uid: uid_t = 0, path = "", footprint: UInt64 = 0, cpu: UInt64 = 0, argv: [String] = []
+            var cwd = "", env: [String: String] = [:]
+        }
         var info: [pid_t: Info] = [:]
         for e in entries {
             var i = Info()
@@ -143,11 +268,20 @@ extension ProcTable {
                         $0.withMemoryRebound(to: PROCESS_MEMORY_COUNTERS.self, capacity: 1) { K32GetProcessMemoryInfo(h, $0, cb) }
                     }
                     if ok { i.footprint = UInt64(pmc.PrivateUsage) }
-                    if detail == .full && i.uid == uid, let cl = commandLine(h) { i.argv = windowsCommandLineArguments(cl) }
+                    if detail == .full && i.uid == uid {
+                        if let cl = commandLine(h) { i.argv = windowsCommandLineArguments(cl) }
+                        let id = ProcIdentity(pid: e.pid, startTime: i.start)
+                        if let (cwd, env) = directoryAndEnvironment(e.pid, knownEnvironment: environmentCache.get(id)) {
+                            i.cwd = cwd
+                            i.env = env
+                            environmentCache.set(id, env)
+                        }
+                    }
                 }
             }
             info[e.pid] = i
         }
+        if detail == .full { environmentCache.keep(Set(info.map { ProcIdentity(pid: $0.key, startTime: $0.value.start) })) }
 
         var out: [Proc] = []
         out.reserveCapacity(entries.count)
@@ -167,6 +301,8 @@ extension ProcTable {
                 p.cpuNanos = i.cpu
                 p.readable = i.uid == uid
                 p.argv = i.argv
+                p.cwd = i.cwd
+                p.env = i.env
             }
             out.append(p)
         }

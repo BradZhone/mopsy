@@ -17,6 +17,39 @@ import Testing
     }
 }
 
+/// Runs everywhere: the bytes come from another process's memory, so anything may be in them.
+@Suite struct WindowsEnvironmentBlockTests {
+    func block(_ entries: [String], terminated: Bool = true) -> [UInt16] {
+        entries.flatMap { Array($0.utf16) + [0] } + (terminated ? [0] : [])
+    }
+
+    @Test func readsNamesAndValuesAndSkipsDriveFolders() {
+        let env = parseWindowsEnvironmentBlock(block(["=C:=C:\\work", "=ExitCode=00000000", "Path=C:\\bin;C:\\x", "CLAUDECODE=1",
+                                                      "EQ=a=b", "EMPTY=", "名字=值"]))
+        #expect(env == ["Path": "C:\\bin;C:\\x", "CLAUDECODE": "1", "EQ": "a=b", "EMPTY": "", "名字": "值"])
+    }
+
+    @Test func stopsAtTheEndMarkerOrTheBufferAndKeepsTheFirstOfACaseInsensitiveName() {
+        #expect(parseWindowsEnvironmentBlock(block(["A=1"]) + Array("B=2".utf16) + [0, 0]) == ["A": "1"])
+        #expect(parseWindowsEnvironmentBlock(block(["A=1", "B=2"], terminated: false).dropLast()) == ["A": "1", "B": "2"])
+        #expect(parseWindowsEnvironmentBlock(block(["Path=x", "PATH=y"])) == ["Path": "x"])
+        #expect(parseWindowsEnvironmentBlock([UInt16]()).isEmpty)
+        #expect(parseWindowsEnvironmentBlock([0, 0]).isEmpty)
+    }
+
+    @Test func garbageNeverCrashesAndIsBounded() {
+        #expect(parseWindowsEnvironmentBlock([0xD800, 0x41, 0x3D, 0xDFFF, 0]).count == 1)  // lone surrogates, decoded lossily
+        #expect(parseWindowsEnvironmentBlock(block(["no-equals-sign", "="])).isEmpty)
+        let many = block((0..<10_000).map { "V\($0)=x" })
+        #expect(parseWindowsEnvironmentBlock(many, maxEntries: 100).count == 100)
+        var random = SystemRandomNumberGenerator()
+        for _ in 0..<50 {
+            let noise = (0..<Int.random(in: 0..<4096, using: &random)).map { _ in UInt16.random(in: 0...UInt16.max, using: &random) }
+            _ = parseWindowsEnvironmentBlock(noise)
+        }
+    }
+}
+
 #if os(Windows)
 /// The Windows kernel against the real process table. Child processes are ping.exe, which ships with Windows.
 @Suite(.serialized) struct WindowsKernelTests {
@@ -29,6 +62,47 @@ import Testing
         try p.run()
         for _ in 0..<40 where startTime(of: p.processIdentifier) == nil { usleep(25_000) }
         return p
+    }
+
+    /// ping.exe started with an extra variable and its own folder; System32's is 64-bit, SysWOW64's 32-bit.
+    @Test(arguments: [#"\System32\PING.EXE"#, #"\SysWOW64\PING.EXE"#])
+    func readsTheEnvironmentAndFolderOfOurOwnProcesses(_ exe: String) throws {
+        let path = windowsDirectory + exe
+        try #require(FileManager.default.fileExists(atPath: path))
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("mopsy-cwd-\(UUID().uuidString.prefix(8))")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: path)
+        p.arguments = ["-n", "30", "127.0.0.1"]
+        p.currentDirectoryURL = dir
+        var env = ProcessInfo.processInfo.environment
+        env["MOPSY_TEST_MARK"] = "value with spaces = and equals"
+        env["ClaudeCode"] = "1"
+        p.environment = env
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+        defer { p.terminate(); p.waitUntilExit() }
+        for _ in 0..<40 where startTime(of: p.processIdentifier) == nil { usleep(25_000) }
+
+        let child = try #require(ProcTable.snapshot(.full).procs[p.processIdentifier])
+        #expect(child.environment("MOPSY_TEST_MARK") == "value with spaces = and equals")
+        #expect(child.environment("CLAUDECODE") == "1" && child.env["ClaudeCode"] == "1")
+        #expect(agentMark(child)?.agent == "claude-code")
+        #expect(child.cwd.lowercased().hasSuffix(#"\"# + dir.lastPathComponent.lowercased()), "cwd: \(child.cwd)")
+        #expect(projectLabel(child.cwd) == dir.lastPathComponent)
+        // Only the usage fields at the lighter detail levels.
+        #expect(ProcTable.snapshot(.usage).procs[p.processIdentifier]?.env.isEmpty == true)
+    }
+
+    @Test func otherUsersProcessesKeepNoEnvironment() {
+        let table = ProcTable.snapshot(.full)
+        #expect(table.procs.values.filter { $0.uid != getuid() }.allSatisfy { $0.env.isEmpty && $0.cwd.isEmpty })
+        // This process: the variables CI sets, and the package folder swift test runs in.
+        let me = table.procs[getpid()]
+        #expect(me?.environment("PATH") != nil)
+        #expect(me?.cwd.isEmpty == false)
     }
 
     @Test func snapshotHasThisProcessWithItsCommandLine() throws {
@@ -94,6 +168,27 @@ import Testing
         // The same dev server whose own parent exited is.
         let orphan = proc(14, path: vite.path, argv: vite.argv)
         #expect(scan(inputs([orphan])).map(\.rule) == [RuleID.devServer])
+    }
+
+    /// Logged so a slower kernel shows up in CI: the panel takes two of these per scan.
+    @Test func fullSnapshotTiming() {
+        func median(_ detail: ProcTable.Detail) -> Int {
+            var times: [TimeInterval] = []
+            for _ in 0..<5 {
+                let t = Date()
+                _ = ProcTable.snapshot(detail)
+                times.append(Date().timeIntervalSince(t))
+            }
+            return Int(times.sorted()[2] * 1000)
+        }
+        let t = Date()
+        let table = ProcTable.snapshot(.full)
+        let first = Int(Date().timeIntervalSince(t) * 1000)
+        let usage = median(.usage), full = median(.full)
+        let mine = table.procs.values.filter { $0.uid == getuid() }
+        print("snapshot: usage \(usage) ms, full \(full) ms (first full \(first) ms), medians of 5; \(table.procs.count) processes, "
+              + "\(mine.count) the user's, \(mine.filter { !$0.env.isEmpty }.count) with an environment read")
+        #expect(full < 5000)
     }
 
     @Test func pathsLiveUnderAppData() {

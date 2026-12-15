@@ -128,7 +128,7 @@ func emulatedContainers(_ containers: [DockerContainer], hostProcs: [Proc]) -> [
     let foreign = containers.filter { !$0.arch.isEmpty && normalizeArch($0.arch) != hostArch }
     guard !foreign.isEmpty else { return [] }
     func foreignPlatform(_ p: Proc) -> Bool {
-        var values = p.env["DOCKER_DEFAULT_PLATFORM"].map { [$0] } ?? []
+        var values = p.environment("DOCKER_DEFAULT_PLATFORM").map { [$0] } ?? []
         for (i, a) in p.argv.enumerated() {
             if a.hasPrefix("--platform=") { values.append(String(a.dropFirst("--platform=".count))) }
             else if a == "--platform", i + 1 < p.argv.count { values.append(p.argv[i + 1]) }

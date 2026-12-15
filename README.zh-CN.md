@@ -95,7 +95,7 @@ mopsy sweep          # 预演，和 Mac 上一样
 mopsy mcp config     # 接入 Claude Code、Codex 或 Cursor
 ```
 
-设置在 `%APPDATA%\Mopsy`，清理记录在 `%LOCALAPPDATA%\Mopsy\Logs`。Windows 能读到的进程信息比 macOS 和 Linux 少，有些判断方式不同，见 [Windows](docs/ARCHITECTURE.md#windows)。
+设置在 `%APPDATA%\Mopsy`，清理记录在 `%LOCALAPPDATA%\Mopsy\Logs`。残留进程能像在 Mac 上一样追溯到启动它的 agent；以管理员身份运行的进程 Windows 不让 Mopsy 读，所以除外。其他差别见 [Windows](docs/ARCHITECTURE.md#windows)。
 
 **看不到菜单栏图标？** 在有刘海的 MacBook 上，菜单栏图标太多时 macOS 会把放不下的藏起来。这时打开 Mopsy（⌘ 空格搜索，或在访达里双击）会弹出一个独立窗口，里面有同样的面板和腾位置的办法。图标出现后按住 ⌘ 往右拖，它会记住位置。
 

@@ -65,11 +65,19 @@ public func shortCommand(argv: [String], fallback: String) -> String {
 /// The folder a process works in, short enough for a menu row: ".../shop-app-redesign/frontend".
 public func projectLabel(_ cwd: String) -> String? {
     guard cwd.count > 1 else { return nil }
+    #if os(Windows)
+    // C:\Users\me\code\app, or C:/Users/me as Foundation writes the home folder; the drive alone is no project.
+    let split = { (s: String) in s.split(whereSeparator: { $0 == "\\" || $0 == "/" }).map(String.init).filter { !$0.hasSuffix(":") } }
+    let comps = split(cwd)
+    let home = split(NSHomeDirectory()).last
+    #else
     let comps = (cwd as NSString).pathComponents.filter { $0 != "/" }
+    let home = NSHomeDirectory().split(separator: "/").last.map(String.init)
+    #endif
     guard let last = comps.last else { return nil }
     let generic: Set<String> = ["frontend", "backend", "web", "app", "server", "client", "src", "packages", "apps"]
     if generic.contains(last.lowercased()), comps.count >= 2 { return comps[comps.count - 2] + "/" + last }
-    return last == NSHomeDirectory().split(separator: "/").last.map(String.init) ? "~" : last
+    return last == home ? "~" : last
 }
 
 public extension Finding {

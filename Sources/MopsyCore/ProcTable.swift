@@ -28,6 +28,18 @@ public struct Proc {
     public var commandLine: String { argv.isEmpty ? (path.isEmpty ? comm : path) : argv.joined(separator: " ") }
     public var age: TimeInterval { Date().timeIntervalSince(startTime) }
     public var name: String { path.isEmpty ? comm : executableName(path) }
+
+    /// One environment variable. Windows names are case-insensitive: `ClaudeCode` there is `CLAUDECODE`.
+    public func environment(_ variable: String) -> String? {
+        if let v = env[variable] { return v }
+        #if os(Windows)
+        guard !env.isEmpty else { return nil }
+        let upper = variable.uppercased()
+        return env.first { $0.key.uppercased() == upper }?.value
+        #else
+        return nil
+        #endif
+    }
 }
 
 /// The program name in a path: `node` for /usr/local/bin/node, and on Windows also for C:\nodejs\node.exe.
@@ -73,6 +85,31 @@ func windowsCommandLineArguments(_ line: String) -> [String] {
     current += String(repeating: "\\", count: slashes)
     if started || slashes > 0 { out.append(current) }
     return out
+}
+
+/// A Windows environment block, as read from another process: "NAME=value" UTF-16 strings, each ending in NUL,
+/// with an empty string after the last. The bytes are untrusted: parsing stops at the end of the buffer even
+/// without the closing NUL, entries without a name are skipped (including the "=C:=C:\\dir" ones cmd.exe keeps
+/// for each drive's folder), and a name that differs only in case from an earlier one is ignored, as Windows treats
+/// them as the same variable.
+func parseWindowsEnvironmentBlock<C: Collection>(_ units: C, maxEntries: Int = 4096) -> [String: String] where C.Element == UInt16 {
+    var env: [String: String] = [:], seen = Set<String>()
+    var entry: [UInt16] = []
+    func finish() -> Bool {
+        defer { entry.removeAll(keepingCapacity: true) }
+        guard !entry.isEmpty else { return false }  // an empty string ends the block
+        let s = String(decoding: entry, as: UTF16.self)
+        if let eq = s.firstIndex(of: "="), eq != s.startIndex {
+            let name = String(s[..<eq])
+            if seen.insert(name.uppercased()).inserted { env[name] = String(s[s.index(after: eq)...]) }
+        }
+        return env.count < maxEntries
+    }
+    for u in units {
+        if u == 0 { if !finish() { return env } } else { entry.append(u) }
+    }
+    _ = finish()
+    return env
 }
 
 /// A pid alone can be reused; pid + start time cannot.

@@ -114,8 +114,9 @@ mopsy sweep          # dry run, the same as on a Mac
 mopsy mcp config     # connect Claude Code, Codex or Cursor
 ```
 
-Settings live in `%APPDATA%\Mopsy`, the journal in `%LOCALAPPDATA%\Mopsy\Logs`. Windows shows less about each process
-than macOS or Linux, so some checks work differently; see [Windows](docs/ARCHITECTURE.md#windows).
+Settings live in `%APPDATA%\Mopsy`, the journal in `%LOCALAPPDATA%\Mopsy\Logs`. Leftovers are traced to the agent
+that started them as on a Mac, except for processes running as administrator, which Windows doesn't let Mopsy read;
+the other differences are listed under [Windows](docs/ARCHITECTURE.md#windows).
 
 ## Safety
 
