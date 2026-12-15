@@ -2,7 +2,7 @@ name: Linux
 
 on:
   push:
-    branches: [main, linux]
+    branches: [main, linux, windows-tray]
   pull_request:
 
 permissions:

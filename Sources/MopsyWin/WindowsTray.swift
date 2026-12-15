@@ -37,6 +37,7 @@ public final class WindowsTray {
     private(set) var latest: Panel.Snapshot?
     private var seenRequests: Set<String>?
     private var refreshing = false
+    private var menuActions: [UInt32: WinMenu.Action] = [:]
     lazy var flyout = Flyout(host: self)
 
     private let lock = NSLock()
@@ -68,7 +69,7 @@ public final class WindowsTray {
         if options.open { flyout.show(clickedAt: nil) }
 
         var msg = MSG()
-        while GetMessageW(&msg, nil, 0, 0) > 0 {
+        while GetMessageW(&msg, nil, 0, 0) {
             TranslateMessage(&msg)
             DispatchMessageW(&msg)
         }
@@ -121,6 +122,10 @@ public final class WindowsTray {
         case Self.wake:
             lock.lock(); let work = inbox; inbox = []; lock.unlock()
             work.forEach { $0() }
+            return 0
+        case UINT(WM_COMMAND):
+            if let a = menuActions[loWord(w)] { perform(a) }
+            menuActions = [:]
             return 0
         case Self.showMessage:
             flyout.show(clickedAt: nil)
@@ -278,15 +283,16 @@ public final class WindowsTray {
         defer { DestroyMenu(menu) }
         fill(menu, entries)
         let edge = shellTaskbarEdge() ?? .bottom
-        var flags = UINT(TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY)
+        // Swift sees TrackPopupMenuEx's BOOL as a Bool, so the chosen id comes as WM_COMMAND rather than TPM_RETURNCMD.
+        menuActions = actions
+        var flags = UINT(TPM_RIGHTBUTTON)
         if edge == .bottom { flags |= UINT(TPM_BOTTOMALIGN) }
         if edge == .right || edge == .bottom { flags |= UINT(TPM_RIGHTALIGN) }
         // Without the foreground the menu wouldn't close on a click elsewhere; WM_NULL lets the next click through.
         SetForegroundWindow(hwnd)
         log("MENU items=\(entries.count)")
-        let id = TrackPopupMenuEx(menu, flags, x, y, hwnd, nil)
+        TrackPopupMenuEx(menu, flags, x, y, hwnd, nil)
         PostMessageW(hwnd, UINT(WM_NULL), 0, 0)
-        if id > 0, let a = actions[UInt32(id)] { perform(a) }
     }
 
     private func fill(_ menu: HMENU, _ entries: [WinMenu.Entry]) {
