@@ -1,0 +1,155 @@
+name: Spike native panel
+
+# Throwaway: builds spikes/native-panel (the panel as a native window via SwiftCrossUI) on Linux and Windows, runs its
+# self-test, and uploads screenshots and measurements. Only for the spike branch; the main package's CI is unchanged.
+on:
+  push:
+    branches: [native-ui-spike]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.1-noble
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Install GTK 4 headers (build), and an X server, window manager and screenshot tool (test only)
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            libgtk-4-dev clang pkg-config xvfb openbox imagemagick x11-utils procps fonts-dejavu-core weston > /dev/null
+          pkg-config --modversion gtk4
+      - name: Build
+        working-directory: spikes/native-panel
+        run: |
+          s=$(date +%s)
+          swift build -c release --product mopsy-panel-native --static-swift-stdlib
+          echo "build took $(( $(date +%s) - s ))s"
+      - name: Size and runtime dependencies
+        working-directory: spikes/native-panel
+        run: |
+          B=.build/release/mopsy-panel-native
+          mkdir -p /tmp/out
+          cp $B /tmp/out/ && strip -o /tmp/out/mopsy-panel-native.stripped $B
+          ls -l $B /tmp/out/mopsy-panel-native.stripped | tee /tmp/out/size.txt
+          echo "== NEEDED"; readelf -d $B | awk '/NEEDED/ {print $5}' | tee /tmp/out/needed.txt
+          echo "== packages that own every library it loads"
+          ldd $B | awk '/=>/ {print $3}' | while read -r lib; do dpkg -S "$(readlink -f "$lib")" 2>/dev/null || dpkg -S "$lib" 2>/dev/null; done | cut -d: -f1 | sort -u | tee /tmp/out/packages.txt
+          echo "libraries loaded: $(ldd $B | wc -l)"
+      - name: Self-test under Xvfb (X11) with openbox
+        working-directory: spikes/native-panel
+        run: |
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp & sleep 1
+          export DISPLAY=:99
+          openbox & sleep 1
+          ci/drive.sh .build/release/mopsy-panel-native /tmp/out linux-x11
+      - name: Self-test on Wayland (headless weston), no screenshots
+        continue-on-error: true
+        working-directory: spikes/native-panel
+        run: |
+          export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p $XDG_RUNTIME_DIR; chmod 700 $XDG_RUNTIME_DIR
+          weston --backend=headless --socket=wl-spike --idle-time=0 > /tmp/out/weston.log 2>&1 & sleep 2
+          WAYLAND_DISPLAY=wl-spike GDK_BACKEND=wayland NO_SHOT=1 ci/drive.sh .build/release/mopsy-panel-native /tmp/out linux-wayland
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: spike-linux
+          path: /tmp/out
+
+  # What an end user needs: a stock Ubuntu 24.04 with no Swift and no -dev packages, only the GTK 4 runtime.
+  linux-runtime:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: spike-linux
+          path: /tmp/in
+      - name: What installing the GTK 4 runtime pulls in on a bare system
+        run: |
+          apt-get update -qq
+          mkdir -p /tmp/out
+          DEBIAN_FRONTEND=noninteractive apt-get install -s --no-install-recommends libgtk-4-1 | grep -c '^Inst' | xargs echo "packages to install:" | tee /tmp/out/gtk-runtime.txt
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libgtk-4-1 2>&1 | grep -E "Need to get|additional disk space" | tee -a /tmp/out/gtk-runtime.txt
+      - name: Libraries resolve without Swift installed
+        run: |
+          chmod +x /tmp/in/mopsy-panel-native
+          ldd /tmp/in/mopsy-panel-native | tee /tmp/out/ldd.txt
+          ! grep -q "not found" /tmp/out/ldd.txt
+      - name: Self-test (test-only tools: Xvfb, openbox, ImageMagick)
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends xvfb openbox imagemagick procps fonts-dejavu-core > /dev/null
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp & sleep 1
+          export DISPLAY=:99
+          openbox & sleep 1
+          spikes/native-panel/ci/drive.sh /tmp/in/mopsy-panel-native /tmp/out linux-runtime
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: spike-linux-runtime
+          path: /tmp/out
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+      - name: Install Swift
+        uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257 # main, 2026-10-29
+        with:
+          swift-version: swift-6.1-release
+          swift-build: 6.1-RELEASE
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Show toolchain and OS
+        run: |
+          swift --version
+          powershell -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).Caption; [Environment]::OSVersion.Version.ToString(); Get-CimInstance Win32_VideoController | Select-Object -First 1 CurrentHorizontalResolution, CurrentVerticalResolution | Format-List"
+      - name: Build
+        working-directory: spikes/native-panel
+        run: |
+          s=$(date +%s)
+          swift build -c release --product mopsy-panel-native
+          echo "build took $(( $(date +%s) - s ))s"
+      - name: Stage what a user would get, and measure it
+        working-directory: spikes/native-panel
+        run: |
+          mkdir -p /c/spike-out
+          ci/stage-windows.sh .build/release dist/mopsy-panel 2>&1 | tee /c/spike-out/staging.txt
+      - name: Windows App Runtime 1.5 (what WinUIBackend loads at run time)
+        shell: pwsh
+        run: |
+          "== before"; Get-AppxPackage -Name '*WindowsAppRuntime*' | Select-Object Name, Version | Format-Table -AutoSize | Out-String -Width 200
+          Invoke-WebRequest https://aka.ms/windowsappsdk/1.5/latest/windowsappruntimeinstall-x64.exe -OutFile $env:RUNNER_TEMP\war.exe
+          "installer bytes: $((Get-Item $env:RUNNER_TEMP\war.exe).Length)  sha256: $((Get-FileHash $env:RUNNER_TEMP\war.exe).Hash)"
+          & $env:RUNNER_TEMP\war.exe --quiet; "installer exit: $LASTEXITCODE"
+          "== after"; Get-AppxPackage -Name '*WindowsAppRuntime*' | Select-Object Name, Version | Format-Table -AutoSize | Out-String -Width 200
+      - name: Self-test from the staged folder, Swift not on PATH
+        working-directory: spikes/native-panel
+        run: APP_PATH=/c/Windows/System32:/c/Windows ci/drive.sh dist/mopsy-panel/mopsy-panel-native.exe /c/spike-out windows
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: spike-windows
+          path: C:\spike-out
