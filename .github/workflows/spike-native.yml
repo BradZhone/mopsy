@@ -161,13 +161,9 @@ jobs:
       - name: Self-test from the staged folder, Swift not on PATH
         working-directory: spikes/native-panel
         run: APP_PATH=/c/Windows/System32:/c/Windows ci/drive.sh dist/mopsy-panel/mopsy-panel-native.exe /c/spike-out windows
-      - name: Size experiment - which sections, and a relink with unreferenced code dropped
-        continue-on-error: true
+      - name: Where the exe's size goes
         working-directory: spikes/native-panel
-        run: |
-          llvm-objdump -h .build/release/mopsy-panel-native.exe | awk 'NR > 4 {printf "%-10s %d\n", $2, strtonum("0x" $3)}' | tee /c/spike-out/sections.txt
-          swift build -c release --product mopsy-panel-native -Xlinker /OPT:REF -Xlinker /OPT:ICF 2>&1 | tail -3
-          ls -l .build/release/mopsy-panel-native.exe | tee -a /c/spike-out/sections.txt
+        run: llvm-objdump -h .build/release/mopsy-panel-native.exe | awk 'NR > 4 {printf "%-14s %d\n", $2, strtonum("0x" $3)}' | tee /c/spike-out/sections.txt
       - name: Upload
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
