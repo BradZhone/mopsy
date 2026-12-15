@@ -24,6 +24,10 @@ All notable user-visible changes are recorded here. Versions are also stored in 
   AppIndicator extension also shows it as a label), with memory, swap and paging in the tooltip. Its menu approves
   or denies agents' requests, cleans leftovers and pauses or resumes running tasks directly. It speaks the
   StatusNotifierItem protocol over D-Bus itself, so the binary stays self-contained.
+- **Windows: environment and working folder.** Mopsy now reads both for your own processes (64- and 32-bit) from
+  the process's memory, the way Process Explorer does, so leftovers are traced to the agent session that started
+  them, project names show, and protect patterns match folders, as on the Mac and Linux. Elevated and other users'
+  processes stay unread.
 - `MOPSY_HOME` keeps settings and logs in a folder of its own, for trying things out and tests.
 
 ## [1.3.0] - 2026-12-15
