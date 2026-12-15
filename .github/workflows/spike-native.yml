@@ -91,7 +91,7 @@ jobs:
           chmod +x /tmp/in/mopsy-panel-native
           ldd /tmp/in/mopsy-panel-native | tee /tmp/out/ldd.txt
           ! grep -q "not found" /tmp/out/ldd.txt
-      - name: Self-test (test-only tools: Xvfb, openbox, ImageMagick)
+      - name: Self-test, with test-only tools (Xvfb, openbox, ImageMagick)
         run: |
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends xvfb openbox imagemagick procps fonts-dejavu-core > /dev/null
           Xvfb :99 -screen 0 1280x800x24 -nolisten tcp & sleep 1
