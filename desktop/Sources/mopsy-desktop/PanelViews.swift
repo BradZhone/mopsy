@@ -1,11 +1,14 @@
+import Foundation
 import MopsyCore
 import MopsyPanel
 import PanelSections
 import SwiftCrossUI
 
 /// The window's size in GTK's units: the menu bar panel's width, and a height that fits a 768-pixel screen.
+/// `MOPSY_FULL_LIST=1` makes it tall enough to show every section at once, for screenshots (as in the Mac app).
 enum PanelSize {
-    static let width = 440, height = 640
+    static let width = 440
+    static let height = ProcessInfo.processInfo.environment["MOPSY_FULL_LIST"] == "1" ? 1500 : 640
 }
 
 private extension Sections.Level {
@@ -103,8 +106,8 @@ struct ConfirmView: View {
             Text(confirmation.question).font(.body.weight(.semibold)).foregroundColor(confirmation.destructive ? .red : .orange)
             if !confirmation.detail.isEmpty { Text(confirmation.detail).font(.caption).foregroundColor(.gray) }
             HStack {
-                Button(confirmation.button) { model.confirm() }
-                Button(tr("取消", "Cancel")) { model.cancel() }
+                Button(confirmation.button) { model.confirm() }.fixedSize()
+                Button(tr("取消", "Cancel")) { model.cancel() }.fixedSize()
             }
         }
         .padding(8)
@@ -129,8 +132,8 @@ struct RequestsView: View {
                         ConfirmView(model: model, confirmation: Sections.confirmation(r))
                     } else {
                         HStack {
-                            Button(r.needsConfirmation ? tr("批准…", "Approve…") : tr("批准", "Approve")) { model.answer(r, approve: true) }
-                            Button(tr("拒绝", "Deny")) { model.answer(r, approve: false) }
+                            Button(r.needsConfirmation ? tr("批准…", "Approve…") : tr("批准", "Approve")) { model.answer(r, approve: true) }.fixedSize()
+                            Button(tr("拒绝", "Deny")) { model.answer(r, approve: false) }.fixedSize()
                         }
                         .disabled(model.busy.contains(r.id))
                     }
@@ -158,7 +161,7 @@ struct SectionView: View {
                 }
                 Spacer()
                 if section.cleanAll.count > 1 && model.asking != .cleanAll(section) {
-                    Button(tr("全部清理…", "Clean up all…")) { model.cleanAll(section) }.disabled(model.busy.contains("clean:" + section.id))
+                    Button(tr("全部清理…", "Clean up all…")) { model.cleanAll(section) }.fixedSize().disabled(model.busy.contains("clean:" + section.id))
                 }
             }
             if model.asking == .cleanAll(section) { ConfirmView(model: model, confirmation: Sections.confirmation(cleanAll: section)) }
@@ -186,6 +189,7 @@ struct RowView: View {
                 }
                 ForEach(row.actions, id: \.id) { a in
                     Button(a.title + (a.needsConfirmation ? "…" : "")) { model.tap(a, on: row) }
+                        .fixedSize()
                         .disabled(model.busy.contains(row.id))
                 }
             }
@@ -245,10 +249,10 @@ struct ServerDetails: View {
                         if item.memory > 0 { Text(formatBytes(item.memory)).font(.caption.monospaced()) }
                         switch item.kind {
                         case .request:
-                            Button(tr("批准", "Approve")) { model.tap(item, on: server.name, approve: true) }
-                            Button(tr("拒绝", "Deny")) { model.tap(item, on: server.name, approve: false) }
+                            Button(tr("批准", "Approve")) { model.tap(item, on: server.name, approve: true) }.fixedSize()
+                            Button(tr("拒绝", "Deny")) { model.tap(item, on: server.name, approve: false) }.fixedSize()
                         case .leftover(_, let title):
-                            Button(title + "…") { model.tap(item, on: server.name) }
+                            Button(title + "…") { model.tap(item, on: server.name) }.fixedSize()
                         }
                     }
                     .disabled(model.busy.contains(item.id))

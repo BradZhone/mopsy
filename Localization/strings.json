@@ -1333,8 +1333,8 @@
       "Sources/MopsyApp/Servers.swift:108",
       "Sources/MopsyApp/Servers.swift:214",
       "Sources/MopsyPanel/PanelStrings.swift:15",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:132",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:248",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:135",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:252",
       "desktop/Sources/PanelSections/Servers.swift:100",
       "desktop/Sources/PanelSections/Sections.swift:226"
     ],
@@ -1371,7 +1371,7 @@
   },
   "Approve…" : {
     "at" : [
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:132"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:135"
     ],
     "en" : "Approve…",
     "zh" : "批准…"
@@ -1698,7 +1698,7 @@
       "Sources/MopsyApp/PanelView.swift:240",
       "Sources/MopsyApp/Servers.swift:133",
       "Sources/MopsyPanel/PanelStrings.swift:51",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:107"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:110"
     ],
     "en" : "Cancel",
     "zh" : "取消"
@@ -1816,7 +1816,7 @@
   },
   "Clean up all…" : {
     "at" : [
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:161"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:164"
     ],
     "en" : "Clean up all…",
     "zh" : "全部清理…"
@@ -2119,8 +2119,8 @@
       "Sources/MopsyApp/PanelView.swift:419",
       "Sources/MopsyApp/Servers.swift:213",
       "Sources/MopsyPanel/PanelStrings.swift:16",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:133",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:249"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:136",
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:253"
     ],
     "en" : "Deny",
     "zh" : "拒绝"
@@ -2373,7 +2373,7 @@
   },
   "Esc closes" : {
     "at" : [
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:41"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:44"
     ],
     "en" : "Esc closes",
     "zh" : "按 Esc 关闭"
@@ -2437,7 +2437,7 @@
   },
   "Failed: %@" : {
     "at" : [
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:34"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:37"
     ],
     "en" : "Failed: %@",
     "zh" : "出错：%@"
@@ -3319,7 +3319,7 @@
   },
   "Mopsy %@ · demo" : {
     "at" : [
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:43"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:46"
     ],
     "en" : "Mopsy %@ · demo",
     "zh" : "Mopsy %@ · 演示"
@@ -3721,7 +3721,7 @@
     "at" : [
       "Sources/MopsyTray/TrayMenu.swift:75",
       "Sources/MopsyApp/Servers.swift:195",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:235"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:239"
     ],
     "en" : "Nothing needs attention",
     "zh" : "没有需要处理的东西"
@@ -3729,7 +3729,7 @@
   "Nothing needs attention." : {
     "at" : [
       "Sources/MopsyPanel/PanelStrings.swift:17",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:30"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:33"
     ],
     "en" : "Nothing needs attention.",
     "zh" : "没有发现需要处理的东西。"
@@ -4278,7 +4278,7 @@
   },
   "Reading…" : {
     "at" : [
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:70"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:73"
     ],
     "en" : "Reading…",
     "zh" : "正在读取…"
@@ -4630,7 +4630,7 @@
   "Scanning… the first pass can take a few seconds." : {
     "at" : [
       "Sources/MopsyPanel/PanelStrings.swift:18",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:29"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:32"
     ],
     "en" : "Scanning… the first pass can take a few seconds.",
     "zh" : "正在扫描…第一次可能要十几秒。"
@@ -4652,7 +4652,7 @@
   "Servers" : {
     "at" : [
       "Sources/MopsyApp/Servers.swift:156",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:207"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:211"
     ],
     "en" : "Servers",
     "zh" : "服务器"
@@ -5736,7 +5736,7 @@
   "Waiting for you" : {
     "at" : [
       "Sources/MopsyPanel/PanelStrings.swift:13",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:123"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:126"
     ],
     "en" : "Waiting for you",
     "zh" : "等你批准"
@@ -5849,7 +5849,7 @@
   },
   "Why: %@" : {
     "at" : [
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:127"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:130"
     ],
     "en" : "Why: %@",
     "zh" : "理由：%@"
@@ -6259,7 +6259,7 @@
   "over SSH; add with mopsy remote add" : {
     "at" : [
       "Sources/MopsyApp/Servers.swift:157",
-      "desktop/Sources/mopsy-desktop/PanelViews.swift:208"
+      "desktop/Sources/mopsy-desktop/PanelViews.swift:212"
     ],
     "en" : "over SSH; add with mopsy remote add",
     "zh" : "通过 SSH；mopsy remote add 添加"

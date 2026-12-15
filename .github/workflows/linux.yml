@@ -122,7 +122,7 @@ jobs:
         run: |
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-4-dev pkg-config dpkg-dev \
-            xvfb openbox imagemagick x11-utils procps fonts-dejavu-core dbus libglib2.0-bin curl > /dev/null
+            xvfb openbox imagemagick x11-utils procps fonts-dejavu-core fonts-wqy-microhei dbus libglib2.0-bin curl > /dev/null
           dbus-uuidgen --ensure
           pkg-config --modversion gtk4
       - name: Build mopsy and mopsy-desktop
@@ -156,6 +156,12 @@ jobs:
           openbox & sleep 1
           desktop/ci/selftest.sh desktop/.build/release/mopsy-desktop /tmp/out desktop
           desktop/ci/tray-click.sh .build/release/mopsy desktop/.build/release/mopsy-desktop /tmp/out
+      - name: Every section at once, on a tall screen, in Chinese
+        run: |
+          Xvfb :98 -screen 0 1280x1600x24 -nolisten tcp & sleep 1
+          export DISPLAY=:98
+          openbox & sleep 1
+          MOPSY_FULL_LIST=1 MOPSY_LANG=zh desktop/ci/selftest.sh desktop/.build/release/mopsy-desktop /tmp/out desktop-full-zh
       - name: Package as the release does
         run: |
           VERSION=$(cat VERSION)
