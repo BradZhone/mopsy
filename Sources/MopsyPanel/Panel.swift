@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(Glibc)
+import Glibc
+#endif
 import MopsyCore
 import MopsyKit
 
@@ -332,7 +335,13 @@ public final class Panel {
         let tmp = url.appendingPathExtension("tmp")
         try? FileManager.default.removeItem(at: tmp)
         guard FileManager.default.createFile(atPath: tmp.path, contents: data, attributes: [.posixPermissions: 0o600]) else { return }
-        _ = try? FileManager.default.replaceItemAt(url, withItemAt: tmp)
+        #if os(Windows)
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.moveItem(at: tmp, to: url)
+        #else
+        // rename(2) replaces the old file in one step, so a reader never sees half of it.
+        if rename(tmp.path, url.path) != 0 { try? FileManager.default.removeItem(at: tmp) }
+        #endif
     }
 
     /// Starts a collection now if the last one is older than `maxAge`, without waiting for it.
