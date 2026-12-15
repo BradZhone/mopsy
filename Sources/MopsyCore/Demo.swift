@@ -11,6 +11,12 @@ public enum Demo {
         totalMemory: 16 * gb, appMemory: 8 * gb + 300 * mb, wired: 2 * gb + 100 * mb, compressed: 3 * gb + 400 * mb,
         swapUsed: 5 * gb + 600 * mb, swapTotal: 8 * gb, pressure: .warning, loadAverage: (6.2, 5.8, 5.1))
 
+    /// Made-up servers for the web panel's overview: a GPU box running out of memory and a quiet CI runner.
+    public static let gpuServer = SystemStats(totalMemory: 64 * gb, appMemory: 52 * gb, wired: 4 * gb, compressed: 5 * gb,
+                                              swapUsed: 14 * gb, swapTotal: 16 * gb, pressure: .critical, loadAverage: (18, 16, 12))
+    public static let ciServer = SystemStats(totalMemory: 32 * gb, appMemory: 9 * gb, wired: 2 * gb, compressed: 1 * gb,
+                                             swapUsed: 0, swapTotal: 8 * gb, pressure: .normal, loadAverage: (1.2, 1.1, 0.9))
+
     /// Bytes per second moved between RAM and swap.
     public static let paging: Double = 24 * Double(mb)
     public static let cpu: Double = 0.58

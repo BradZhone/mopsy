@@ -95,4 +95,24 @@ import Testing
         #expect(status == 200)
         #expect(((try? JSONSerialization.jsonObject(with: body)) as? [String: Any])?["machine"] != nil)
     }
+
+    @Test func serversArePassedThroughAndTheirPathsChecked() throws {
+        let p = panel()
+        p.hub = PanelDemo.hub()
+        p.hub?.refreshAll()
+        let hosts = try #require(json(p.handle(get("/api/hosts")))["hosts"] as? [[String: Any]])
+        #expect(hosts.map { $0["name"] as? String } == ["gpu-box", "ci-runner", "staging"])
+        #expect(hosts.map { $0["status"] as? String } == ["ok", "ok", "error"])
+        #expect((hosts[0]["summary"] as? [String: Any])?["risk"] as? String == "critical")
+        #expect(p.handle(get("/api/h/gpu-box/state")).status == 200)
+        #expect(p.handle(get("/api/h/staging/state")).status == 502)
+        #expect(p.handle(get("/api/h/nobody/state")).status == 404)
+        for bad in ["/api/h/gpu-box/../state", "/api/h/gpu-box/state/x", "/api/h/gpu-box/hosts"] { #expect(p.handle(get(bad)).status == 404, "\(bad)") }
+        // Acting through a server needs the same confirmation as here.
+        #expect(json(p.handle(post("/api/h/gpu-box/act", ["id": "leftovers:41210", "action": "end"])))["status"] as? String == "needsConfirmation")
+        #expect(p.handle(post("/api/hosts/add", ["name": "-x", "target": "y"])).status == 400)
+        #expect(p.handle(post("/api/hosts/add", ["name": "x", "target": "-oProxyCommand=id"])).status == 400)
+        // The token still guards all of it.
+        #expect(p.handle(get("/api/hosts", token: nil)).status == 401)
+    }
 }

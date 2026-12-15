@@ -67,10 +67,46 @@ public enum PanelDemo {
         ])
     }
 
-    public static func machine() -> Panel.Machine {
+    public static func machine(stats: SystemStats = Demo.stats, paging: Double = Demo.paging) -> Panel.Machine {
         // The demo plugins never read the context's process snapshot, so collecting takes no real scan.
-        Panel.Machine(stats: { Demo.stats }, paging: { Demo.paging }, uptime: { 3 * 86400 },
+        Panel.Machine(stats: { stats }, paging: { paging }, uptime: { 3 * 86400 },
                       collect: { registry, s, only in registry.collect(CollectContext(settings: s), only: only) })
+    }
+
+    /// Made-up servers for `mopsy panel --demo`: a GPU box running out of memory, a quiet CI runner, and one that
+    /// can't be reached.
+    public static func hub() -> RemoteHub {
+        let store = RemoteHostStore(url: nil)
+        for (name, target) in [("gpu-box", "me@gpu-box"), ("ci-runner", "ci@10.0.0.12"), ("staging", "deploy@staging")] {
+            store.save(RemoteHost(name: name, target: target))
+        }
+        let gpu = Demo.gpuServer, ci = Demo.ciServer
+        let panels: [String: Panel] = [
+            "gpu-box": Panel(registry: registry(), settings: { Settings() }, journal: nil, pending: pending(), tasks: tasks(),
+                             machine: machine(stats: gpu, paging: 90 * Double(mb)), version: "1.4.0"),
+            "ci-runner": Panel(registry: PluginRegistry([]), settings: { Settings() }, journal: nil, pending: PendingActionStore(url: nil),
+                               tasks: AgentTaskStore(url: nil), machine: machine(stats: ci, paging: 0), version: "1.4.0"),
+        ]
+        for p in panels.values { p.port = 1; p.waitForCollection() }
+        return RemoteHub(store: store, refreshEvery: 5) { host in
+            guard let p = panels[host.name] else { throw RemoteSession.Failure.ssh("ssh: connect to host staging port 22: Operation timed out") }
+            return DemoConnection(p, platform: "linux")
+        }
+    }
+
+    final class DemoConnection: HostConnection {
+        let panel: Panel
+        let platform: String
+        init(_ panel: Panel, platform: String) { self.panel = panel; self.platform = platform }
+        func call(_ path: String, body: [String: Any]?, timeout: TimeInterval) throws -> (Int, [String: Any]) {
+            let data = body.flatMap { try? JSONSerialization.data(withJSONObject: $0) } ?? Data()
+            var headers = ["host": "127.0.0.1:1", "x-mopsy-token": panel.token]
+            if body != nil { headers["content-type"] = "application/json" }
+            let r = panel.handle(HTTPRequest(method: body == nil ? "GET" : "POST", path: path, headers: headers, body: data))
+            var o = (try? JSONSerialization.jsonObject(with: r.body)) as? [String: Any] ?? [:]
+            if path == "/api/state" { o["platform"] = platform }
+            return (r.status, o)
+        }
     }
 
     public static func pending() -> PendingActionStore {

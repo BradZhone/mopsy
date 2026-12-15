@@ -41,11 +41,12 @@ enum PanelCommand {
                     pending: PanelDemo.pending(), tasks: PanelDemo.tasks(), machine: PanelDemo.machine(), version: SweepCommands.version)
             : Panel(registry: PluginRegistry(Builtins.plugins()), version: SweepCommands.version)
         panel.port = server.port
+        panel.hub = demo ? PanelDemo.hub() : RemoteHub()
         if !demo { Running(pid: getpid(), start: startTime(of: getpid()) ?? Date(), port: server.port, token: panel.token, tray: tray ? true : nil).save() }
 
         print(tr("Mopsy 面板：", "Mopsy panel: ") + panel.url)
-        print(tr("只在本机 127.0.0.1 上监听。远程机器可以用 ssh -L \(server.port):127.0.0.1:\(server.port) 转发后在本地打开。按 Ctrl-C 停止。",
-                 "Listening on 127.0.0.1 only. For a remote machine, forward it with ssh -L \(server.port):127.0.0.1:\(server.port) and open it locally. Ctrl-C stops it."))
+        print(tr("只在本机 127.0.0.1 上监听。要同时管理其他服务器，在面板里点「添加服务器」，或运行 mopsy remote add 名字 [ssh 地址]。按 Ctrl-C 停止。",
+                 "Listening on 127.0.0.1 only. To manage other servers too, click “Add server” in the panel or run mopsy remote add NAME [SSH-TARGET]. Ctrl-C stops it."))
         fflush(stdout)
         if open { openBrowser(panel.url) }
 

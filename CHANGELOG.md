@@ -16,6 +16,14 @@ All notable user-visible changes are recorded here. Versions are also stored in 
   and `mopsy remote NAME act ID ACTION` work as locally, with the same confirmations. It uses your ssh config and
   keys, opens no port on the server and needs no token: the other side runs `mopsy serve --stdio` inside the SSH
   session. `mopsy remote install NAME` installs mopsy there with the release installer, after asking.
+- **One panel for every machine.** `mopsy panel` shows this computer and every server from `mopsy remote` side by
+  side (memory, pressure, leftovers, waiting requests), and opens any of them with the same actions and
+  confirmations. Servers can be added, installed and removed from the page. Calls go through each server's SSH
+  session; nothing listens on the servers.
+- **Linux tray icon (`mopsy tray`).** The icon shows memory use as a number, coloured by pressure (GNOME's
+  AppIndicator extension also shows it as a label), with memory, swap and paging in the tooltip. Its menu approves
+  or denies agents' requests, cleans leftovers and pauses or resumes running tasks directly. It speaks the
+  StatusNotifierItem protocol over D-Bus itself, so the binary stays self-contained.
 - `MOPSY_HOME` keeps settings and logs in a folder of its own, for trying things out and tests.
 
 ## [1.3.0] - 2026-12-15

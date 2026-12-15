@@ -28,6 +28,8 @@ public final class Panel {
     private let lock = NSLock()
     private var cached: (at: Date, resources: [Resource], failures: [String: String])?
     private var scanning = false
+    /// Servers managed over SSH (`mopsy remote`), shown next to this machine. Nil: this machine only.
+    public var hub: RemoteHub?
 
     /// Machine reads, swappable for the demo and tests.
     public struct Machine {
@@ -77,6 +79,7 @@ public final class Panel {
             guard (req.headers["content-type"] ?? "").lowercased().hasPrefix("application/json") else { return .error(400, "JSON body required") }
         }
         let body = (try? JSONSerialization.jsonObject(with: req.body.isEmpty ? Data("{}".utf8) : req.body)) as? [String: Any] ?? [:]
+        if req.path.hasPrefix("/api/hosts") || req.path.hasPrefix("/api/h/") { return hostRoute(req, body) }
         return work.sync {
             switch (req.method, req.path) {
             case ("GET", "/api/state"): return .json(state())
@@ -88,6 +91,30 @@ public final class Panel {
                 return answer(id, approve: req.path == "/api/approve", confirmed: body["confirmed"] as? Bool ?? false)
             default: return .error(404, "No such endpoint")
             }
+        }
+    }
+
+    /// Servers: their list and summaries, and each one's panel API passed through its SSH session. Outside `work`,
+    /// so a slow server never holds up this machine's panel.
+    func hostRoute(_ req: HTTPRequest, _ body: [String: Any]) -> HTTPResponse {
+        guard let hub else { return req.path == "/api/hosts" ? .json(["hosts": [Any](), "enabled": false]) : .error(404, "No servers here") }
+        func reply(_ r: (Int, [String: Any])) -> HTTPResponse { .json(r.1, status: r.0) }
+        let name = body["name"] as? String ?? ""
+        switch (req.method, req.path) {
+        case ("GET", "/api/hosts"): return .json(["hosts": hub.hosts(), "enabled": true])
+        case ("POST", "/api/hosts/add"): return reply(hub.add(name: name, target: (body["target"] as? String ?? "").trimmingCharacters(in: .whitespaces)))
+        case ("POST", "/api/hosts/remove"): return reply(hub.remove(name))
+        case ("POST", "/api/hosts/install"): return reply(hub.install(name))
+        default: break
+        }
+        // /api/h/<name>/<endpoint>
+        let parts = req.path.split(separator: "/", omittingEmptySubsequences: true)
+        guard parts.count == 4, parts[0] == "api", parts[1] == "h", ["state", "act", "approve", "deny"].contains(String(parts[3])),
+              (req.method == "GET") == (parts[3] == "state") else { return .error(404, "No such endpoint") }
+        do {
+            return reply(try hub.call(String(parts[2]), "/api/" + parts[3], body: req.method == "POST" ? body : nil))
+        } catch {
+            return .error(502, String(describing: error))
         }
     }
 

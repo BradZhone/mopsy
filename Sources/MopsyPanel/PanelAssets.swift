@@ -29,14 +29,29 @@ enum PanelAssets {
     <body>
     <header class="top">
       <div class="brand"><span class="logo" aria-hidden="true"></span><h1>Mopsy</h1></div>
+      <nav id="hosts" class="hosts" aria-label="Machines"></nav>
       <p id="risk" class="chip" role="status"></p>
     </header>
     <main>
-      <section id="machine" class="card" aria-labelledby="machine-h"><h2 id="machine-h" class="sr-only"></h2><div id="bars"></div><p id="headline" class="headline"></p></section>
-      <section id="pending" aria-labelledby="pending-h" hidden><h2 id="pending-h"></h2><ul id="pending-list" class="rows"></ul></section>
-      <div id="groups"></div>
-      <section id="tasks" aria-labelledby="tasks-h" hidden><h2 id="tasks-h"></h2><ul id="task-list" class="rows"></ul></section>
-      <p id="empty" class="muted" hidden></p>
+      <section id="overview" aria-labelledby="overview-h" hidden><h2 id="overview-h"></h2><div id="cards" class="cards"></div></section>
+      <section id="add" class="card add" aria-labelledby="add-h" hidden>
+        <h2 id="add-h"></h2>
+        <form id="add-form" autocomplete="off">
+          <label><span id="add-name-l"></span><input id="add-name" required maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="gpu-box"></label>
+          <label><span id="add-target-l"></span><input id="add-target" maxlength="255" placeholder="me@10.0.0.8"></label>
+          <button id="add-submit" class="primary" type="submit"></button>
+          <button id="add-cancel" type="button"></button>
+        </form>
+        <p id="add-hint" class="sub"></p>
+        <p id="add-result" class="sub" role="status"></p>
+      </section>
+      <div id="host">
+        <section id="machine" class="card" aria-labelledby="machine-h"><h2 id="machine-h" class="sr-only"></h2><div id="bars"></div><p id="headline" class="headline"></p></section>
+        <section id="pending" aria-labelledby="pending-h" hidden><h2 id="pending-h"></h2><ul id="pending-list" class="rows"></ul></section>
+        <div id="groups"></div>
+        <section id="tasks" aria-labelledby="tasks-h" hidden><h2 id="tasks-h"></h2><ul id="task-list" class="rows"></ul></section>
+        <p id="empty" class="muted" hidden></p>
+      </div>
     </main>
     <footer><p id="foot" class="muted"></p></footer>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -86,6 +101,26 @@ enum PanelAssets {
     .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--fg); color:var(--bg); padding:8px 14px; border-radius:9px; font-size:13px; max-width:80vw; }
     .toast:empty { display:none; }
     .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    .top { gap:14px; flex-wrap:wrap; }
+    .hosts { display:flex; flex-wrap:wrap; gap:6px; flex:1; }
+    .hosts button { border-radius:999px; padding:3px 11px; display:inline-flex; align-items:center; gap:6px; }
+    .hosts button[aria-current="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .hosts .pct { font-variant-numeric:tabular-nums; opacity:.8; font-size:11.5px; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--muted); display:inline-block; }
+    .dot.ok, .dot.none { background:var(--ok); } .dot.high { background:var(--warn); } .dot.critical, .dot.error { background:var(--bad); }
+    .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
+    .cards .card { display:flex; flex-direction:column; gap:6px; cursor:pointer; }
+    .cards .card:hover { border-color:var(--accent); }
+    .cards .card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .cards .name { font-weight:650; font-size:15px; display:flex; align-items:center; gap:8px; }
+    .cards .track { height:7px; background:var(--bar); border-radius:6px; overflow:hidden; }
+    .cards .fill { height:100%; background:var(--accent); } .cards .fill.warn { background:var(--warn); } .cards .fill.bad { background:var(--bad); }
+    .cards .err { color:var(--bad); font-size:12.5px; overflow-wrap:anywhere; }
+    .cards .acts { margin-top:auto; }
+    .add form { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+    .add label { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--muted); }
+    .add input { font:inherit; padding:5px 9px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--fg); min-width:200px; }
+    .add h2 { margin-top:0; }
     @media (max-width:600px) { .bar { grid-template-columns:70px 1fr; } .bar .val { grid-column:1 / -1; text-align:left; } }
     """#
 }
