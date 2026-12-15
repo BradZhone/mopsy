@@ -80,28 +80,36 @@ codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
 Then ask *"why is my Mac slow?"* or tell it to call `can_start` before big builds. Without MCP, agents can still use
 the CLI; [llms.txt](llms.txt) tells them to stay read-only and ask you before cleaning anything.
 
-**On Linux, or a machine you reach over SSH:** `mopsy panel` opens the same panel in your browser (made-up demo data):
-
-<img src="docs/images/web-panel.png" width="560" alt="The Mopsy web panel: memory, swap and paging, an agent's request waiting for approval, leftovers and running tasks">
+**On Linux:** `mopsy tray` puts Mopsy in the system tray. The icon shows the memory in use as a percentage, coloured
+by pressure (green, amber, red); hover it for swap and paging. Its menu does the everyday work directly: approve or
+deny an agent's request (anything that can lose data opens the panel instead), clean up leftovers, and pause or resume
+a running task.
 
 ```bash
-mopsy tray                  # a tray icon with the panel's menu, plus the panel; run again to open the panel
-mopsy tray --install        # add Mopsy to the app menu (--autostart: start the tray at login); same as panel --install
+mopsy tray                  # the tray icon; run it again to open the full panel
+mopsy tray --install        # add Mopsy to the app menu (--autostart: start the tray at login)
 mopsy tray --stop           # stop it
-mopsy panel                 # just the panel, opened in the browser
-ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # a remote machine, opened locally
 ```
 
-It listens on 127.0.0.1 only, and every call needs the token from the address it prints (new on each start), so
-other programs and web pages can't use it.
+It needs a desktop with a StatusNotifierItem tray: KDE Plasma, XFCE, Cinnamon, Budgie, LXQt, waybar, and GNOME with
+the "AppIndicator and KStatusNotifierItem Support" extension (Ubuntu ships it turned on). Without one, `mopsy tray`
+says so, keeps notifications running, and shows the icon as soon as a tray appears.
 
-The tray icon shows the memory in use as a percentage, with a gauge in the pressure colour (green, amber, red);
-hover it for swap and paging. Its menu does the everyday work without opening a browser, and offers only what is
-safe from one click: approve or deny an agent's request (anything that can lose data opens the panel instead), clean
-up leftovers, and pause or resume a running task. The full panel is one item further down. It needs a desktop with a StatusNotifierItem tray: KDE Plasma, XFCE, Cinnamon, Budgie, LXQt,
-waybar, and GNOME with the "AppIndicator and KStatusNotifierItem Support" extension (Ubuntu ships it turned on).
-Without one, `mopsy tray` says so, keeps the panel and notifications running, and shows the icon as soon as a tray
-appears.
+**Your servers, in one place:** add each machine once, then see them all side by side and act on any of them
+(made-up demo data):
+
+<img src="docs/images/web-servers.png" width="640" alt="The Mopsy panel's overview: this computer and three servers with memory, pressure, leftovers and waiting requests">
+
+```bash
+mopsy remote add gpu-box me@10.0.0.8   # a Host from ~/.ssh/config works too
+mopsy remote install gpu-box           # if mopsy isn't on it yet (asks first)
+mopsy remote                           # every machine, one line each
+mopsy panel                            # the same overview in your browser; servers can be added there too
+```
+
+Mopsy uses your SSH config and keys and never asks for a password. On the server it runs `mopsy serve --stdio`
+inside the SSH session: nothing listens on a port and there is no token to copy. The panel itself runs only on
+127.0.0.1 with a token that is new on each start, so other programs and web pages can't use it.
 
 **On Windows (x64):** download `mopsy-<version>-windows-x86_64.zip` from
 [Releases](https://github.com/BradZhone/mopsy/releases/latest) (check it against the `.sha256` next to it), unzip it,

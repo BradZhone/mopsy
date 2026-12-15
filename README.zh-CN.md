@@ -69,21 +69,28 @@ codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
 
 然后直接问「我的 Mac 为什么卡」，或者让它在跑大构建前先调用 `can_start`。不接 MCP 也能用命令行；[llms.txt](llms.txt) 会告诉 agent 只做只读检查，清理前要先问你。
 
-**在 Linux 上，或者通过 SSH 连的机器：** `mopsy panel` 会在浏览器里打开同样的面板（图里是演示数据）：
-
-<img src="docs/images/web-panel-zh.png" width="560" alt="Mopsy 网页面板：内存、交换区和换页，等待批准的 agent 请求，残留进程和正在跑的任务">
+**在 Linux 上：** `mopsy tray` 把 Mopsy 放进系统托盘。图标直接显示内存占用百分比，颜色跟着内存压力变（绿、橙、红）；鼠标停在上面能看到交换区和换页。日常操作在菜单里直接完成：批准或拒绝 agent 的请求（可能丢数据的会改为打开面板）、清理残留进程、暂停或继续正在跑的任务。
 
 ```bash
-mopsy tray                  # 托盘图标和菜单，同时启动面板；再运行一次就打开面板
-mopsy tray --install        # 加到应用菜单（--autostart：登录时启动托盘）；和 panel --install 一样
+mopsy tray                  # 托盘图标；再运行一次就打开完整面板
+mopsy tray --install        # 加到应用菜单（--autostart：登录时启动托盘）
 mopsy tray --stop           # 停止
-mopsy panel                 # 只要面板，在浏览器里打开
-ssh -L 8765:127.0.0.1:8765 devbox 'mopsy panel --no-open --port 8765'   # 远程机器，在本地打开
 ```
 
-面板只监听 127.0.0.1。每次启动都会生成新的令牌，每个请求都要带上它打印出来的地址里的令牌，所以其他程序和网页用不了它。
+它需要桌面支持 StatusNotifierItem 托盘：KDE Plasma、XFCE、Cinnamon、Budgie、LXQt、waybar，以及装了「AppIndicator and KStatusNotifierItem Support」扩展的 GNOME（Ubuntu 自带并默认开启）。没有托盘时 `mopsy tray` 会提示一次，通知照常工作，托盘一出现图标就会显示。
 
-托盘图标直接显示内存占用百分比，下面的格子按内存压力变色（绿、橙、红）；鼠标停在上面能看到交换区和换页。日常操作在菜单里就能完成，不用开浏览器，而且只放点一下就能安全做的事：批准或拒绝 agent 的请求（可能丢数据的会改为打开面板）、清理残留进程、暂停或继续正在跑的任务。完整面板在菜单下面。它需要桌面支持 StatusNotifierItem 托盘：KDE Plasma、XFCE、Cinnamon、Budgie、LXQt、waybar，以及装了「AppIndicator and KStatusNotifierItem Support」扩展的 GNOME（Ubuntu 自带并默认开启）。没有托盘时 `mopsy tray` 会提示一次，面板和通知照常工作，托盘一出现图标就会显示。
+**所有服务器放在一起管：** 每台机器添加一次，之后就能并排看所有机器，并直接对任意一台操作（图里是演示数据）：
+
+<img src="docs/images/web-servers-zh.png" width="640" alt="Mopsy 面板的总览：这台电脑和三台服务器的内存、压力、残留和等待批准的请求">
+
+```bash
+mopsy remote add gpu-box me@10.0.0.8   # 也可以写 ~/.ssh/config 里的 Host 名
+mopsy remote install gpu-box           # 那台机器上还没装 mopsy 时帮你装（会先问你）
+mopsy remote                           # 所有机器，一台一行
+mopsy panel                            # 在浏览器里看同样的总览，也能在页面上添加服务器
+```
+
+Mopsy 用你平时的 SSH 配置和密钥登录，不会问密码。服务器那边在 SSH 会话里运行 `mopsy serve --stdio`，不监听任何端口，也没有令牌要复制。面板本身只在本机 127.0.0.1 上运行，每次启动换一个令牌，其他程序和网页用不了它。
 
 **在 Windows（x64）上：** 从 [Releases](https://github.com/BradZhone/mopsy/releases/latest) 下载
 `mopsy-<版本>-windows-x86_64.zip`（可以用旁边的 `.sha256` 校验），解压后把 `mopsy-<版本>-windows-x86_64` 文件夹加到

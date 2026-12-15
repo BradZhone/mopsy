@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-15
+
 - **Assistant budget:** the daily token limit now defaults to 500k (was 200k) and can be set to no limit. On the Mac,
   Settings → Assistant offers 100k to 10M or no limit; any value works from the command line.
 - **`mopsy config`** shows and changes settings without the Settings window (Linux, Windows, SSH, scripts): the
