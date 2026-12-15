@@ -48,6 +48,9 @@ enum Startup {
         sigaddset(&set, SIGTERM)
         sigaddset(&set, SIGINT)
         pthread_sigmask(SIG_UNBLOCK, &set, nil)
+        // GTK's GL renderer costs about twice the memory of the Cairo one (280 vs 140 MB in CI) for a small window
+        // of text, bars and buttons, which Cairo draws just as well. People can still pick another with GSK_RENDERER.
+        if getenv("GSK_RENDERER") == nil { setenv("GSK_RENDERER", "cairo", 0) }
         #endif
         do {
             let o = try DesktopPanel.Options.parse(args)

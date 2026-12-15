@@ -4,6 +4,22 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-15
+
+- **Native panels on Linux and Windows.** Click the tray icon and a native panel opens next to it, as on the Mac:
+  memory, swap and paging with the diagnosis, agents' requests, what can be cleaned, running tasks, apps, AI tools,
+  dev services, caches and your servers, each with its actions. No browser.
+  - **Windows:** a Win32 + Direct2D flyout inside mopsy.exe. The icon shows memory use; right-click for a native menu.
+    Nothing extra to install; about 20 MB idle, 44 MB while open. `mopsy tray --install` starts it at sign-in.
+  - **Linux:** `mopsy-desktop`, a GTK 4 window the tray opens on a left click and closes when it loses focus, so it
+    uses no memory between clicks. A separate package (`mopsy-desktop-<version>-linux-*.tar.gz` and a `.deb`) next to
+    the self-contained `mopsy`; the installer adds it with `--desktop` (or asks, in a desktop session).
+- **10 languages:** English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português (Brasil) and Русский,
+  in the app, the CLI, the tray menus, notifications, the web panel and the README. Mopsy follows the system language
+  (macOS and Windows preferred languages; `LANGUAGE`, `LC_*` and `LANG` on Linux) and can be set in Settings → General,
+  with `mopsy config language ja`, or per run with `--lang`. The assistant replies in it too.
+- The installer speaks the system language as well (`MOPSY_LANG=ja` picks one), and on other systems than macOS and
+  Linux it points to the Windows download.
 - **Settings, reorganized** (Mac): General (language, open at login, menu bar, updates, files) · Rules (now with the
   scan interval) · Protected · Alerts (every notification in one place) · Plugins (a plugin's options sit under it;
   the containers switch no longer appears twice) · AI (agent permissions and MCP setup, then the built-in assistant)
