@@ -252,8 +252,9 @@ Shot "7-menu"
 
 # A second `mopsy tray` shows the running one's flyout and exits; a click elsewhere closes it.
 $from = (Lines).Count
-$second = Start-Process -FilePath $Exe -ArgumentList "tray", "--demo" -NoNewWindow -PassThru -Wait
-if ($second.ExitCode -ne 0) { Fail "second instance exited with $($second.ExitCode)" }
+# Called directly: Start-Process -PassThru -Wait throws when the process is done before it gets a handle to it.
+& $Exe tray --demo | Out-Host
+if ($LASTEXITCODE -ne 0) { Fail "second instance exited with $LASTEXITCODE" }
 if ((WaitFor "^TRAY SHOWN" $from 5) -lt 0) { Fail "the second instance didn't show the first one's flyout" }
 Note "second instance: showed the running tray's flyout and exited"
 Start-Sleep -Seconds 1
