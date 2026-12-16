@@ -18,13 +18,29 @@ final class AssistantModel: ObservableObject {
     @Published private(set) var liveText = ""
     /// Suggestions already acted on, by id, with the outcome.
     @Published private(set) var done: [String: String] = [:]
+    /// The coordination log: agents held back, told or given room.
+    @Published private(set) var events: [StewardEvent] = []
     private var cancelled = false
+    let log: StewardLog
+    /// The sidebar row for the coordination log.
+    static let logID = "steward-log"
 
-    init(app: AppModel, store: ConversationStore = ConversationStore()) {
+    init(app: AppModel, store: ConversationStore = ConversationStore(), log: StewardLog = StewardLog()) {
         self.app = app
         self.store = store
+        self.log = log
         reload()
         selected = conversations.first?.id
+    }
+
+    func reloadLog() { events = log.recent(150) }
+
+    /// A message from the user to one agent session.
+    func tell(_ r: Resource, _ text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        Steward.tell(session: r.localID, name: r.title, text: t, from: "the user", log: log)
+        reloadLog()
     }
 
     var current: Conversation? { selected.flatMap { id in conversations.first { $0.id == id } } }
@@ -90,6 +106,14 @@ struct AssistantView: View {
     @State private var draft = ""
     @FocusState private var inputFocused: Bool
 
+    /// "5 min ago", in Mopsy's language rather than the system's.
+    static func when(_ d: Date) -> String {
+        let f = RelativeDateTimeFormatter()
+        f.locale = Locale(identifier: L10n.current.tag)
+        f.unitsStyle = .short
+        return Date().timeIntervalSince(d) < 60 ? tr("刚刚", "just now") : f.localizedString(for: d, relativeTo: Date())
+    }
+
     private var examples: [String] {
         [tr("为什么卡？", "Why is it slow?"), tr("能腾出多少内存？怎么腾？", "How much memory can I free, and how?"),
          tr("哪些可以放心清理？", "What is safe to clean up?"), tr("我的 AI agent 们在跑什么、占多少？", "What are my AI agents running, and what does it cost?")]
@@ -98,10 +122,11 @@ struct AssistantView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $model.selected) {
+                Label(tr("Agent 协调", "Agent coordination"), systemImage: "person.2.wave.2").tag(AssistantModel.logID)
                 ForEach(model.conversations) { c in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(c.title).lineLimit(1)
-                        Text(c.updated, style: .relative).font(.caption).foregroundStyle(.secondary)
+                        Text(Self.when(c.updated)).font(.caption).foregroundStyle(.secondary)
                     }
                     .tag(c.id)
                     .contextMenu { Button(tr("删除", "Delete"), role: .destructive) { model.delete(c.id) } }
@@ -114,7 +139,9 @@ struct AssistantView: View {
             }
         } detail: {
             VStack(spacing: 0) {
-                if !app.settings.assistantEnabled {
+                if model.selected == AssistantModel.logID {
+                    CoordinationView(model: model, app: app, openSettings: openSettings)
+                } else if !app.settings.assistantEnabled {
                     setup
                 } else {
                     transcript
@@ -207,6 +234,106 @@ struct AssistantView: View {
         let q = draft
         draft = ""
         model.ask(q)
+    }
+}
+
+/// The agents running here, a way to leave each a message, and what the steward did.
+private struct CoordinationView: View {
+    @ObservedObject var model: AssistantModel
+    @ObservedObject var app: AppModel
+    let openSettings: () -> Void
+    @State private var writingTo: String?
+    @State private var draft = ""
+
+    private var sessions: [Resource] { app.aiResources.filter { $0.plugin == "ai-agents" } }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tr("Agent 协调", "Agent coordination")).font(.title3.weight(.semibold))
+                    Text(tr("装了 Mopsy hook 的 Claude Code 和 Codex，在内存快用完时跑重活会先经过这里：按你的设置提醒、拦下或先腾内存，有空间了再通知它们。你也可以给某个会话留话，它下一次调用 Mopsy 时会收到。",
+                            "Claude Code and Codex with Mopsy's hooks check here before heavy work when memory is nearly gone: told, held back or given room as you set, and told when there is room again. You can also leave a session a message; it gets it the next time it calls Mopsy."))
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Text(tr("当前设置：", "Now: ") + modeLabel).font(.caption).foregroundStyle(.secondary)
+                        Button(tr("修改…", "Change…"), action: openSettings).buttonStyle(.link).font(.caption)
+                    }
+                }
+                Text(tr("正在运行的会话", "Sessions running")).font(.headline)
+                if sessions.isEmpty { Text(tr("现在没有在运行的 AI agent 会话。", "No AI agent sessions are running.")).foregroundStyle(.secondary) }
+                ForEach(sessions, id: \.id) { r in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(r.title).fontWeight(.medium)
+                                if let sub = r.subtitle { Text(sub).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                            }
+                            Spacer()
+                            Text(formatBytes(r.cost.memory)).monospacedDigit().foregroundStyle(.secondary)
+                            Button(tr("留言…", "Message…")) { writingTo = r.id; draft = "" }
+                        }
+                        if writingTo == r.id {
+                            HStack {
+                                TextField(tr("比如：先别跑大构建，等内存缓下来", "e.g. hold off big builds until memory settles"), text: $draft)
+                                    .textFieldStyle(.roundedBorder)
+                                    .onSubmit { model.tell(r, draft); writingTo = nil }
+                                Button(tr("发送", "Send")) { model.tell(r, draft); writingTo = nil }.disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                                Button(tr("取消", "Cancel")) { writingTo = nil }
+                            }
+                        }
+                    }
+                    .padding(10)
+                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                }
+                Text(tr("最近的记录", "Recent")).font(.headline)
+                if model.events.isEmpty {
+                    Text(tr("还没有。运行 mopsy mcp install 给 Claude Code 和 Codex 装上 Mopsy 的 hook 之后，这里会记下被拦下或放行的重活。",
+                            "Nothing yet. Once mopsy mcp install has added Mopsy's hooks to Claude Code and Codex, heavy work held back or let through shows up here."))
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(model.events) { e in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: icon(e.kind)).foregroundStyle(color(e.kind)).frame(width: 16)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(e.summary).textSelection(.enabled)
+                            if let c = e.command { Text(c).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1) }
+                        }
+                        Spacer()
+                        Text(AssistantView.when(e.at)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear { model.reloadLog() }
+    }
+
+    private var modeLabel: String {
+        switch app.settings.stewardMode {
+        case .remind: return tr("只提醒", "only tell")
+        case .hold: return tr("先拦下，有空间了再通知", "hold back, tell when there is room")
+        case .free: return tr("先腾出内存再放行", "make room, then let it run")
+        }
+    }
+
+    private func icon(_ k: StewardEvent.Kind) -> String {
+        switch k {
+        case .held: return "hand.raised"
+        case .reminded: return "exclamationmark.bubble"
+        case .freed: return "arrow.down.circle"
+        case .resumed: return "play.circle"
+        case .message: return "text.bubble"
+        }
+    }
+
+    private func color(_ k: StewardEvent.Kind) -> Color {
+        switch k {
+        case .held: return .orange
+        case .freed, .resumed: return .green
+        default: return .secondary
+        }
     }
 }
 

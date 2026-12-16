@@ -78,10 +78,17 @@
   },
   "\n## %@: %@, about %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:256"
+      "Sources/mopsy/main.swift:260"
     ],
     "en" : "\n## %@: %@, about %@",
     "zh" : "\n## %@：%@ 项，约 %@"
+  },
+  "\nAgent sessions running:" : {
+    "at" : [
+      "Sources/mopsy/StewardCommand.swift:26"
+    ],
+    "en" : "\nAgent sessions running:",
+    "zh" : "\n正在运行的 agent 会话："
   },
   "\nApprove or deny it from Mopsy's tray menu or panel." : {
     "at" : [
@@ -92,21 +99,21 @@
   },
   "\nChoose what agents may do without asking in Mopsy Settings → AI; anything else waits for you in the menu bar panel." : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:152"
+      "Sources/mopsy/MCPCommands.swift:183"
     ],
     "en" : "\nChoose what agents may do without asking in Mopsy Settings → AI; anything else waits for you in the menu bar panel.",
     "zh" : "\nagent 不用问你就能做什么，在 Mopsy 设置 → AI 里调整；需要你确认的操作会出现在菜单栏面板里。"
   },
   "\nChoose what agents may do without asking with mopsy config agent.autonomy 0|1|2; anything else waits for you in the tray icon's panel (mopsy tray)." : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:155"
+      "Sources/mopsy/MCPCommands.swift:186"
     ],
     "en" : "\nChoose what agents may do without asking with mopsy config agent.autonomy 0|1|2; anything else waits for you in the tray icon's panel (mopsy tray).",
     "zh" : "\nagent 不用问你就能做什么，用 mopsy config agent.autonomy 0|1|2 调整；需要你确认的操作会出现在托盘图标的面板里（mopsy tray）。"
   },
   "\nDisk: images %@ (%@ not used by any container), %@, unused volumes %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:159"
+      "Sources/mopsy/main.swift:163"
     ],
     "en" : "\nDisk: images %@ (%@ not used by any container), %@, unused volumes %@",
     "zh" : "\n磁盘：镜像 %@（没有容器在用的 %@），已停止的容器 %@ 个，没在用的数据卷 %@"
@@ -146,9 +153,16 @@
     "en" : "\nPress Enter to close this window.",
     "zh" : "\n按回车键关闭这个窗口。"
   },
+  "\nRecent coordination:" : {
+    "at" : [
+      "Sources/mopsy/StewardCommand.swift:32"
+    ],
+    "en" : "\nRecent coordination:",
+    "zh" : "\n最近的协调记录："
+  },
   "\nRestart those agents (or start a new session) and they can use Mopsy's tools: status, can_start, register_task and more." : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:63"
+      "Sources/mopsy/MCPCommands.swift:77"
     ],
     "en" : "\nRestart those agents (or start a new session) and they can use Mopsy's tools: status, can_start, register_task and more.",
     "zh" : "\n重启这些 agent（或开一个新会话）后，它们就能用 Mopsy 的工具了：status、can_start、register_task 等。"
@@ -162,7 +176,7 @@
   },
   "\nThe API key isn't here; save it with mopsy ask --set-key. Settings file: " : {
     "at" : [
-      "Sources/mopsy/ConfigCommand.swift:77"
+      "Sources/mopsy/ConfigCommand.swift:81"
     ],
     "en" : "\nThe API key isn't here; save it with mopsy ask --set-key. Settings file: ",
     "zh" : "\nAPI Key 不在这里，用 mopsy ask --set-key 保存。设置文件："
@@ -183,14 +197,14 @@
   },
   "\n[%@] %@  CPU %@  memory %@  ports %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:153"
+      "Sources/mopsy/main.swift:157"
     ],
     "en" : "\n[%@] %@  CPU %@  memory %@  ports %@",
     "zh" : "\n[%@] %@ 个容器  CPU %@  内存 %@  端口 %@"
   },
   "\n[%@] %@  pid %@, %@, %@, up %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:259"
+      "Sources/mopsy/main.swift:263"
     ],
     "en" : "\n[%@] %@  pid %@, %@, %@, up %@",
     "zh" : "\n[%@] %@  进程 %@，共 %@ 个，%@，运行 %@"
@@ -226,14 +240,14 @@
   },
   "  Big jobs running (not leftovers, never cleaned automatically; you can pause them in the panel):" : {
     "at" : [
-      "Sources/mopsy/main.swift:242"
+      "Sources/mopsy/main.swift:246"
     ],
     "en" : "  Big jobs running (not leftovers, never cleaned automatically; you can pause them in the panel):",
     "zh" : "  正在跑的大任务（不是残留，不会被自动清理；可以在面板里暂停）："
   },
   "  Big processes of other users: " : {
     "at" : [
-      "Sources/mopsy/main.swift:249"
+      "Sources/mopsy/main.swift:253"
     ],
     "en" : "  Big processes of other users: ",
     "zh" : "  其他用户的大进程："
@@ -245,6 +259,13 @@
     "en" : "  Mopsy uses your normal ssh config and keys and never asks for a password. Check that ssh %@ logs in without one (ssh-copy-id or ssh-agent).",
     "zh" : "  Mopsy 用你平时的 ssh 配置和密钥，不会弹密码框。先确认 ssh %@ 不用输密码就能登录（ssh-copy-id 或 ssh-agent）。"
   },
+  "  None yet. With Mopsy's hooks (mopsy mcp install), heavy work held back or let through while memory is tight shows up here." : {
+    "at" : [
+      "Sources/mopsy/StewardCommand.swift:33"
+    ],
+    "en" : "  None yet. With Mopsy's hooks (mopsy mcp install), heavy work held back or let through while memory is tight shows up here.",
+    "zh" : "  还没有。装了 Mopsy 的 hook（mopsy mcp install）之后，内存紧张时拦下或放行的重活会记在这里。"
+  },
   "  actions  " : {
     "at" : [
       "Sources/mopsy/PluginCommands.swift:62",
@@ -255,56 +276,63 @@
   },
   "  auto  Needs your OK: %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:270"
+      "Sources/mopsy/main.swift:274"
     ],
     "en" : "  auto  Needs your OK: %@",
     "zh" : "  自动  要你确认：%@"
   },
   "  auto  The app cleans it after %@ idle in a row" : {
     "at" : [
-      "Sources/mopsy/main.swift:268"
+      "Sources/mopsy/main.swift:272"
     ],
     "en" : "  auto  The app cleans it after %@ idle in a row",
     "zh" : "  自动  连续闲置 %@ 后由 App 自动清理"
   },
   "  auto  The app cleans it once two scans in a row find it" : {
     "at" : [
-      "Sources/mopsy/main.swift:269"
+      "Sources/mopsy/main.swift:273"
     ],
     "en" : "  auto  The app cleans it once two scans in a row find it",
     "zh" : "  自动  App 连续两次扫描看到它就会自动清理"
   },
   "  cmd   " : {
     "at" : [
-      "Sources/mopsy/main.swift:261"
+      "Sources/mopsy/main.swift:265"
     ],
     "en" : "  cmd   ",
     "zh" : "  命令  "
   },
   "  dir   " : {
     "at" : [
-      "Sources/mopsy/main.swift:262"
+      "Sources/mopsy/main.swift:266"
     ],
     "en" : "  dir   ",
     "zh" : "  目录  "
   },
   "  dir %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:155"
+      "Sources/mopsy/main.swift:159"
     ],
     "en" : "  dir %@",
     "zh" : "  目录 %@"
   },
   "  id    " : {
     "at" : [
-      "Sources/mopsy/main.swift:273"
+      "Sources/mopsy/main.swift:277"
     ],
     "en" : "  id    ",
     "zh" : "  身份  "
   },
+  "  none" : {
+    "at" : [
+      "Sources/mopsy/StewardCommand.swift:27"
+    ],
+    "en" : "  none",
+    "zh" : "  没有"
+  },
   "  plan  freeze the whole tree (SIGSTOP) → check pid + start time → SIGTERM → SIGCONT → wait 5 s → freeze again and rescan → SIGKILL" : {
     "at" : [
-      "Sources/mopsy/main.swift:274"
+      "Sources/mopsy/main.swift:278"
     ],
     "en" : "  plan  freeze the whole tree (SIGSTOP) → check pid + start time → SIGTERM → SIGCONT → wait 5 s → freeze again and rescan → SIGKILL",
     "zh" : "  计划  冻结整棵树(SIGSTOP) → 核对 pid+启动时间 → SIGTERM → SIGCONT → 等 5 秒 → 再冻结补扫 → SIGKILL"
@@ -323,16 +351,23 @@
     "en" : "  suggest",
     "zh" : "  建议"
   },
+  "  • %@ hooks (%@): heavy commands check with Mopsy first when memory is nearly gone" : {
+    "at" : [
+      "Sources/mopsy/MCPCommands.swift:53"
+    ],
+    "en" : "  • %@ hooks (%@): heavy commands check with Mopsy first when memory is nearly gone",
+    "zh" : "  • %@ 的 hook（%@）：内存快用完时，重活开始前先问 Mopsy"
+  },
   "  ← idle" : {
     "at" : [
-      "Sources/mopsy/main.swift:149"
+      "Sources/mopsy/main.swift:153"
     ],
     "en" : "  ← idle",
     "zh" : "  ← 闲置"
   },
   "  ⚠ Emulated: %@ (%@) CPU %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:140"
+      "Sources/mopsy/main.swift:144"
     ],
     "en" : "  ⚠ Emulated: %@ (%@) CPU %@",
     "zh" : "  ⚠ 模拟运行：%@（%@）CPU %@"
@@ -347,7 +382,8 @@
   },
   " (already set up)" : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:59"
+      "Sources/mopsy/MCPCommands.swift:67",
+      "Sources/mopsy/MCPCommands.swift:73"
     ],
     "en" : " (already set up)",
     "zh" : "（已经接入过了）"
@@ -545,7 +581,7 @@
   },
   "%@ failed to stop: %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:124"
+      "Sources/mopsy/main.swift:128"
     ],
     "en" : "%@ failed to stop: %@",
     "zh" : "有 %@ 个停止失败：%@"
@@ -583,6 +619,14 @@
     ],
     "en" : "%@ has already exited",
     "zh" : "%@ 已经结束了"
+  },
+  "%@ hooks" : {
+    "at" : [
+      "Sources/mopsy/MCPCommands.swift:73",
+      "Sources/mopsy/MCPCommands.swift:74"
+    ],
+    "en" : "%@ hooks",
+    "zh" : "%@ 的 hook"
   },
   "%@ hours" : {
     "at" : [
@@ -778,7 +822,7 @@
   },
   "%@ used today. A question with tool calls takes about 15–25k tokens; at the limit the assistant stops until tomorrow. Any value works from the command line: mopsy config assistant.daily-tokens 3m" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:156"
+      "Sources/MopsyApp/AssistantTab.swift:164"
     ],
     "en" : "%@ used today. A question with tool calls takes about 15–25k tokens; at the limit the assistant stops until tomorrow. Any value works from the command line: mopsy config assistant.daily-tokens 3m",
     "zh" : "今天已用 %@。一次带工具的提问大约用 1.5–2.5 万 token，到上限后当天停用，第二天恢复。命令行可以设成任意值：mopsy config assistant.daily-tokens 3m"
@@ -931,7 +975,7 @@
   },
   "%@: %@ running, the VM uses %@ on this Mac (compressed memory included)" : {
     "at" : [
-      "Sources/mopsy/main.swift:136"
+      "Sources/mopsy/main.swift:140"
     ],
     "en" : "%@: %@ running, the VM uses %@ on this Mac (compressed memory included)",
     "zh" : "%@：%@ 个容器在运行，虚拟机在本机占 %@（含被压缩的部分）"
@@ -1025,7 +1069,7 @@
   },
   "**Memory is nearly full and the system is paging hard (24M/s), which is why it lags.** 14G of 16G is used, plus 5.6G of swap.\n\nThree things would free most of it:\n- **webpack --mode production** is running at 4.3G and 182%% CPU. It's your own build, so **pause** it until memory settles; it keeps its progress.\n- Three leftovers hold about **2.6G**: `next dev` (no connections for two days), `playwright-mcp` (the Claude Code session that started it has ended) and `vitest --watch`.\n- The idle local model **qwen3:8b** holds 5.2G; unloading it is fine, it loads again next time it's used.\n\nNothing runs until you press a button below, and ending a process asks once more." : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:47"
+      "Sources/MopsyApp/Snapshot.swift:53"
     ],
     "en" : "**Memory is nearly full and the system is paging hard (24M/s), which is why it lags.** 14G of 16G is used, plus 5.6G of swap.\n\nThree things would free most of it:\n- **webpack --mode production** is running at 4.3G and 182% CPU. It's your own build, so **pause** it until memory settles; it keeps its progress.\n- Three leftovers hold about **2.6G**: `next dev` (no connections for two days), `playwright-mcp` (the Claude Code session that started it has ended) and `vitest --watch`.\n- The idle local model **qwen3:8b** holds 5.2G; unloading it is fine, it loads again next time it's used.\n\nNothing runs until you press a button below, and ending a process asks once more.",
     "zh" : "**内存快满了，系统在频繁换页（每秒 24M），所以会卡。** 16G 用了 14G，swap 也用了 5.6G。\n\n能腾出来的主要有三块：\n- **webpack --mode production** 正在跑，占 4.3G、CPU 182%。是你自己的构建，建议先**暂停**，等内存缓下来再继续，进度不会丢。\n- 三个残留进程约 **2.6G**：`next dev`（两天没有连接）、`playwright-mcp`（启动它的 Claude Code 会话已经结束）、`vitest --watch`。\n- 闲着的本地模型 **qwen3:8b** 占 5.2G，卸载后下次用会自动再加载。\n\n下面的按钮点了才会执行，结束进程前会再问你一次。"
@@ -1048,7 +1092,7 @@
       "Sources/MopsyApp/Notifier.swift:87",
       "Sources/MopsyApp/Notifier.swift:91",
       "Sources/MopsyApp/Notifier.swift:94",
-      "Sources/mopsy/main.swift:249"
+      "Sources/mopsy/main.swift:253"
     ],
     "en" : ", ",
     "zh" : "、"
@@ -1062,14 +1106,14 @@
   },
   ", from %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:141"
+      "Sources/mopsy/main.swift:145"
     ],
     "en" : ", from %@",
     "zh" : "，来自 %@"
   },
   ", in %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:141"
+      "Sources/mopsy/main.swift:145"
     ],
     "en" : ", in %@",
     "zh" : "，目录 %@"
@@ -1229,7 +1273,7 @@
   },
   "AI agent permissions" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:57"
+      "Sources/MopsyApp/AssistantTab.swift:65"
     ],
     "en" : "AI agent permissions",
     "zh" : "AI agent 的权限"
@@ -1274,7 +1318,7 @@
   },
   "API format" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:112"
+      "Sources/MopsyApp/AssistantTab.swift:120"
     ],
     "en" : "API format",
     "zh" : "接口格式"
@@ -1361,10 +1405,18 @@
   },
   "Adds Mopsy (%@ mcp) to:" : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:46"
+      "Sources/mopsy/MCPCommands.swift:49"
     ],
     "en" : "Adds Mopsy (%@ mcp) to:",
     "zh" : "会把 Mopsy（%@ mcp）加到："
+  },
+  "Agent coordination" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:125",
+      "Sources/MopsyApp/Assistant.swift:254"
+    ],
+    "en" : "Agent coordination",
+    "zh" : "Agent 协调"
   },
   "Agents are asking you" : {
     "at" : [
@@ -1491,7 +1543,7 @@
   },
   "Anthropic format (/v1/messages)" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:114"
+      "Sources/MopsyApp/AssistantTab.swift:122"
     ],
     "en" : "Anthropic format (/v1/messages)",
     "zh" : "Anthropic 格式（/v1/messages）"
@@ -1595,7 +1647,7 @@
   },
   "Ask Mopsy" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:175"
+      "Sources/MopsyApp/Assistant.swift:202"
     ],
     "en" : "Ask Mopsy",
     "zh" : "问问 Mopsy"
@@ -1609,7 +1661,7 @@
   },
   "Ask something… (⌘↩ to send)" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:187"
+      "Sources/MopsyApp/Assistant.swift:214"
     ],
     "en" : "Ask something… (⌘↩ to send)",
     "zh" : "问点什么…（⌘↩ 发送）"
@@ -1742,7 +1794,7 @@
   },
   "Before anything is sent, home folder paths, user names, tokens, keys and e-mail addresses are removed." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:161"
+      "Sources/MopsyApp/AssistantTab.swift:169"
     ],
     "en" : "Before anything is sent, home folder paths, user names, tokens, keys and e-mail addresses are removed.",
     "zh" : "发给模型的内容会先去掉主目录路径、用户名、token、密钥和邮箱。"
@@ -1770,7 +1822,7 @@
   },
   "Built-in assistant" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:103"
+      "Sources/MopsyApp/AssistantTab.swift:111"
     ],
     "en" : "Built-in assistant",
     "zh" : "内置助手"
@@ -1785,7 +1837,7 @@
   },
   "By hand (pick yours):\n" : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:140"
+      "Sources/mopsy/MCPCommands.swift:171"
     ],
     "en" : "By hand (pick yours):\n",
     "zh" : "手动接入（任选其一）：\n"
@@ -1917,6 +1969,7 @@
       "Sources/MopsyApp/PanelView.swift:242",
       "Sources/MopsyApp/Servers.swift:133",
       "Sources/MopsyApp/Servers.swift:304",
+      "Sources/MopsyApp/Assistant.swift:282",
       "Sources/MopsyPanel/PanelStrings.swift:51",
       "desktop/Sources/mopsy-desktop/PanelViews.swift:110"
     ],
@@ -1945,9 +1998,16 @@
     "en" : "Can’t quit %@: %@",
     "zh" : "不能结束 %@：%@"
   },
+  "Change…" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:260"
+    ],
+    "en" : "Change…",
+    "zh" : "修改…"
+  },
   "Check for a new release once a day (on/off)" : {
     "at" : [
-      "Sources/mopsy/ConfigCommand.swift:62"
+      "Sources/mopsy/ConfigCommand.swift:66"
     ],
     "en" : "Check for a new release once a day (on/off)",
     "zh" : "每天检查一次新版本（on/off）"
@@ -1968,14 +2028,14 @@
   },
   "Checked %@ whose parent has exited" : {
     "at" : [
-      "Sources/mopsy/main.swift:232"
+      "Sources/mopsy/main.swift:236"
     ],
     "en" : "Checked %@ whose parent has exited",
     "zh" : "检查了 %@ 个父进程已退出的用户进程"
   },
   "Checked %@ whose parent is launchd" : {
     "at" : [
-      "Sources/mopsy/main.swift:230"
+      "Sources/mopsy/main.swift:234"
     ],
     "en" : "Checked %@ whose parent is launchd",
     "zh" : "检查了 %@ 个父进程为 launchd 的用户进程"
@@ -2007,6 +2067,13 @@
     ],
     "en" : "Checked tasks agents registered",
     "zh" : "看了 agent 登记的任务"
+  },
+  "Claude Code and Codex with Mopsy's hooks check here before heavy work when memory is nearly gone: told, held back or given room as you set, and told when there is room again. You can also leave a session a message; it gets it the next time it calls Mopsy." : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:255"
+    ],
+    "en" : "Claude Code and Codex with Mopsy's hooks check here before heavy work when memory is nearly gone: told, held back or given room as you set, and told when there is room again. You can also leave a session a message; it gets it the next time it calls Mopsy.",
+    "zh" : "装了 Mopsy hook 的 Claude Code 和 Codex，在内存快用完时跑重活会先经过这里：按你的设置提醒、拦下或先腾内存，有空间了再通知它们。你也可以给某个会话留话，它下一次调用 Mopsy 时会收到。"
   },
   "Clean" : {
     "at" : [
@@ -2237,14 +2304,14 @@
   },
   "Connect AI agents (MCP)" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:96"
+      "Sources/MopsyApp/AssistantTab.swift:104"
     ],
     "en" : "Connect AI agents (MCP)",
     "zh" : "接入 AI agent（MCP）"
   },
   "Connect Mopsy as an MCP server for yourself: run `%@ <which agent you are: claude, codex, cursor, windsurf, gemini or zcode>`, then tell me to restart you; after the restart, call Mopsy's status tool to check it works. From then on, call can_start before heavy work (builds, tests, indexing, local models), and register_task for long tasks." : {
     "at" : [
-      "Sources/MopsyMCP/MCPInstall.swift:99"
+      "Sources/MopsyMCP/MCPInstall.swift:164"
     ],
     "en" : "Connect Mopsy as an MCP server for yourself: run `%@ <which agent you are: claude, codex, cursor, windsurf, gemini or zcode>`, then tell me to restart you; after the restart, call Mopsy's status tool to check it works. From then on, call can_start before heavy work (builds, tests, indexing, local models), and register_task for long tasks.",
     "zh" : "请把 Mopsy 接入为你的 MCP 服务：运行 `%@ <你是哪个 agent：claude、codex、cursor、windsurf、gemini 或 zcode>`，然后告诉我需要重启你；重启后调用 Mopsy 的 status 工具确认能用。之后在跑构建、测试、索引或本地模型这类重活之前，先调用 can_start 看内存够不够，长任务用 register_task 登记。"
@@ -2258,7 +2325,7 @@
   },
   "Connect your own model (OpenAI or Anthropic format, or a local Ollama / LM Studio) and ask here why this Mac is slow or what to clean; its suggestions come as buttons you can press." : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:134"
+      "Sources/MopsyApp/Assistant.swift:161"
     ],
     "en" : "Connect your own model (OpenAI or Anthropic format, or a local Ollama / LM Studio) and ask here why this Mac is slow or what to clean; its suggestions come as buttons you can press.",
     "zh" : "接入你自己的模型（OpenAI 或 Anthropic 格式，或本地的 Ollama / LM Studio）后，就能在这里问它这台 Mac 为什么卡、该清理什么，它给的建议可以直接点按钮执行。"
@@ -2310,15 +2377,15 @@
   },
   "Copied" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:65"
+      "Sources/MopsyApp/AssistantTab.swift:73"
     ],
     "en" : "Copied",
     "zh" : "已复制"
   },
   "Copy" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:65",
-      "Sources/MopsyApp/AssistantTab.swift:86"
+      "Sources/MopsyApp/AssistantTab.swift:73",
+      "Sources/MopsyApp/AssistantTab.swift:94"
     ],
     "en" : "Copy",
     "zh" : "复制"
@@ -2327,14 +2394,14 @@
     "at" : [
       "Sources/mopsy/PluginCommands.swift:94",
       "Sources/mopsy/SweepCommands.swift:108",
-      "Sources/mopsy/main.swift:211"
+      "Sources/mopsy/main.swift:215"
     ],
     "en" : "Could not encode JSON: %@\n",
     "zh" : "无法编码 JSON：%@\n"
   },
   "Could not start: %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:115"
+      "Sources/mopsy/main.swift:119"
     ],
     "en" : "Could not start: %@",
     "zh" : "启动失败：%@"
@@ -2355,7 +2422,7 @@
   },
   "Couldn't save: %@\n" : {
     "at" : [
-      "Sources/mopsy/ConfigCommand.swift:90"
+      "Sources/mopsy/ConfigCommand.swift:94"
     ],
     "en" : "Couldn't save: %@\n",
     "zh" : "保存失败：%@\n"
@@ -2404,7 +2471,7 @@
   },
   "Daily token limit" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:151"
+      "Sources/MopsyApp/AssistantTab.swift:159"
     ],
     "en" : "Daily token limit",
     "zh" : "每天最多用"
@@ -2418,8 +2485,8 @@
   },
   "Delete" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:179",
-      "Sources/MopsyApp/Assistant.swift:107"
+      "Sources/MopsyApp/AssistantTab.swift:187",
+      "Sources/MopsyApp/Assistant.swift:132"
     ],
     "en" : "Delete",
     "zh" : "删除"
@@ -2607,7 +2674,7 @@
   },
   "Easiest: send this to your AI" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:63"
+      "Sources/MopsyApp/AssistantTab.swift:71"
     ],
     "en" : "Easiest: send this to your AI",
     "zh" : "最省事：把这句话发给你的 AI"
@@ -2615,7 +2682,7 @@
   "End" : {
     "at" : [
       "Sources/MopsyApp/AppModel.swift:605",
-      "Sources/MopsyApp/Snapshot.swift:70",
+      "Sources/MopsyApp/Snapshot.swift:76",
       "Sources/MopsyPlugins/JobsPlugin.swift:19",
       "Sources/MopsyPanel/PanelDemo.swift:34",
       "Sources/MopsyPanel/PanelDemo.swift:114"
@@ -2676,7 +2743,7 @@
   },
   "Ended with SIGKILL: %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:174"
+      "Sources/mopsy/main.swift:178"
     ],
     "en" : "Ended with SIGKILL: %@",
     "zh" : "SIGKILL 结束：%@"
@@ -2712,7 +2779,7 @@
   },
   "Enter a model name first." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:245"
+      "Sources/MopsySteward/Steward.swift:266"
     ],
     "en" : "Enter a model name first.",
     "zh" : "请先填写模型名。"
@@ -2754,7 +2821,7 @@
   },
   "Exited within the grace period: %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:173"
+      "Sources/mopsy/main.swift:177"
     ],
     "en" : "Exited within the grace period: %@",
     "zh" : "宽限期内退出：%@"
@@ -2818,7 +2885,7 @@
   },
   "For example: “cg-index matters, never pause it” or “after 11 pm you may end test runs”." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:167"
+      "Sources/MopsyApp/AssistantTab.swift:175"
     ],
     "en" : "For example: “cg-index matters, never pause it” or “after 11 pm you may end test runs”.",
     "zh" : "比如：「cg-index 是重要任务，不要暂停」「晚上 11 点后可以结束测试进程」。"
@@ -2890,7 +2957,7 @@
   },
   "Froze %@; %@ of them appeared after the snapshot and were caught by the rescan" : {
     "at" : [
-      "Sources/mopsy/main.swift:171"
+      "Sources/mopsy/main.swift:175"
     ],
     "en" : "Froze %@; %@ of them appeared after the snapshot and were caught by the rescan",
     "zh" : "冻结 %@ 个进程，其中 %@ 个是快照之后才冒出来、靠补扫抓到的"
@@ -2911,7 +2978,7 @@
   },
   "Go ahead? [Y/n] " : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:52"
+      "Sources/mopsy/MCPCommands.swift:60"
     ],
     "en" : "Go ahead? [Y/n] ",
     "zh" : "继续？[Y/n] "
@@ -2974,6 +3041,27 @@
     "en" : "Headless Chrome / Playwright browsers with nothing driving them",
     "zh" : "没有驱动程序的 headless Chrome / Playwright 浏览器"
   },
+  "Heavy work means builds, tests, bundlers, containers and local models. It applies to Claude Code and Codex with Mopsy's hooks (mopsy mcp install adds them). Making room only does what agents are allowed above: pausing low-priority tasks and unloading idle models; ending leftovers needs “Also end leftovers”." : {
+    "at" : [
+      "Sources/MopsyApp/AssistantTab.swift:61"
+    ],
+    "en" : "Heavy work means builds, tests, bundlers, containers and local models. It applies to Claude Code and Codex with Mopsy's hooks (mopsy mcp install adds them). Making room only does what agents are allowed above: pausing low-priority tasks and unloading idle models; ending leftovers needs “Also end leftovers”.",
+    "zh" : "重活指构建、测试、打包、容器、本地模型这类命令。Claude Code 和 Codex 装了 Mopsy 的 hook 才会经过这一步（mopsy mcp install 会装上）。腾内存只做上面允许 agent 做的事：暂停低优先级任务、卸载闲置模型；结束残留进程要先允许「也能结束残留进程」。"
+  },
+  "Held back %@'s %@: memory nearly exhausted" : {
+    "at" : [
+      "Sources/MopsyMCP/Coordinator.swift:110"
+    ],
+    "en" : "Held back %@'s %@: memory nearly exhausted",
+    "zh" : "拦下了 %@ 的 %@：内存快用完了"
+  },
+  "Held back Claude Code · storefront's pnpm run build: memory nearly exhausted" : {
+    "at" : [
+      "Sources/MopsyApp/Snapshot.swift:90"
+    ],
+    "en" : "Held back Claude Code · storefront's pnpm run build: memory nearly exhausted",
+    "zh" : "拦下了 Claude Code · storefront 的 pnpm run build：内存快用完了"
+  },
   "Helpers left behind after an app restart" : {
     "at" : [
       "Sources/MopsyCore/Rules.swift:65"
@@ -3001,6 +3089,13 @@
     ],
     "en" : "Hit the auto-clean limit for this hour",
     "zh" : "这一小时自动清理的次数到上限了"
+  },
+  "Hold it back, say why, tell it when there is room" : {
+    "at" : [
+      "Sources/MopsyApp/AssistantTab.swift:58"
+    ],
+    "en" : "Hold it back, say why, tell it when there is room",
+    "zh" : "先拦下，说明原因，有空间了再通知它"
   },
   "Homebrew downloads and old versions" : {
     "at" : [
@@ -3033,14 +3128,14 @@
   },
   "How much memory can I free, and how?" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:94"
+      "Sources/MopsyApp/Assistant.swift:118"
     ],
     "en" : "How much memory can I free, and how?",
     "zh" : "能腾出多少内存？怎么腾？"
   },
   "I took many steps without reaching an answer, so I stopped here." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:155"
+      "Sources/MopsySteward/Steward.swift:159"
     ],
     "en" : "I took many steps without reaching an answer, so I stopped here.",
     "zh" : "我查了很多步还没得出结论，先停在这里。"
@@ -3061,7 +3156,7 @@
   },
   "Idle; it loads again when used" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:73"
+      "Sources/MopsyApp/Snapshot.swift:79"
     ],
     "en" : "Idle; it loads again when used",
     "zh" : "闲置，下次用会自动加载"
@@ -3082,7 +3177,7 @@
   },
   "In use (%@)" : {
     "at" : [
-      "Sources/mopsy/main.swift:145"
+      "Sources/mopsy/main.swift:149"
     ],
     "en" : "In use (%@)",
     "zh" : "正在被使用（%@ 个连接）"
@@ -3230,7 +3325,7 @@
   },
   "It looks at this Mac as it is right now before answering. Suggested actions become buttons; nothing runs until you press one, with the same confirmation as in the panel." : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:176"
+      "Sources/MopsyApp/Assistant.swift:203"
     ],
     "en" : "It looks at this Mac as it is right now before answering. Suggested actions become buttons; nothing runs until you press one, with the same confirmation as in the panel.",
     "zh" : "它会先看一眼这台 Mac 现在的状况再回答；建议的操作会变成按钮，点了才会执行，并且和面板里一样先确认。"
@@ -3251,7 +3346,7 @@
   },
   "It runs mopsy mcp install, which adds Mopsy to its own MCP settings (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, ZCode) and backs up the file first. Or run mopsy mcp install in a terminal yourself to set up every agent found on this Mac at once." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:73"
+      "Sources/MopsyApp/AssistantTab.swift:81"
     ],
     "en" : "It runs mopsy mcp install, which adds Mopsy to its own MCP settings (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, ZCode) and backs up the file first. Or run mopsy mcp install in a terminal yourself to set up every agent found on this Mac at once.",
     "zh" : "它会运行 mopsy mcp install，把 Mopsy 写进它自己的 MCP 设置（Claude Code、Codex、Cursor、Windsurf、Gemini CLI、ZCode），改之前会备份原文件。也可以在终端里自己运行 mopsy mcp install，一次接入这台 Mac 上找到的所有 agent。"
@@ -3356,7 +3451,7 @@
   },
   "Language: system (follow the system) or %@" : {
     "at" : [
-      "Sources/mopsy/ConfigCommand.swift:59"
+      "Sources/mopsy/ConfigCommand.swift:63"
     ],
     "en" : "Language: system (follow the system) or %@",
     "zh" : "界面语言：system（跟随系统）或 %@"
@@ -3389,6 +3484,20 @@
     "en" : "Leave processes younger than %@ minutes alone",
     "zh" : "启动不到 %@ 分钟的不动"
   },
+  "Left %@ a message: it gets it with its next Mopsy hook or tool call." : {
+    "at" : [
+      "Sources/mopsy/StewardCommand.swift:21"
+    ],
+    "en" : "Left %@ a message: it gets it with its next Mopsy hook or tool call.",
+    "zh" : "已留言给 %@：它下一次调用 Mopsy（hook 或工具）时会收到。"
+  },
+  "Left a message for an agent" : {
+    "at" : [
+      "Sources/MopsySteward/Conversations.swift:70"
+    ],
+    "en" : "Left a message for an agent",
+    "zh" : "给一个 agent 留了话"
+  },
   "Left-click the tray icon for the panel window (%@); right-click for the menu" : {
     "at" : [
       "Sources/mopsy/TrayDesktop.swift:26"
@@ -3417,6 +3526,13 @@
     "en" : "Leftovers to clean (%@) · frees %@",
     "zh" : "可清理的残留 (%@) · 可腾出 %@"
   },
+  "Let %@ run %@ while memory is tight, with a reminder" : {
+    "at" : [
+      "Sources/MopsyMCP/Coordinator.swift:91"
+    ],
+    "en" : "Let %@ run %@ while memory is tight, with a reminder",
+    "zh" : "内存紧张，提醒后放行了 %@ 的 %@"
+  },
   "Let the assistant act when memory runs critically low (on/off)" : {
     "at" : [
       "Sources/mopsy/ConfigCommand.swift:53"
@@ -3433,7 +3549,7 @@
   },
   "Limits" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:163"
+      "Sources/MopsyApp/AssistantTab.swift:171"
     ],
     "en" : "Limits",
     "zh" : "限制"
@@ -3490,7 +3606,7 @@
   },
   "Local Ollama and LM Studio need no key. The key is kept only in the Keychain, never in the settings file or logs." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:145"
+      "Sources/MopsyApp/AssistantTab.swift:153"
     ],
     "en" : "Local Ollama and LM Studio need no key. The key is kept only in the Keychain, never in the settings file or logs.",
     "zh" : "本地的 Ollama、LM Studio 不需要 Key。Key 只存在钥匙串里，不写进设置文件和日志。"
@@ -3527,7 +3643,7 @@
   },
   "Looked at %@" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:249"
+      "Sources/MopsyApp/Assistant.swift:376"
     ],
     "en" : "Looked at %@",
     "zh" : "查看了 %@ 项"
@@ -3566,6 +3682,27 @@
     ],
     "en" : "MLX server",
     "zh" : "MLX 服务"
+  },
+  "Made room for %@'s %@: %@" : {
+    "at" : [
+      "Sources/MopsyMCP/Coordinator.swift:101"
+    ],
+    "en" : "Made room for %@'s %@: %@",
+    "zh" : "为 %@ 的 %@ 腾出了内存：%@"
+  },
+  "Made room for Codex · billing-api's cargo test: unloaded qwen3:8b (5.2G)" : {
+    "at" : [
+      "Sources/MopsyApp/Snapshot.swift:91"
+    ],
+    "en" : "Made room for Codex · billing-api's cargo test: unloaded qwen3:8b (5.2G)",
+    "zh" : "为 Codex · billing-api 的 cargo test 腾出了内存：卸载 qwen3:8b（5.2G）"
+  },
+  "Make room first, then let it run" : {
+    "at" : [
+      "Sources/MopsyApp/AssistantTab.swift:59"
+    ],
+    "en" : "Make room first, then let it run",
+    "zh" : "先腾出内存再放行"
   },
   "May be in use" : {
     "at" : [
@@ -3610,7 +3747,7 @@
   },
   "Memory %@ / %@ (apps %@, compressed %@)  swap %@ / %@  pressure %@  load %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:220"
+      "Sources/mopsy/main.swift:224"
     ],
     "en" : "Memory %@ / %@ (apps %@, compressed %@)  swap %@ / %@  pressure %@  load %@",
     "zh" : "内存 %@ / %@（App %@，压缩 %@）  swap %@ / %@  内存压力 %@  负载 %@"
@@ -3631,21 +3768,21 @@
   },
   "Memory + CPU" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:107"
+      "Sources/MopsyApp/Snapshot.swift:126"
     ],
     "en" : "Memory + CPU",
     "zh" : "内存 + CPU"
   },
   "Memory + swap" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:106"
+      "Sources/MopsyApp/Snapshot.swift:125"
     ],
     "en" : "Memory + swap",
     "zh" : "内存 + swap"
   },
   "Memory + swap + CPU" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:108"
+      "Sources/MopsyApp/Snapshot.swift:127"
     ],
     "en" : "Memory + swap + CPU",
     "zh" : "内存 + swap + CPU"
@@ -3694,7 +3831,7 @@
   },
   "Memory only" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:105"
+      "Sources/MopsyApp/Snapshot.swift:124"
     ],
     "en" : "Memory only",
     "zh" : "只显示内存"
@@ -3756,10 +3893,17 @@
     "en" : "Menu bar",
     "zh" : "菜单栏"
   },
+  "Message…" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:274"
+    ],
+    "en" : "Message…",
+    "zh" : "留言…"
+  },
   "Model" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:122",
-      "Sources/MopsyApp/AssistantTab.swift:148"
+      "Sources/MopsyApp/AssistantTab.swift:130",
+      "Sources/MopsyApp/AssistantTab.swift:156"
     ],
     "en" : "Model",
     "zh" : "模型名"
@@ -3891,6 +4035,13 @@
     "en" : "Must be openai or anthropic",
     "zh" : "只能是 openai 或 anthropic"
   },
+  "Must be remind, hold or free" : {
+    "at" : [
+      "Sources/mopsy/ConfigCommand.swift:62"
+    ],
+    "en" : "Must be remind, hold or free",
+    "zh" : "只能是 remind、hold 或 free"
+  },
   "Name" : {
     "at" : [
       "Sources/MopsyApp/Servers.swift:262",
@@ -3929,12 +4080,19 @@
   },
   "New chat" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:112",
-      "Sources/MopsyApp/Assistant.swift:113",
-      "Sources/MopsySteward/Conversations.swift:110"
+      "Sources/MopsyApp/Assistant.swift:137",
+      "Sources/MopsyApp/Assistant.swift:138",
+      "Sources/MopsySteward/Conversations.swift:111"
     ],
     "en" : "New chat",
     "zh" : "新对话"
+  },
+  "No AI agent sessions are running." : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:264"
+    ],
+    "en" : "No AI agent sessions are running.",
+    "zh" : "现在没有在运行的 AI agent 会话。"
   },
   "No agent found to set up automatically. To add Mopsy by hand:" : {
     "at" : [
@@ -3953,7 +4111,7 @@
   "No connections for %@" : {
     "at" : [
       "Sources/MopsyCore/Journal.swift:68",
-      "Sources/mopsy/main.swift:148"
+      "Sources/mopsy/main.swift:152"
     ],
     "en" : "No connections for %@",
     "zh" : "%@ 没有连接"
@@ -3967,14 +4125,14 @@
   },
   "No connections for at least %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:147"
+      "Sources/mopsy/main.swift:151"
     ],
     "en" : "No connections for at least %@",
     "zh" : "至少 %@ 没有连接"
   },
   "No connections for two days" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:71"
+      "Sources/MopsyApp/Snapshot.swift:77"
     ],
     "en" : "No connections for two days",
     "zh" : "两天没有连接"
@@ -4067,7 +4225,7 @@
   },
   "No model is configured yet." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:122"
+      "Sources/MopsySteward/Steward.swift:126"
     ],
     "en" : "No model is configured yet.",
     "zh" : "还没有配置模型。"
@@ -4081,7 +4239,7 @@
   },
   "No process %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:106"
+      "Sources/mopsy/main.swift:110"
     ],
     "en" : "No process %@",
     "zh" : "没有进程 %@"
@@ -4095,7 +4253,7 @@
   },
   "No published ports, so Mopsy can't tell whether it's in use" : {
     "at" : [
-      "Sources/mopsy/main.swift:151"
+      "Sources/mopsy/main.swift:155"
     ],
     "en" : "No published ports, so Mopsy can't tell whether it's in use",
     "zh" : "没有映射端口，判断不了是否在用"
@@ -4116,14 +4274,14 @@
   },
   "No running Docker found (OrbStack / Docker Desktop / Colima)" : {
     "at" : [
-      "Sources/mopsy/main.swift:135"
+      "Sources/mopsy/main.swift:139"
     ],
     "en" : "No running Docker found (OrbStack / Docker Desktop / Colima)",
     "zh" : "没有找到正在运行的 Docker（OrbStack / Docker Desktop / Colima）"
   },
   "No running project named %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:118"
+      "Sources/mopsy/main.swift:122"
     ],
     "en" : "No running project named %@",
     "zh" : "没有正在运行的项目 %@"
@@ -4137,7 +4295,7 @@
   },
   "No setting named %@. mopsy config lists them all.\n" : {
     "at" : [
-      "Sources/mopsy/ConfigCommand.swift:82"
+      "Sources/mopsy/ConfigCommand.swift:86"
     ],
     "en" : "No setting named %@. mopsy config lists them all.\n",
     "zh" : "没有这个设置：%@。mopsy config 列出全部。\n"
@@ -4174,7 +4332,7 @@
   },
   "Not a supported language. Use system or %@" : {
     "at" : [
-      "Sources/mopsy/ConfigCommand.swift:61"
+      "Sources/mopsy/ConfigCommand.swift:65"
     ],
     "en" : "Not a supported language. Use system or %@",
     "zh" : "不支持这个语言。可以用：system、%@"
@@ -4248,7 +4406,7 @@
   },
   "Nothing changed." : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:54"
+      "Sources/mopsy/MCPCommands.swift:62"
     ],
     "en" : "Nothing changed.",
     "zh" : "没有改动。"
@@ -4287,7 +4445,7 @@
   },
   "Nothing remembered yet." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:173"
+      "Sources/MopsyApp/AssistantTab.swift:181"
     ],
     "en" : "Nothing remembered yet.",
     "zh" : "还没有记住任何东西。"
@@ -4307,6 +4465,13 @@
     "en" : "Nothing was installed.",
     "zh" : "没有安装。"
   },
+  "Nothing yet. Once mopsy mcp install has added Mopsy's hooks to Claude Code and Codex, heavy work held back or let through shows up here." : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:291"
+    ],
+    "en" : "Nothing yet. Once mopsy mcp install has added Mopsy's hooks to Claude Code and Codex, heavy work held back or let through shows up here.",
+    "zh" : "还没有。运行 mopsy mcp install 给 Claude Code 和 Codex 装上 Mopsy 的 hook 之后，这里会记下被拦下或放行的重活。"
+  },
   "Notifications are off. Turn them on in System Settings → Notifications → Mopsy. While they are off, the ⚠ count in the menu bar still shows what needs attention." : {
     "at" : [
       "Sources/MopsyApp/SettingsView.swift:328"
@@ -4320,6 +4485,13 @@
     ],
     "en" : "Notify me when there are processes to clean",
     "zh" : "发现可以清理的进程时通知我"
+  },
+  "Now: " : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:259"
+    ],
+    "en" : "Now: ",
+    "zh" : "当前设置："
   },
   "NuGet package cache" : {
     "at" : [
@@ -4414,7 +4586,7 @@
   },
   "Once connected, an agent can ask Mopsy whether there is memory for a big task, register what it runs, and request cleanups; its tasks and requests show up in the panel." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:92"
+      "Sources/MopsyApp/AssistantTab.swift:100"
     ],
     "en" : "Once connected, an agent can ask Mopsy whether there is memory for a big task, register what it runs, and request cleanups; its tasks and requests show up in the panel.",
     "zh" : "接入后，agent 可以在开始大任务前问 Mopsy 内存够不够、登记自己在跑什么，也能请求清理；它们登记的任务和请求会显示在面板里。"
@@ -4454,6 +4626,13 @@
     "en" : "Only supports %@",
     "zh" : "只支持 %@"
   },
+  "Only tell it" : {
+    "at" : [
+      "Sources/MopsyApp/AssistantTab.swift:57"
+    ],
+    "en" : "Only tell it",
+    "zh" : "只提醒它"
+  },
   "Open" : {
     "at" : [
       "Sources/MopsyPanel/PanelStrings.swift:41"
@@ -4470,7 +4649,7 @@
   },
   "Open Settings → AI" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:137"
+      "Sources/MopsyApp/Assistant.swift:164"
     ],
     "en" : "Open Settings → AI",
     "zh" : "去设置 → AI"
@@ -4507,7 +4686,7 @@
   },
   "OpenAI format (/chat/completions)" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:113"
+      "Sources/MopsyApp/AssistantTab.swift:121"
     ],
     "en" : "OpenAI format (/chat/completions)",
     "zh" : "OpenAI 格式（/chat/completions）"
@@ -4654,7 +4833,7 @@
   "Pause" : {
     "at" : [
       "Sources/MopsyApp/AppModel.swift:410",
-      "Sources/MopsyApp/Snapshot.swift:68",
+      "Sources/MopsyApp/Snapshot.swift:74",
       "Sources/MopsyPlugins/JobsPlugin.swift:16",
       "Sources/MopsyPanel/PanelDemo.swift:35"
     ],
@@ -4747,7 +4926,7 @@
   },
   "Presets" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:107"
+      "Sources/MopsyApp/AssistantTab.swift:115"
     ],
     "en" : "Presets",
     "zh" : "快速填写"
@@ -4919,9 +5098,16 @@
     "en" : "Rebuildable caches from npm, pnpm, pip, Homebrew, Xcode, Gradle and more, plus long-untouched node_modules",
     "zh" : "npm、pnpm、pip、Homebrew、Xcode、Gradle 等可以重建的缓存，以及很久没动的 node_modules"
   },
+  "Recent" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:289"
+    ],
+    "en" : "Recent",
+    "zh" : "最近的记录"
+  },
   "Refused: %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:170"
+      "Sources/mopsy/main.swift:174"
     ],
     "en" : "Refused: %@",
     "zh" : "拒绝：%@"
@@ -4936,7 +5122,7 @@
   "Remove" : {
     "at" : [
       "Sources/MopsyApp/SettingsView.swift:143",
-      "Sources/MopsyApp/AssistantTab.swift:130",
+      "Sources/MopsyApp/AssistantTab.swift:138",
       "Sources/MopsyApp/Servers.swift:250",
       "Sources/MopsyPanel/PanelStrings.swift:42"
     ],
@@ -4963,6 +5149,13 @@
     ],
     "en" : "Removed %@. Nothing changed on that machine.",
     "zh" : "已移除 %@。那台机器上的 mopsy 不受影响。"
+  },
+  "Removed Mopsy's hooks from %@" : {
+    "at" : [
+      "Sources/mopsy/HookCommand.swift:59"
+    ],
+    "en" : "Removed Mopsy's hooks from %@",
+    "zh" : "已从 %@ 移除 Mopsy 的 hook"
   },
   "Removed the menu entry and login item" : {
     "at" : [
@@ -5094,7 +5287,7 @@
   },
   "Run again with --yes to go ahead." : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:50"
+      "Sources/mopsy/MCPCommands.swift:58"
     ],
     "en" : "Run again with --yes to go ahead.",
     "zh" : "确认请加 --yes 再运行。"
@@ -5196,7 +5389,7 @@
   },
   "Save" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:125"
+      "Sources/MopsyApp/AssistantTab.swift:133"
     ],
     "en" : "Save",
     "zh" : "保存"
@@ -5210,7 +5403,7 @@
   },
   "Saved in the Keychain (type to replace)" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:124"
+      "Sources/MopsyApp/AssistantTab.swift:132"
     ],
     "en" : "Saved in the Keychain (type to replace)",
     "zh" : "已保存在钥匙串里（输入新的会替换）"
@@ -5276,7 +5469,8 @@
   },
   "Send" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:199"
+      "Sources/MopsyApp/Assistant.swift:226",
+      "Sources/MopsyApp/Assistant.swift:281"
     ],
     "en" : "Send",
     "zh" : "发送"
@@ -5327,6 +5521,13 @@
     ],
     "en" : "Sessions and local models; memory counted in apps above",
     "zh" : "会话和本地模型；内存已算在上面的 App 里"
+  },
+  "Sessions running" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:263"
+    ],
+    "en" : "Sessions running",
+    "zh" : "正在运行的会话"
   },
   "Settings" : {
     "at" : [
@@ -5422,7 +5623,7 @@
   },
   "Standing instructions" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:169"
+      "Sources/MopsyApp/AssistantTab.swift:177"
     ],
     "en" : "Standing instructions",
     "zh" : "给助手的长期说明"
@@ -5431,7 +5632,7 @@
     "at" : [
       "Sources/MopsyApp/AppModel.swift:714",
       "Sources/MopsyCore/Journal.swift:169",
-      "Sources/mopsy/main.swift:114"
+      "Sources/mopsy/main.swift:118"
     ],
     "en" : "Started %@",
     "zh" : "已启动 %@ 个容器"
@@ -5473,7 +5674,7 @@
   },
   "Still alive: %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:175"
+      "Sources/mopsy/main.swift:179"
     ],
     "en" : "Still alive: %@",
     "zh" : "仍然存活：%@"
@@ -5489,8 +5690,8 @@
     "at" : [
       "Sources/MopsyApp/AppModel.swift:666",
       "Sources/MopsyApp/PanelView.swift:720",
-      "Sources/MopsyApp/Assistant.swift:193",
-      "Sources/MopsyApp/Assistant.swift:290",
+      "Sources/MopsyApp/Assistant.swift:220",
+      "Sources/MopsyApp/Assistant.swift:417",
       "Sources/MopsyPlugins/DevServicesPlugin.swift:15",
       "Sources/MopsyPlugins/VMsPlugin.swift:15",
       "Sources/MopsyPlugins/PackPlugin.swift:52",
@@ -5563,7 +5764,7 @@
   },
   "Stopped %@ of %@: %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:122"
+      "Sources/mopsy/main.swift:126"
     ],
     "en" : "Stopped %@ of %@: %@",
     "zh" : "已停止 %@ 的 %@ 个容器：%@"
@@ -5591,7 +5792,7 @@
   },
   "Stopped." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:132"
+      "Sources/MopsySteward/Steward.swift:136"
     ],
     "en" : "Stopped.",
     "zh" : "已停止。"
@@ -5726,14 +5927,14 @@
   },
   "Test connection" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:134"
+      "Sources/MopsyApp/AssistantTab.swift:142"
     ],
     "en" : "Test connection",
     "zh" : "测试连接"
   },
   "Testing…" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:134"
+      "Sources/MopsyApp/AssistantTab.swift:142"
     ],
     "en" : "Testing…",
     "zh" : "测试中…"
@@ -5784,28 +5985,28 @@
   },
   "The assistant is off" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:133"
+      "Sources/MopsyApp/Assistant.swift:160"
     ],
     "en" : "The assistant is off",
     "zh" : "助手还没开启"
   },
   "The assistant is off. Connect your own model in Settings → AI." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:118"
+      "Sources/MopsySteward/Steward.swift:122"
     ],
     "en" : "The assistant is off. Connect your own model in Settings → AI.",
     "zh" : "助手没有开启。在设置 → AI 里接入你自己的模型。"
   },
   "The assistant is off. Connect your own model with mopsy config: assistant.base-url, assistant.model, then assistant.enabled on; store the key with mopsy ask --set-key." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:120"
+      "Sources/MopsySteward/Steward.swift:124"
     ],
     "en" : "The assistant is off. Connect your own model with mopsy config: assistant.base-url, assistant.model, then assistant.enabled on; store the key with mopsy ask --set-key.",
     "zh" : "助手没有开启。用 mopsy config 接入你自己的模型：assistant.base-url、assistant.model、assistant.enabled on，Key 用 mopsy ask --set-key 保存。"
   },
   "The assistant uses your own model. It looks at this Mac through the same tools as MCP agents and acts only within “AI agent permissions”; anything more waits for your approval in the menu bar. Nothing goes online until you set it up." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:100"
+      "Sources/MopsyApp/AssistantTab.swift:108"
     ],
     "en" : "The assistant uses your own model. It looks at this Mac through the same tools as MCP agents and acts only within “AI agent permissions”; anything more waits for your approval in the menu bar. Nothing goes online until you set it up.",
     "zh" : "助手用你自己的模型，通过和 MCP 一样的工具查看这台 Mac，并在「AI agent 的权限」允许的范围内动手；超出的操作会在菜单栏等你批准。不配置就不会联网。"
@@ -6002,7 +6203,7 @@
   },
   "Thinking…" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:288"
+      "Sources/MopsyApp/Assistant.swift:415"
     ],
     "en" : "Thinking…",
     "zh" : "正在想…"
@@ -6114,7 +6315,7 @@
   },
   "This is a plain http address: the key and the conversation cross the network unencrypted. Use it only on a network you trust." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:118"
+      "Sources/MopsyApp/AssistantTab.swift:126"
     ],
     "en" : "This is a plain http address: the key and the conversation cross the network unencrypted. Use it only on a network you trust.",
     "zh" : "这是 http 地址，Key 和对话会明文经过网络。只在可信的内网里这样用。"
@@ -6228,6 +6429,20 @@
     "en" : "Timed out waiting for the machine to answer",
     "zh" : "等待那台机器回应超时"
   },
+  "To %@: %@" : {
+    "at" : [
+      "Sources/MopsySteward/Steward.swift:221"
+    ],
+    "en" : "To %@: %@",
+    "zh" : "给 %@：%@"
+  },
+  "To Codex: storefront is building, don't run the full test suite at the same time" : {
+    "at" : [
+      "Sources/MopsyApp/Snapshot.swift:93"
+    ],
+    "en" : "To Codex: storefront is building, don't run the full test suite at the same time",
+    "zh" : "给 Codex：storefront 在构建，先别同时跑整套测试"
+  },
   "To free disk space, run docker image prune and docker container prune. Volumes may hold database data, so check before deleting them." : {
     "at" : [
       "Sources/MopsyApp/PanelView.swift:699"
@@ -6237,7 +6452,7 @@
   },
   "To set up the agents on this computer automatically: mopsy mcp install (it lists what it changes first). Or send this to your AI and it sets itself up:\n" : {
     "at" : [
-      "Sources/mopsy/MCPCommands.swift:137"
+      "Sources/mopsy/MCPCommands.swift:168"
     ],
     "en" : "To set up the agents on this computer automatically: mopsy mcp install (it lists what it changes first). Or send this to your AI and it sets itself up:\n",
     "zh" : "自动接入这台电脑上的 agent：mopsy mcp install（会先列出要改哪些文件）。或者把这句话发给你的 AI，让它自己接入：\n"
@@ -6265,11 +6480,25 @@
   },
   "Today’s token budget is spent. Try again tomorrow, or raise it in Settings (or: mopsy config assistant.daily-tokens 1m)." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:124",
-      "Sources/MopsySteward/Steward.swift:134"
+      "Sources/MopsySteward/Steward.swift:128",
+      "Sources/MopsySteward/Steward.swift:138"
     ],
     "en" : "Today’s token budget is spent. Try again tomorrow, or raise it in Settings (or: mopsy config assistant.daily-tokens 1m).",
     "zh" : "今天的 token 预算已经用完，明天再继续，或在设置里调高（命令行：mopsy config assistant.daily-tokens 1m）。"
+  },
+  "Told %@ there is room again" : {
+    "at" : [
+      "Sources/MopsyMCP/Coordinator.swift:142"
+    ],
+    "en" : "Told %@ there is room again",
+    "zh" : "告诉 %@ 现在有空间了"
+  },
+  "Told Claude Code · storefront there is room again" : {
+    "at" : [
+      "Sources/MopsyApp/Snapshot.swift:92"
+    ],
+    "en" : "Told Claude Code · storefront there is room again",
+    "zh" : "告诉 Claude Code · storefront 现在有空间了"
   },
   "Too low: one question takes over 15k tokens" : {
     "at" : [
@@ -6308,7 +6537,7 @@
   },
   "Turn on the assistant" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:99"
+      "Sources/MopsyApp/AssistantTab.swift:107"
     ],
     "en" : "Turn on the assistant",
     "zh" : "开启内置助手"
@@ -6329,7 +6558,7 @@
   },
   "Unload" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:72",
+      "Sources/MopsyApp/Snapshot.swift:78",
       "Sources/MopsyPanel/PanelDemo.swift:37"
     ],
     "en" : "Unload",
@@ -6394,7 +6623,7 @@
   },
   "Usage: mopsy reap PID START-TIME" : {
     "at" : [
-      "Sources/mopsy/main.swift:167"
+      "Sources/mopsy/main.swift:171"
     ],
     "en" : "Usage: mopsy reap PID START-TIME",
     "zh" : "用法：mopsy reap PID 启动时间"
@@ -6434,6 +6663,13 @@
     "en" : "Usage: mopsy serve --stdio (run by Mopsy on another machine over SSH; not meant to be run by hand)",
     "zh" : "用法：mopsy serve --stdio（给另一台机器上的 Mopsy 通过 SSH 调用，平时不用手动运行）"
   },
+  "Usage: mopsy steward tell N \"message\" (N from mopsy steward)" : {
+    "at" : [
+      "Sources/mopsy/StewardCommand.swift:15"
+    ],
+    "en" : "Usage: mopsy steward tell N \"message\" (N from mopsy steward)",
+    "zh" : "用法：mopsy steward tell 编号 \"要说的话\"（编号见 mopsy steward）"
+  },
   "Usage: mopsy-desktop [--popup] [--at X,Y] [--demo]\n  Mopsy's panel as a native window. mopsy tray normally opens it when you click the tray icon.\n  --popup     the tray popup: no title bar, closes when it loses focus or on Esc\n  --at X,Y    where the click was, in screen pixels (X11 only; on Wayland the desktop places windows)\n  --demo      made-up data; nothing on this computer is acted on" : {
     "at" : [
       "Sources/MopsyPanel/DesktopPanel.swift:108"
@@ -6445,7 +6681,7 @@
     "at" : [
       "Sources/mopsy/ConfigCommand.swift:31",
       "Sources/mopsy/ConfigCommand.swift:55",
-      "Sources/mopsy/ConfigCommand.swift:64"
+      "Sources/mopsy/ConfigCommand.swift:68"
     ],
     "en" : "Use on or off",
     "zh" : "要填 on 或 off"
@@ -6555,29 +6791,29 @@
   },
   "What are my AI agents running, and what does it cost?" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:95"
+      "Sources/MopsyApp/Assistant.swift:119"
     ],
     "en" : "What are my AI agents running, and what does it cost?",
     "zh" : "我的 AI agent 们在跑什么、占多少？"
   },
   "What are my AI agents running?" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:43",
-      "Sources/MopsyApp/Snapshot.swift:44"
+      "Sources/MopsyApp/Snapshot.swift:49",
+      "Sources/MopsyApp/Snapshot.swift:50"
     ],
     "en" : "What are my AI agents running?",
     "zh" : "我的 AI agent 们在跑什么？"
   },
   "What is safe to clean up?" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:95"
+      "Sources/MopsyApp/Assistant.swift:119"
     ],
     "en" : "What is safe to clean up?",
     "zh" : "哪些可以放心清理？"
   },
   "What the assistant remembers" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:185"
+      "Sources/MopsyApp/AssistantTab.swift:193"
     ],
     "en" : "What the assistant remembers",
     "zh" : "助手记住的事"
@@ -6603,9 +6839,30 @@
     "en" : "What’s new",
     "zh" : "看看新功能"
   },
+  "When an agent starts heavy work (builds, tests…) with memory nearly gone: remind only tells it, hold holds it back with the reason (default), free makes room first within agent permissions" : {
+    "at" : [
+      "Sources/mopsy/ConfigCommand.swift:59"
+    ],
+    "en" : "When an agent starts heavy work (builds, tests…) with memory nearly gone: remind only tells it, hold holds it back with the reason (default), free makes room first within agent permissions",
+    "zh" : "内存快用完时，agent 要跑重活（构建、测试…）：remind 只提醒，hold 先拦下并说明原因（默认），free 先在 agent 权限内腾出内存再放行"
+  },
+  "When memory is nearly gone and an agent starts heavy work" : {
+    "at" : [
+      "Sources/MopsyApp/AssistantTab.swift:56"
+    ],
+    "en" : "When memory is nearly gone and an agent starts heavy work",
+    "zh" : "内存快用完时，agent 要跑重活"
+  },
+  "When memory is nearly gone and an agent starts heavy work: %@ (change with mopsy config steward.mode)" : {
+    "at" : [
+      "Sources/mopsy/StewardCommand.swift:25"
+    ],
+    "en" : "When memory is nearly gone and an agent starts heavy work: %@ (change with mopsy config steward.mode)",
+    "zh" : "内存快用完时对 agent 重活的处理：%@（mopsy config steward.mode 修改）"
+  },
   "When memory runs critically low, let the assistant handle it and notify me" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:159"
+      "Sources/MopsyApp/AssistantTab.swift:167"
     ],
     "en" : "When memory runs critically low, let the assistant handle it and notify me",
     "zh" : "内存严重不足时让助手自己处理，然后发通知告诉我"
@@ -6640,8 +6897,8 @@
   },
   "Why is it slow?" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:45",
-      "Sources/MopsyApp/Assistant.swift:94",
+      "Sources/MopsyApp/Snapshot.swift:51",
+      "Sources/MopsyApp/Assistant.swift:118",
       "Sources/mopsy/LifecycleCommands.swift:156"
     ],
     "en" : "Why is it slow?",
@@ -6649,7 +6906,7 @@
   },
   "Why is it slow? How much memory can I free?" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:46"
+      "Sources/MopsyApp/Snapshot.swift:52"
     ],
     "en" : "Why is it slow? How much memory can I free?",
     "zh" : "为什么卡？能腾出多少内存？"
@@ -6730,7 +6987,7 @@
   },
   "Your own build; pausing keeps its progress" : {
     "at" : [
-      "Sources/MopsyApp/Snapshot.swift:69"
+      "Sources/MopsyApp/Snapshot.swift:75"
     ],
     "en" : "Your own build; pausing keeps its progress",
     "zh" : "你自己的构建，暂停不丢进度"
@@ -6779,6 +7036,13 @@
     ],
     "en" : "agents' requests",
     "zh" : "agent 的请求"
+  },
+  "an agent" : {
+    "at" : [
+      "Sources/MopsyMCP/Coordinator.swift:85"
+    ],
+    "en" : "an agent",
+    "zh" : "一个 agent"
   },
   "android-app · running 2d 3h" : {
     "at" : [
@@ -6921,6 +7185,13 @@
     "en" : "disk %@",
     "zh" : "磁盘 %@"
   },
+  "e.g. hold off big builds until memory settles" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:278"
+    ],
+    "en" : "e.g. hold off big builds until memory settles",
+    "zh" : "比如：先别跑大构建，等内存缓下来"
+  },
   "end or pause your processes" : {
     "at" : [
       "Sources/MopsyApp/SettingsView.swift:249"
@@ -6973,6 +7244,13 @@
     "en" : "high priority",
     "zh" : "高优先级"
   },
+  "hold back, tell when there is room" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:316"
+    ],
+    "en" : "hold back, tell when there is room",
+    "zh" : "先拦下，有空间了再通知"
+  },
   "idle" : {
     "at" : [
       "Sources/MopsyPanel/PanelStrings.swift:36",
@@ -7010,6 +7288,13 @@
     "en" : "items marked “%@” are only listed. To clean one, click “Clean…” in the panel.",
     "zh" : "「仅提示」的只列出，要清理就在面板里点「清理…」。"
   },
+  "just now" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:114"
+    ],
+    "en" : "just now",
+    "zh" : "刚刚"
+  },
   "llama.cpp server" : {
     "at" : [
       "Sources/MopsyPlugins/LocalModelsPlugin.swift:92"
@@ -7035,6 +7320,13 @@
     ],
     "en" : "low priority",
     "zh" : "低优先级"
+  },
+  "make room, then let it run" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:317"
+    ],
+    "en" : "make room, then let it run",
+    "zh" : "先腾出内存再放行"
   },
   "may lose data" : {
     "at" : [
@@ -7079,12 +7371,12 @@
     "en" : "mopsy-desktop not found: clicking the tray icon opens the menu, and the panel opens in the browser",
     "zh" : "没找到 mopsy-desktop，点托盘图标会打开菜单，面板在浏览器里打开"
   },
-  "mopsy: find and clean up leftover processes. Read-only by default; it never ends a process unless asked.\n  mopsy sweep                    Dry run: list leftover processes that can be cleaned and the memory they hold\n  mopsy sweep --yes              Clean for real, then print a one-line summary (--json for scripts)\n  mopsy history [count]          Recent cleanups\n  mopsy --version                Version\n  mopsy                          List findings (filtered by Mopsy's settings)\n  mopsy --all                    Also show reasons for orphaned command-line processes under \"Info only\"\n  mopsy --plan                   Also print each cleanable item's identity and cleanup steps\n  mopsy --json                   Output JSON for scripts and agents\n  mopsy --defaults               Ignore the settings file and use the default rules\n  mopsy --min-age SECONDS        Leave processes younger than this alone\n  mopsy --lang CODE              Language for this run: en, zh, zh-Hant, ja, ko, es, fr, de, pt-BR, ru (default: settings)\n  mopsy docker                   Docker / OrbStack containers: resources, idle or not, emulated or not\n  mopsy docker stop PROJECT      Stop all containers of a compose project (keeps containers and volumes; logged)\n  mopsy docker start NAME...     Start containers again\n  mopsy status                   Memory, swap, paging and the biggest users\n  mopsy disk                     Developer caches Mopsy can clean (npm, pip, Homebrew, Xcode…); clean with mopsy act ID clean|trash --yes\n  mopsy update [--check]         Update to the latest release (Homebrew installs: brew upgrade)\n  mopsy remove --yes             Uninstall the app and CLI (keeps settings and history)\n  mopsy ask \"question\"           Ask the built-in assistant (your own model: Settings → AI on a Mac, mopsy config elsewhere); --steps shows its tool calls; mopsy ask --set-key stores the key from stdin\n  mopsy config [KEY [VALUE]]     Show or change settings (assistant, daily token limit, agent permissions, language); no arguments lists them\n  mopsy tray                     Linux tray icon: memory use on the icon; click for the panel (with mopsy-desktop), right-click to approve requests, clean leftovers and pause tasks\n                                 Windows: notification-area icon; click it for the panel (--install starts it at sign-in)\n  mopsy remote                   Manage other machines over SSH: mopsy remote add NAME [TARGET], then mopsy remote shows them all\n  mopsy panel                    Open the panel in a browser, with all your servers on one page (--install adds it to the Linux app menu, --stop stops it)\n  mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp install sets up the agents on this computer, mopsy mcp config prints the manual steps, mopsy mcp prompt prints a sentence to send your AI\n  mopsy plugins                  List plugins, the permissions they declare, and whether they are on\n  mopsy resources                List resources from all plugins and their actions (--json, --plugin id, --others)\n  mopsy act RESOURCE-ID ACTION   Run an action; anything riskier than \"undoable\" needs --yes\n  mopsy id PID                   Print a process identity (pid + start time)\n  mopsy reap PID START-TIME      End a process tree. Refuses if the start time does not match\nSettings file: %@" : {
+  "mopsy: find and clean up leftover processes. Read-only by default; it never ends a process unless asked.\n  mopsy sweep                    Dry run: list leftover processes that can be cleaned and the memory they hold\n  mopsy sweep --yes              Clean for real, then print a one-line summary (--json for scripts)\n  mopsy history [count]          Recent cleanups\n  mopsy --version                Version\n  mopsy                          List findings (filtered by Mopsy's settings)\n  mopsy --all                    Also show reasons for orphaned command-line processes under \"Info only\"\n  mopsy --plan                   Also print each cleanable item's identity and cleanup steps\n  mopsy --json                   Output JSON for scripts and agents\n  mopsy --defaults               Ignore the settings file and use the default rules\n  mopsy --min-age SECONDS        Leave processes younger than this alone\n  mopsy --lang CODE              Language for this run: en, zh, zh-Hant, ja, ko, es, fr, de, pt-BR, ru (default: settings)\n  mopsy docker                   Docker / OrbStack containers: resources, idle or not, emulated or not\n  mopsy docker stop PROJECT      Stop all containers of a compose project (keeps containers and volumes; logged)\n  mopsy docker start NAME...     Start containers again\n  mopsy status                   Memory, swap, paging and the biggest users\n  mopsy disk                     Developer caches Mopsy can clean (npm, pip, Homebrew, Xcode…); clean with mopsy act ID clean|trash --yes\n  mopsy update [--check]         Update to the latest release (Homebrew installs: brew upgrade)\n  mopsy remove --yes             Uninstall the app and CLI (keeps settings and history)\n  mopsy ask \"question\"           Ask the built-in assistant (your own model: Settings → AI on a Mac, mopsy config elsewhere); --steps shows its tool calls; mopsy ask --set-key stores the key from stdin\n  mopsy config [KEY [VALUE]]     Show or change settings (assistant, daily token limit, agent permissions, language); no arguments lists them\n  mopsy tray                     Linux tray icon: memory use on the icon; click for the panel (with mopsy-desktop), right-click to approve requests, clean leftovers and pause tasks\n                                 Windows: notification-area icon; click it for the panel (--install starts it at sign-in)\n  mopsy remote                   Manage other machines over SSH: mopsy remote add NAME [TARGET], then mopsy remote shows them all\n  mopsy panel                    Open the panel in a browser, with all your servers on one page (--install adds it to the Linux app menu, --stop stops it)\n  mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp install sets up the agents on this computer, mopsy mcp config prints the manual steps, mopsy mcp prompt prints a sentence to send your AI\n  mopsy steward                  The agent sessions running here and what the steward did; mopsy steward tell N \"text\" leaves one a message\n  mopsy hook remove              Take Mopsy's hooks out of Claude Code and Codex (mopsy mcp install adds them; --no-hooks skips them)\n  mopsy plugins                  List plugins, the permissions they declare, and whether they are on\n  mopsy resources                List resources from all plugins and their actions (--json, --plugin id, --others)\n  mopsy act RESOURCE-ID ACTION   Run an action; anything riskier than \"undoable\" needs --yes\n  mopsy id PID                   Print a process identity (pid + start time)\n  mopsy reap PID START-TIME      End a process tree. Refuses if the start time does not match\nSettings file: %@" : {
     "at" : [
       "Sources/mopsy/main.swift:24"
     ],
-    "en" : "mopsy: find and clean up leftover processes. Read-only by default; it never ends a process unless asked.\n  mopsy sweep                    Dry run: list leftover processes that can be cleaned and the memory they hold\n  mopsy sweep --yes              Clean for real, then print a one-line summary (--json for scripts)\n  mopsy history [count]          Recent cleanups\n  mopsy --version                Version\n  mopsy                          List findings (filtered by Mopsy's settings)\n  mopsy --all                    Also show reasons for orphaned command-line processes under \"Info only\"\n  mopsy --plan                   Also print each cleanable item's identity and cleanup steps\n  mopsy --json                   Output JSON for scripts and agents\n  mopsy --defaults               Ignore the settings file and use the default rules\n  mopsy --min-age SECONDS        Leave processes younger than this alone\n  mopsy --lang CODE              Language for this run: en, zh, zh-Hant, ja, ko, es, fr, de, pt-BR, ru (default: settings)\n  mopsy docker                   Docker / OrbStack containers: resources, idle or not, emulated or not\n  mopsy docker stop PROJECT      Stop all containers of a compose project (keeps containers and volumes; logged)\n  mopsy docker start NAME...     Start containers again\n  mopsy status                   Memory, swap, paging and the biggest users\n  mopsy disk                     Developer caches Mopsy can clean (npm, pip, Homebrew, Xcode…); clean with mopsy act ID clean|trash --yes\n  mopsy update [--check]         Update to the latest release (Homebrew installs: brew upgrade)\n  mopsy remove --yes             Uninstall the app and CLI (keeps settings and history)\n  mopsy ask \"question\"           Ask the built-in assistant (your own model: Settings → AI on a Mac, mopsy config elsewhere); --steps shows its tool calls; mopsy ask --set-key stores the key from stdin\n  mopsy config [KEY [VALUE]]     Show or change settings (assistant, daily token limit, agent permissions, language); no arguments lists them\n  mopsy tray                     Linux tray icon: memory use on the icon; click for the panel (with mopsy-desktop), right-click to approve requests, clean leftovers and pause tasks\n                                 Windows: notification-area icon; click it for the panel (--install starts it at sign-in)\n  mopsy remote                   Manage other machines over SSH: mopsy remote add NAME [TARGET], then mopsy remote shows them all\n  mopsy panel                    Open the panel in a browser, with all your servers on one page (--install adds it to the Linux app menu, --stop stops it)\n  mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp install sets up the agents on this computer, mopsy mcp config prints the manual steps, mopsy mcp prompt prints a sentence to send your AI\n  mopsy plugins                  List plugins, the permissions they declare, and whether they are on\n  mopsy resources                List resources from all plugins and their actions (--json, --plugin id, --others)\n  mopsy act RESOURCE-ID ACTION   Run an action; anything riskier than \"undoable\" needs --yes\n  mopsy id PID                   Print a process identity (pid + start time)\n  mopsy reap PID START-TIME      End a process tree. Refuses if the start time does not match\nSettings file: %@",
-    "zh" : "mopsy：找出并清理残留进程。默认只读，不会结束任何进程。\n  mopsy sweep                    预演：列出能清理的残留进程和能腾出的内存\n  mopsy sweep --yes              真的清理，结束后打印一句总结（--json 给脚本用）\n  mopsy history [条数]            最近的清理记录\n  mopsy --version                版本\n  mopsy                    列出发现（按 Mopsy 的设置过滤）\n  mopsy --all              连\"仅提示\"里的孤儿命令行进程也展开理由\n  mopsy --plan             同时打印每个可清理项的身份和处理步骤\n  mopsy --json             输出 JSON，给脚本和 agent 用\n  mopsy --defaults         忽略设置文件，用默认规则\n  mopsy --min-age 秒       调整\"刚启动不动\"的门槛\n  mopsy --lang 代码         这次运行用的语言：en、zh、zh-Hant、ja、ko、es、fr、de、pt-BR、ru（默认跟随设置）\n  mopsy docker             看 Docker / OrbStack 容器：资源、是否闲置、是否在模拟运行\n  mopsy docker stop 项目    停止一个 compose 项目的全部容器（保留容器和数据卷，记入清理记录）\n  mopsy docker start 名字…  重新启动容器\n  mopsy status             内存、swap、换页和占内存最多的程序\n  mopsy disk               能清理的开发缓存（npm、pip、Homebrew、Xcode 等）；用 mopsy act 资源id clean|trash --yes 清理\n  mopsy update [--check]   更新到最新版（Homebrew 安装的请用 brew upgrade）\n  mopsy remove --yes       卸载 App 和命令行（保留设置和清理记录）\n  mopsy ask \"问题\"          问内置助手（用你自己的模型：Mac 上在设置 → AI 里接入，其他系统用 mopsy config）；--steps 显示它调用了哪些工具；mopsy ask --set-key 从标准输入保存 Key\n  mopsy config [键 [值]]     查看或修改设置（助手、每日 token 额度、agent 权限、语言）；不带参数列出全部\n  mopsy tray               Linux 托盘图标：图标上显示内存占用；单击打开面板（需要 mopsy-desktop），右键菜单里直接批准请求、清理残留、暂停任务\n                           Windows：通知区域图标，单击打开面板（--install 登录时启动）\n  mopsy remote             通过 SSH 管理其他机器：mopsy remote add 名字 [ssh 地址]，然后 mopsy remote 一次看所有机器\n  mopsy panel              在浏览器里打开面板，一页管理所有服务器（--install 加到 Linux 应用菜单，--stop 停止）\n  mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp install 自动接入这台电脑上的 agent，mopsy mcp config 打印手动接入的命令，mopsy mcp prompt 打印可以直接发给 AI 的一句话\n  mopsy plugins            列出插件、它们声明的权限和是否启用\n  mopsy resources          列出所有插件报告的资源和可做的操作（--json、--plugin id、--others）\n  mopsy act 资源id 操作      执行一个操作；比「可撤销」风险高的要加 --yes 确认\n  mopsy id PID             打印进程身份（pid + 启动时间）\n  mopsy reap PID 启动时间   结束一棵进程树。启动时间对不上就拒绝\n设置文件：%@"
+    "en" : "mopsy: find and clean up leftover processes. Read-only by default; it never ends a process unless asked.\n  mopsy sweep                    Dry run: list leftover processes that can be cleaned and the memory they hold\n  mopsy sweep --yes              Clean for real, then print a one-line summary (--json for scripts)\n  mopsy history [count]          Recent cleanups\n  mopsy --version                Version\n  mopsy                          List findings (filtered by Mopsy's settings)\n  mopsy --all                    Also show reasons for orphaned command-line processes under \"Info only\"\n  mopsy --plan                   Also print each cleanable item's identity and cleanup steps\n  mopsy --json                   Output JSON for scripts and agents\n  mopsy --defaults               Ignore the settings file and use the default rules\n  mopsy --min-age SECONDS        Leave processes younger than this alone\n  mopsy --lang CODE              Language for this run: en, zh, zh-Hant, ja, ko, es, fr, de, pt-BR, ru (default: settings)\n  mopsy docker                   Docker / OrbStack containers: resources, idle or not, emulated or not\n  mopsy docker stop PROJECT      Stop all containers of a compose project (keeps containers and volumes; logged)\n  mopsy docker start NAME...     Start containers again\n  mopsy status                   Memory, swap, paging and the biggest users\n  mopsy disk                     Developer caches Mopsy can clean (npm, pip, Homebrew, Xcode…); clean with mopsy act ID clean|trash --yes\n  mopsy update [--check]         Update to the latest release (Homebrew installs: brew upgrade)\n  mopsy remove --yes             Uninstall the app and CLI (keeps settings and history)\n  mopsy ask \"question\"           Ask the built-in assistant (your own model: Settings → AI on a Mac, mopsy config elsewhere); --steps shows its tool calls; mopsy ask --set-key stores the key from stdin\n  mopsy config [KEY [VALUE]]     Show or change settings (assistant, daily token limit, agent permissions, language); no arguments lists them\n  mopsy tray                     Linux tray icon: memory use on the icon; click for the panel (with mopsy-desktop), right-click to approve requests, clean leftovers and pause tasks\n                                 Windows: notification-area icon; click it for the panel (--install starts it at sign-in)\n  mopsy remote                   Manage other machines over SSH: mopsy remote add NAME [TARGET], then mopsy remote shows them all\n  mopsy panel                    Open the panel in a browser, with all your servers on one page (--install adds it to the Linux app menu, --stop stops it)\n  mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp install sets up the agents on this computer, mopsy mcp config prints the manual steps, mopsy mcp prompt prints a sentence to send your AI\n  mopsy steward                  The agent sessions running here and what the steward did; mopsy steward tell N \"text\" leaves one a message\n  mopsy hook remove              Take Mopsy's hooks out of Claude Code and Codex (mopsy mcp install adds them; --no-hooks skips them)\n  mopsy plugins                  List plugins, the permissions they declare, and whether they are on\n  mopsy resources                List resources from all plugins and their actions (--json, --plugin id, --others)\n  mopsy act RESOURCE-ID ACTION   Run an action; anything riskier than \"undoable\" needs --yes\n  mopsy id PID                   Print a process identity (pid + start time)\n  mopsy reap PID START-TIME      End a process tree. Refuses if the start time does not match\nSettings file: %@",
+    "zh" : "mopsy：找出并清理残留进程。默认只读，不会结束任何进程。\n  mopsy sweep                    预演：列出能清理的残留进程和能腾出的内存\n  mopsy sweep --yes              真的清理，结束后打印一句总结（--json 给脚本用）\n  mopsy history [条数]            最近的清理记录\n  mopsy --version                版本\n  mopsy                    列出发现（按 Mopsy 的设置过滤）\n  mopsy --all              连\"仅提示\"里的孤儿命令行进程也展开理由\n  mopsy --plan             同时打印每个可清理项的身份和处理步骤\n  mopsy --json             输出 JSON，给脚本和 agent 用\n  mopsy --defaults         忽略设置文件，用默认规则\n  mopsy --min-age 秒       调整\"刚启动不动\"的门槛\n  mopsy --lang 代码         这次运行用的语言：en、zh、zh-Hant、ja、ko、es、fr、de、pt-BR、ru（默认跟随设置）\n  mopsy docker             看 Docker / OrbStack 容器：资源、是否闲置、是否在模拟运行\n  mopsy docker stop 项目    停止一个 compose 项目的全部容器（保留容器和数据卷，记入清理记录）\n  mopsy docker start 名字…  重新启动容器\n  mopsy status             内存、swap、换页和占内存最多的程序\n  mopsy disk               能清理的开发缓存（npm、pip、Homebrew、Xcode 等）；用 mopsy act 资源id clean|trash --yes 清理\n  mopsy update [--check]   更新到最新版（Homebrew 安装的请用 brew upgrade）\n  mopsy remove --yes       卸载 App 和命令行（保留设置和清理记录）\n  mopsy ask \"问题\"          问内置助手（用你自己的模型：Mac 上在设置 → AI 里接入，其他系统用 mopsy config）；--steps 显示它调用了哪些工具；mopsy ask --set-key 从标准输入保存 Key\n  mopsy config [键 [值]]     查看或修改设置（助手、每日 token 额度、agent 权限、语言）；不带参数列出全部\n  mopsy tray               Linux 托盘图标：图标上显示内存占用；单击打开面板（需要 mopsy-desktop），右键菜单里直接批准请求、清理残留、暂停任务\n                           Windows：通知区域图标，单击打开面板（--install 登录时启动）\n  mopsy remote             通过 SSH 管理其他机器：mopsy remote add 名字 [ssh 地址]，然后 mopsy remote 一次看所有机器\n  mopsy panel              在浏览器里打开面板，一页管理所有服务器（--install 加到 Linux 应用菜单，--stop 停止）\n  mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp install 自动接入这台电脑上的 agent，mopsy mcp config 打印手动接入的命令，mopsy mcp prompt 打印可以直接发给 AI 的一句话\n  mopsy steward            正在运行的 agent 会话和管家最近做了什么；mopsy steward tell 编号 \"话\" 给一个会话留言\n  mopsy hook remove        从 Claude Code 和 Codex 里移除 Mopsy 的 hook（mopsy mcp install 会装上；--no-hooks 不装）\n  mopsy plugins            列出插件、它们声明的权限和是否启用\n  mopsy resources          列出所有插件报告的资源和可做的操作（--json、--plugin id、--others）\n  mopsy act 资源id 操作      执行一个操作；比「可撤销」风险高的要加 --yes 确认\n  mopsy id PID             打印进程身份（pid + 启动时间）\n  mopsy reap PID 启动时间   结束一棵进程树。启动时间对不上就拒绝\n设置文件：%@"
   },
   "move to Trash" : {
     "at" : [
@@ -7110,7 +7402,7 @@
   },
   "no limit" : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:216"
+      "Sources/MopsySteward/Steward.swift:237"
     ],
     "en" : "no limit",
     "zh" : "不限制"
@@ -7139,6 +7431,13 @@
     ],
     "en" : "npm cache",
     "zh" : "npm 缓存"
+  },
+  "only tell" : {
+    "at" : [
+      "Sources/MopsyApp/Assistant.swift:315"
+    ],
+    "en" : "only tell",
+    "zh" : "只提醒"
   },
   "other user" : {
     "at" : [
@@ -7195,7 +7494,7 @@
   },
   "pid %@" : {
     "at" : [
-      "Sources/mopsy/main.swift:244"
+      "Sources/mopsy/main.swift:248"
     ],
     "en" : "pid %@",
     "zh" : "进程 %@"
@@ -7232,7 +7531,7 @@
   },
   "plural|connection|connections" : {
     "at" : [
-      "Sources/mopsy/main.swift:145"
+      "Sources/mopsy/main.swift:149"
     ],
     "en" : "%@ connection / %@ connections",
     "zh" : ""
@@ -7244,10 +7543,10 @@
       "Sources/MopsyApp/AppModel.swift:714",
       "Sources/MopsyApp/PanelView.swift:714",
       "Sources/MopsyCore/Journal.swift:169",
-      "Sources/mopsy/main.swift:114",
-      "Sources/mopsy/main.swift:123",
-      "Sources/mopsy/main.swift:137",
-      "Sources/mopsy/main.swift:154",
+      "Sources/mopsy/main.swift:118",
+      "Sources/mopsy/main.swift:127",
+      "Sources/mopsy/main.swift:141",
+      "Sources/mopsy/main.swift:158",
       "Sources/MopsyPlugins/ContainersPlugin.swift:44",
       "Sources/MopsyPlugins/ContainersPlugin.swift:55"
     ],
@@ -7287,7 +7586,7 @@
       "Sources/MopsyApp/PanelView.swift:222",
       "Sources/MopsyApp/AppDelegate.swift:144",
       "Sources/MopsyApp/Notifier.swift:61",
-      "Sources/mopsy/main.swift:257",
+      "Sources/mopsy/main.swift:261",
       "desktop/Sources/PanelSections/Sections.swift:235",
       "desktop/Sources/PanelSections/Sections.swift:236"
     ],
@@ -7345,8 +7644,8 @@
       "Sources/MopsyCore/L10n.swift:243",
       "Sources/MopsyCore/Present.swift:89",
       "Sources/MopsyCore/Present.swift:101",
-      "Sources/mopsy/main.swift:172",
-      "Sources/mopsy/main.swift:260",
+      "Sources/mopsy/main.swift:176",
+      "Sources/mopsy/main.swift:264",
       "Sources/MopsyPlugins/DevServicesPlugin.swift:98",
       "Sources/MopsyPlugins/LocalModelsPlugin.swift:121",
       "Sources/MopsyPlugins/JobsPlugin.swift:82",
@@ -7381,14 +7680,14 @@
   "plural|stopped container|stopped containers" : {
     "at" : [
       "Sources/MopsyApp/PanelView.swift:693",
-      "Sources/mopsy/main.swift:160"
+      "Sources/mopsy/main.swift:164"
     ],
     "en" : "%@ stopped container / %@ stopped containers",
     "zh" : ""
   },
   "plural|thing|things" : {
     "at" : [
-      "Sources/MopsyApp/Assistant.swift:249"
+      "Sources/MopsyApp/Assistant.swift:376"
     ],
     "en" : "%@ thing / %@ things",
     "zh" : ""
@@ -7402,8 +7701,8 @@
   },
   "plural|user process|user processes" : {
     "at" : [
-      "Sources/mopsy/main.swift:230",
-      "Sources/mopsy/main.swift:232"
+      "Sources/mopsy/main.swift:234",
+      "Sources/mopsy/main.swift:236"
     ],
     "en" : "%@ user process / %@ user processes",
     "zh" : ""

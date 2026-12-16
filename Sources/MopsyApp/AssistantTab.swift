@@ -53,6 +53,14 @@ struct AssistantTab: View {
                 Text(tr("通过 MCP 接入的 agent 和内置管家都按这个来。超出的操作会出现在菜单栏面板里等你批准。不管怎么设，agent 都不能替你确认，强制结束、删除文件这类可能丢数据的操作永远要你自己点。",
                          "Applies to agents connected over MCP and to the built-in assistant. Anything beyond it waits for your approval in the menu bar panel. Whatever you choose, an agent can never confirm for you: actions that may lose data, like force quitting or deleting files, always need your own click."))
                     .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Picker(tr("内存快用完时，agent 要跑重活", "When memory is nearly gone and an agent starts heavy work"), selection: $model.settings.stewardMode) {
+                    Text(tr("只提醒它", "Only tell it")).tag(Settings.StewardMode.remind)
+                    Text(tr("先拦下，说明原因，有空间了再通知它", "Hold it back, say why, tell it when there is room")).tag(Settings.StewardMode.hold)
+                    Text(tr("先腾出内存再放行", "Make room first, then let it run")).tag(Settings.StewardMode.free)
+                }
+                Text(tr("重活指构建、测试、打包、容器、本地模型这类命令。Claude Code 和 Codex 装了 Mopsy 的 hook 才会经过这一步（mopsy mcp install 会装上）。腾内存只做上面允许 agent 做的事：暂停低优先级任务、卸载闲置模型；结束残留进程要先允许「也能结束残留进程」。",
+                        "Heavy work means builds, tests, bundlers, containers and local models. It applies to Claude Code and Codex with Mopsy's hooks (mopsy mcp install adds them). Making room only does what agents are allowed above: pausing low-priority tasks and unloading idle models; ending leftovers needs “Also end leftovers”."))
+                    .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             } header: {
                 Text(tr("AI agent 的权限", "AI agent permissions"))
             }

@@ -67,6 +67,7 @@ public struct Step: Codable, Equatable {
         case "suggest_action": return tr("给出了一个建议", "Suggested an action")
         case "remember": return tr("记住了一件事", "Remembered something")
         case "forget": return tr("删掉了一条记忆", "Forgot something")
+        case "message_agent": return tr("给一个 agent 留了话", "Left a message for an agent")
         default: return tool
         }
     }

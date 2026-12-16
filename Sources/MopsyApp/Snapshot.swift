@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import MopsyCore
 import MopsySteward
+import MopsyKit
 
 /// `MopsyApp --snapshot DIR [dark] [--demo]`: renders the panel and each settings tab to PNGs, then exits.
 /// Live data by default; `--demo` uses the made-up machine in `Demo`, for pictures that get published.
@@ -29,6 +30,11 @@ enum Snapshot {
             model.settings = on
             render(AssistantView(model: assistant, app: model, openSettings: {})
                 .background(Color(nsColor: .windowBackgroundColor)), width: 860, height: 640, to: dir.appendingPathComponent("assistant\(suffix).png"))
+            let coordination = AssistantModel(app: model, store: demoConversations(), log: demoLog())
+            coordination.selected = AssistantModel.logID
+            coordination.reloadLog()
+            render(AssistantView(model: coordination, app: model, openSettings: {})
+                .background(Color(nsColor: .windowBackgroundColor)), width: 860, height: 640, to: dir.appendingPathComponent("coordination\(suffix).png"))
             render(OnboardingView(model: model, notifier: Notifier(readOnly: true), done: {})
                 .background(Color(nsColor: .windowBackgroundColor)), width: 520, to: dir.appendingPathComponent("welcome\(suffix).png"))
             renderMenuBarIcons(to: dir.appendingPathComponent("menubar\(suffix).png"), dark: dark)
@@ -66,13 +72,26 @@ enum Snapshot {
         store.append(Turn(role: .assistant, text: text, steps: [Step(tool: "briefing", detail: ""), Step(tool: "explain", detail: "id: leftovers:52877")],
                           suggestions: [
                             SuggestedAction(resourceID: "jobs:demo", action: "pause", title: "webpack --mode production", actionTitle: tr("暂停", "Pause"),
-                                            reason: tr("你自己的构建，暂停不丢进度", "Your own build; pausing keeps its progress"), risk: 1, memory: 4300 << 20),
+                                            reason: tr("你自己的构建，暂停不丢进度", "Your own build; pausing keeps its progress"), risk: 1, memory: 4403 << 20),
                             SuggestedAction(resourceID: "leftovers:41210", action: "end", title: "next dev -p 3000", actionTitle: tr("结束", "End"),
                                             reason: tr("两天没有连接", "No connections for two days"), risk: 2, memory: 1400 << 20),
                             SuggestedAction(resourceID: "local-models:qwen3", action: "unload", title: "qwen3:8b", actionTitle: tr("卸载", "Unload"),
-                                            reason: tr("闲置，下次用会自动加载", "Idle; it loads again when used"), risk: 1, memory: 5200 << 20),
+                                            reason: tr("闲置，下次用会自动加载", "Idle; it loads again when used"), risk: 1, memory: 5325 << 20),
                           ], tokens: 9800), to: c.id)
         return store
+    }
+
+    /// A made-up coordination log.
+    static func demoLog() -> StewardLog {
+        let log = StewardLog(url: nil)
+        let claude = AgentSessionRef(id: "4242@1", agent: "Claude Code", pid: 4242, folder: "/Users/demo/code/storefront")
+        let codex = AgentSessionRef(id: "5151@1", agent: "Codex", pid: 5151, folder: "/Users/demo/code/billing-api")
+        let now = Date()
+        log.add(StewardEvent(kind: .held, session: claude, command: "pnpm run build", summary: tr("拦下了 Claude Code · storefront 的 pnpm run build：内存快用完了", "Held back Claude Code · storefront's pnpm run build: memory nearly exhausted"), at: now.addingTimeInterval(-540)))
+        log.add(StewardEvent(kind: .freed, session: codex, command: "cargo test", summary: tr("为 Codex · billing-api 的 cargo test 腾出了内存：卸载 qwen3:8b（5.2G）", "Made room for Codex · billing-api's cargo test: unloaded qwen3:8b (5.2G)"), at: now.addingTimeInterval(-420)))
+        log.add(StewardEvent(kind: .resumed, session: claude, command: "pnpm run build", summary: tr("告诉 Claude Code · storefront 现在有空间了", "Told Claude Code · storefront there is room again"), at: now.addingTimeInterval(-120)))
+        log.add(StewardEvent(kind: .message, session: codex, summary: tr("给 Codex：storefront 在构建，先别同时跑整套测试", "To Codex: storefront is building, don't run the full test suite at the same time"), at: now.addingTimeInterval(-60)))
+        return log
     }
 
     private static func renderLogo(to url: URL, dark: Bool) {

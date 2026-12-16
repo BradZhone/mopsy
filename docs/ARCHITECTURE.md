@@ -74,6 +74,21 @@ SIGCONT, wait up to 5 seconds, freeze and re-scan again, check the identity agai
 journal line. A cleaned command can be started again from history with its old command line and folder; its
 environment isn't saved, so that is best effort.
 
+## Coordinating agents
+
+- **Sessions.** An agent session is the agent's own process (Claude Code, Codex, ZCode…). An MCP server or a hook
+  walks up its parent processes to the outermost agent process and uses its `pid@start` identity as the session
+  id (`AgentSessionRef`), the same id the ai-agents plugin reports.
+- **Messages** (`AgentMessageStore`, owner-only JSON) are left per session and reach it once: in
+  `messages_from_mopsy` on its next tool reply, as `additionalContext` from its next PostToolUse or UserPromptSubmit
+  hook, or as a `notifications/claude/channel` event when its Claude Code was started with Mopsy as a channel.
+- **The gate** (`MCPServer.gate`, run by `mopsy hook` before shell commands) only looks at commands that
+  `HeavyCommand` recognises at the start of a command. With memory at critical risk it follows `steward.mode`:
+  remind (let it run, tell the agent), hold (deny with the reason) or free (act through the broker as
+  "Mopsy steward", so `agentAutonomy` applies, then let it run). Held commands are logged; when memory is no longer
+  critical, `announceRoom` tells their sessions (from hooks, tool calls, or each MCP server's 5-second watch).
+- **The log** (`StewardLog`) is what the user reads in the assistant window and `mopsy steward`.
+
 ## Where things live
 
 | Path | What |

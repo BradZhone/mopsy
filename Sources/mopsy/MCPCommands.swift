@@ -43,8 +43,16 @@ enum MCPCommands {
             printConfig()
             return 1
         }
+        // Claude Code and Codex also get Mopsy's hooks: the steward can then hold back heavy commands while memory is
+        // nearly gone, and its messages reach the agent. --no-hooks leaves them out.
+        let hookAgents = args.contains("--no-hooks") ? [] : targets.map(\.id).filter { $0 == "claude" || $0 == "codex" }
         print(tr("会把 Mopsy（\(exe) mcp）加到：", "Adds Mopsy (\(exe) mcp) to:"))
         for t in targets { print("  • \(t.name)  " + describe(t.method)) }
+        for a in hookAgents {
+            let file = MCPInstall.hookFile(a, home: agentHome)!.replacingOccurrences(of: agentHome, with: "~")
+            print(tr("  • \(a == "claude" ? "Claude Code" : "Codex") 的 hook（\(file)）：内存快用完时，重活开始前先问 Mopsy",
+                     "  • \(a == "claude" ? "Claude Code" : "Codex") hooks (\(file)): heavy commands check with Mopsy first when memory is nearly gone"))
+        }
         if !yes {
             guard isatty(STDIN_FILENO) == 1 else {
                 print(tr("确认请加 --yes 再运行。", "Run again with --yes to go ahead.")); return 3
@@ -58,6 +66,12 @@ enum MCPCommands {
             switch apply(t.method, exe: exe) {
             case .success(let changed): print("  ✓ \(t.name)" + (changed ? "" : tr("（已经接入过了）", " (already set up)")))
             case .failure(let e): failed += 1; print("  ✗ \(t.name): \(e)")
+            }
+        }
+        for a in hookAgents {
+            switch installHooks(a, exe: exe) {
+            case .success(let changed): print("  ✓ " + tr("\(a) 的 hook", "\(a) hooks") + (changed ? "" : tr("（已经装过了）", " (already set up)")))
+            case .failure(let e): failed += 1; print("  ✗ " + tr("\(a) 的 hook", "\(a) hooks") + ": \(e)")
             }
         }
         print(tr("\n重启这些 agent（或开一个新会话）后，它们就能用 Mopsy 的工具了：status、can_start、register_task 等。",
@@ -103,6 +117,23 @@ enum MCPCommands {
         #else
         return env["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
         #endif
+    }
+
+    static func installHooks(_ agent: String, exe: String) -> Result<Bool, MCPInstall.InstallError> {
+        guard let path = MCPInstall.hookFile(agent, home: agentHome) else { return .failure(.init("unknown agent")) }
+        do {
+            var changed = false
+            let data = FileManager.default.contents(atPath: path)
+            if let merged = try MCPInstall.mergeHooks(data, exe: exe, agent: agent) { try write(merged, to: path, backup: data); changed = true }
+            if agent == "codex" {
+                let config = agentHome + "/.codex/config.toml"
+                let old = FileManager.default.contents(atPath: config)
+                if let on = MCPInstall.enableCodexHooks(old.map { String(decoding: $0, as: UTF8.self) } ?? "") {
+                    try write(Data(on.utf8), to: config, backup: old); changed = true
+                }
+            }
+            return .success(changed)
+        } catch { return .failure(.init("\(error)")) }
     }
 
     /// Keeps the previous file next to it (`.mopsy-backup`, owner-only: these files can hold API keys), then

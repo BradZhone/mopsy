@@ -30,7 +30,7 @@ var targets: [Target] = [
     // The MCP server agents talk to (`mopsy mcp`).
     .target(name: "MopsyMCP", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins"]),
     // The optional built-in assistant: the user's own OpenAI- or Anthropic-format model, using the MCP tools.
-    .target(name: "MopsySteward", dependencies: ["MopsyCore", "MopsyKit", "MopsyMCP"]),
+    .target(name: "MopsySteward", dependencies: ["MopsyCore", "MopsyKit", "MopsyMCP", "MopsyPlugins"]),
     // `mopsy panel`: the panel as a local web page (Linux, remote machines).
     .target(name: "MopsyPanel", dependencies: ["MopsyCore", "MopsyKit"]),
     // A small D-Bus client in Swift, so the Linux binary stays static (no libdbus).

@@ -4,6 +4,24 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+- **Mopsy coordinates AI agents.** Each agent session is known by its own process, so the steward can talk to it.
+  For Claude Code and Codex, `mopsy mcp install` also adds Mopsy's hooks: a build, test run, bundler, container or
+  local model started while memory is nearly gone is let through with a warning, held back with the reason, or given
+  room first, as set in Settings → AI or `mopsy config steward.mode remind|hold|free` (default hold). Making room
+  stays within what agents may do. A held-back agent hears when there is room again, with its next hook or Mopsy
+  call, or at once over a Claude Code channel. You (Agent coordination in the assistant window,
+  `mopsy steward tell`) and the assistant (`message_agent`) can leave a session a message. `mopsy steward` and the
+  assistant window list the sessions and what the steward did. `mopsy hook remove` takes the hooks out.
+
+- **The assistant is a conversation now.** On a Mac it has its own window (ask in the panel, or click the chat icon):
+  conversations are kept and a follow-up has the context, the answer streams in with what it is looking at, and what
+  it recommends comes as buttons (Pause, End, Unload…) that run only when you press them, with the panel's usual
+  confirmation. It suggests rather than acts unless you ask it to. `mopsy ask` on its own is an interactive chat in
+  the terminal (`/do N` runs a suggestion), and `mopsy ask -c` continues the last conversation.
+- The assistant answers sooner: it starts from a briefing of the machine collected in one go (skipping the slow
+  container, disk, VM and service checks, which it asks for when they matter), so most questions need no tool round,
+  and it streams the reply (OpenAI and Anthropic formats; gateways that don't stream still work).
+
 ## [1.5.1] - 2026-12-16
 
 - Linux: the desktop panel shows what the tray collected a moment ago as soon as it opens, instead of waiting a few

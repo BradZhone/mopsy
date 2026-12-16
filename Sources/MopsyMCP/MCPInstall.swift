@@ -87,6 +87,71 @@ public enum MCPInstall {
         return base + table
     }
 
+    // MARK: Hooks
+
+    /// Where Claude Code and Codex keep hooks: `{"hooks": {"PreToolUse": [{"matcher": …, "hooks": [{"type": "command", …}]}]}}`.
+    public static func hookFile(_ agent: String, home: String) -> String? {
+        switch agent {
+        case "claude": return home + "/.claude/settings.json"
+        case "codex": return home + "/.codex/hooks.json"
+        default: return nil
+        }
+    }
+
+    /// The command line the agent runs, quoted for its shell.
+    public static func hookCommand(exe: String, agent: String) -> String {
+        (exe.contains(" ") ? "\"\(exe)\"" : exe) + " hook " + agent
+    }
+
+    /// Before shell commands (heavy ones may be held back), after them and on each prompt (Mopsy's messages reach
+    /// the agent). Our entries are recognised by " hook <agent>" in the command and replaced, never duplicated.
+    public static func mergeHooks(_ data: Data?, exe: String, agent: String, remove: Bool = false) throws -> Data? {
+        var root: [String: Any] = [:]
+        if let data, !data.allSatisfy({ $0 == 0x20 || $0 == 0x0A || $0 == 0x0D || $0 == 0x09 }) {
+            guard let o = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw InstallError("not a JSON object") }
+            root = o
+        }
+        guard var hooks = (root["hooks"] ?? [String: Any]()) as? [String: Any] else { throw InstallError("hooks is not an object") }
+        let command = hookCommand(exe: exe, agent: agent)
+        let shell = agent == "codex" ? "^Bash$" : "Bash"
+        let wanted: [(String, String?, Int)] = [("PreToolUse", shell, 20), ("PostToolUse", shell, 10), ("UserPromptSubmit", nil, 10)]
+        func isOurs(_ group: [String: Any]) -> Bool {
+            (group["hooks"] as? [[String: Any]] ?? []).contains { ($0["command"] as? String)?.hasSuffix(" hook " + agent) == true && ($0["command"] as? String)?.contains("mopsy") == true }
+        }
+        var changed = false
+        for (event, matcher, timeout) in wanted {
+            var groups = hooks[event] as? [[String: Any]] ?? []
+            let kept = groups.filter { !isOurs($0) }
+            var entry: [String: Any] = ["hooks": [["type": "command", "command": command, "timeout": timeout]]]
+            if let matcher { entry["matcher"] = matcher }
+            let next = remove ? kept : kept + [entry]
+            if !(NSArray(array: next).isEqual(to: groups)) { changed = true }
+            groups = next
+            if groups.isEmpty { hooks.removeValue(forKey: event) } else { hooks[event] = groups }
+        }
+        guard changed else { return nil }
+        if hooks.isEmpty { root.removeValue(forKey: "hooks") } else { root["hooks"] = hooks }
+        return try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+    }
+
+    /// Codex runs hooks only with `codex_hooks = true` under `[features]` in config.toml; nil when it is already on.
+    public static func enableCodexHooks(_ text: String) -> String? {
+        var lines = text.components(separatedBy: "\n")
+        if let start = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == "[features]" }) {
+            var end = start + 1
+            while end < lines.count, !lines[end].trimmingCharacters(in: .whitespaces).hasPrefix("[") { end += 1 }
+            if let i = (start + 1..<end).first(where: { lines[$0].trimmingCharacters(in: .whitespaces).hasPrefix("codex_hooks") }) {
+                if lines[i].replacingOccurrences(of: " ", with: "") == "codex_hooks=true" { return nil }
+                lines[i] = "codex_hooks = true"
+            } else {
+                lines.insert("codex_hooks = true", at: start + 1)
+            }
+            return lines.joined(separator: "\n")
+        }
+        let base = text.isEmpty || text.hasSuffix("\n\n") ? text : text.hasSuffix("\n") ? text + "\n" : text + "\n\n"
+        return base + "[features]\ncodex_hooks = true\n"
+    }
+
     public struct InstallError: Error, CustomStringConvertible {
         public let description: String
         public init(_ d: String) { description = d }

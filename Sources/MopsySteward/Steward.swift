@@ -1,6 +1,7 @@
 import Foundation
 import MopsyKit
 import MopsyMCP
+import MopsyPlugins
 #if canImport(Security)
 import Security
 #endif
@@ -66,6 +67,9 @@ public final class Steward {
         MCPServer.tool("remember", "Save a short fact about this user's machine or preferences for future conversations (e.g. \"cg-index runs every night and matters\"). Keep it under 200 characters.",
                        ["text": ["type": "string"]], required: ["text"]),
         MCPServer.tool("forget", "Delete a saved memory by id.", ["id": ["type": "string"]], required: ["id"]),
+        MCPServer.tool("message_agent", "Send a message to one running AI agent session (an ai-agents resource from the briefing), e.g. to ask it to hold off heavy work or to tell it there is room again. It reaches the agent with its next Mopsy hook or tool reply. Use it when the user asks you to talk to an agent, or to coordinate agents competing for memory.",
+                       ["session": ["type": "string", "description": "The ai-agents resource id"], "text": ["type": "string", "description": "What to tell it, in one or two sentences"]],
+                       required: ["session", "text"]),
     ]
 
     #if os(macOS)
@@ -183,6 +187,15 @@ public final class Steward {
             let m = Memory(text: String(text.prefix(200)))
             memory.update { $0.append(m); if $0.count > 50 { $0.removeFirst($0.count - 50) } }
             return #"{"saved":true,"id":"\#(m.id)"}"#
+        case "message_agent":
+            guard var session = args["session"] as? String, let text = (args["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
+                return #"{"error":"session and text are required"}"#
+            }
+            if session.hasPrefix(AgentsPlugin.id + ":") { session = String(session.dropFirst(AgentsPlugin.id.count + 1)) }
+            let r = mcp.offered(AgentsPlugin.id + ":" + session, "end")?.resource
+            guard r != nil else { return #"{"error":"No such agent session; check the briefing."}"# }
+            Self.tell(session: session, name: r?.title ?? session, text: text, from: Self.agentName)
+            return #"{"sent":true,"delivery":"with the agent's next Mopsy hook or tool reply"}"#
         case "forget":
             let id = args["id"] as? String ?? ""
             let removed = memory.update { items -> Bool in let n = items.count; items.removeAll { $0.id == id }; return items.count != n }
@@ -198,6 +211,14 @@ public final class Steward {
                 return #"{"error":"tool failed"}"#
             }
         }
+    }
+
+    /// Leaves `text` for agent session `session` and notes it in the coordination log.
+    public static func tell(session: String, name: String, text: String, from: String,
+                            messages: AgentMessageStore = AgentMessageStore(), log: StewardLog = StewardLog()) {
+        messages.post((from == agentName ? "Mopsy: " : "From \(from), via Mopsy: ") + text, to: session)
+        let ref = AgentSessionRef(id: session, agent: name, pid: pid_t(session.split(separator: "@").first ?? "") ?? 0, folder: "")
+        log.add(StewardEvent(kind: .message, session: ref, summary: tr("给 \(name)：\(text)", "To \(name): \(text)")))
     }
 
     // MARK: Budget

@@ -48,6 +48,8 @@ if args.contains("-h") || args.contains("--help") {
       mopsy remote             通过 SSH 管理其他机器：mopsy remote add 名字 [ssh 地址]，然后 mopsy remote 一次看所有机器
       mopsy panel              在浏览器里打开面板，一页管理所有服务器（--install 加到 Linux 应用菜单，--stop 停止）
       mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp install 自动接入这台电脑上的 agent，mopsy mcp config 打印手动接入的命令，mopsy mcp prompt 打印可以直接发给 AI 的一句话
+      mopsy steward            正在运行的 agent 会话和管家最近做了什么；mopsy steward tell 编号 "话" 给一个会话留言
+      mopsy hook remove        从 Claude Code 和 Codex 里移除 Mopsy 的 hook（mopsy mcp install 会装上；--no-hooks 不装）
       mopsy plugins            列出插件、它们声明的权限和是否启用
       mopsy resources          列出所有插件报告的资源和可做的操作（--json、--plugin id、--others）
       mopsy act 资源id 操作      执行一个操作；比「可撤销」风险高的要加 --yes 确认
@@ -81,6 +83,8 @@ if args.contains("-h") || args.contains("--help") {
       mopsy remote                   Manage other machines over SSH: mopsy remote add NAME [TARGET], then mopsy remote shows them all
       mopsy panel                    Open the panel in a browser, with all your servers on one page (--install adds it to the Linux app menu, --stop stops it)
       mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp install sets up the agents on this computer, mopsy mcp config prints the manual steps, mopsy mcp prompt prints a sentence to send your AI
+      mopsy steward                  The agent sessions running here and what the steward did; mopsy steward tell N "text" leaves one a message
+      mopsy hook remove              Take Mopsy's hooks out of Claude Code and Codex (mopsy mcp install adds them; --no-hooks skips them)
       mopsy plugins                  List plugins, the permissions they declare, and whether they are on
       mopsy resources                List resources from all plugins and their actions (--json, --plugin id, --others)
       mopsy act RESOURCE-ID ACTION   Run an action; anything riskier than "undoable" needs --yes
@@ -93,7 +97,7 @@ if args.contains("-h") || args.contains("--help") {
 
 /// Each subcommand returns nil when the arguments aren't its own; the first that answers wins.
 var commands: [([String]) -> Int32?] = [
-    LifecycleCommands.menuIfInteractive, MCPCommands.run, AskCommand.run, ConfigCommand.run, RemoteCommand.run,
+    LifecycleCommands.menuIfInteractive, HookCommand.run, MCPCommands.run, AskCommand.run, StewardCommand.run, ConfigCommand.run, RemoteCommand.run,
     ServeCommand.run, PanelCommand.run, TrayCommand.run, LifecycleCommands.run, SweepCommands.run, PluginCommands.run,
 ]
 #if os(Windows)

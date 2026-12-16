@@ -214,3 +214,105 @@ private func tool(_ mcp: MCPServer, _ name: String, _ args: [String: Any] = [:])
         #expect(store.all.isEmpty)
     }
 }
+
+@Suite struct CoordinationTests {
+    let session = AgentSessionRef(id: "4242@1.000000", agent: "Claude Code", pid: 4242, folder: "/Users/demo/code/app")
+
+    @Test func heavyCommandsAreRecognisedWhereTheyStart() {
+        #expect(HeavyCommand.match("cd app && npm run build") == "npm run build")
+        #expect(HeavyCommand.match("NODE_ENV=production pnpm test --watch=false") == "pnpm test")
+        #expect(HeavyCommand.match("time cargo test --all") == "cargo test")
+        #expect(HeavyCommand.match("./gradlew assembleDebug") == "./gradlew")
+        #expect(HeavyCommand.match("make -j8") == "make")
+        #expect(HeavyCommand.match("ls -la") == nil)
+        #expect(HeavyCommand.match("git commit -m 'fix the jest config and make it faster'") == nil)
+        #expect(HeavyCommand.match("echo npm run build") == nil)
+        #expect(HeavyCommand.match("cat Makefile") == nil)
+    }
+
+    @Test func memoryDecidesAndTheSettingSaysHowFar() {
+        let log = StewardLog(url: nil), messages = AgentMessageStore(url: nil)
+        let (calm, _) = server(paging: 0)
+        #expect(calm.gate("npm run build", session: session, mode: .hold, log: log, messages: messages) == .allow)
+        let (swamped, _) = server(paging: 100 * 1_048_576)
+        #expect(swamped.gate("ls", session: session, mode: .hold, log: log, messages: messages) == .allow)
+        guard case .hold(let reason) = swamped.gate("npm run build", session: session, mode: .hold, log: log, messages: messages) else {
+            Issue.record("expected a hold"); return
+        }
+        #expect(reason.contains("npm run build") && reason.contains("paging"))
+        #expect(log.recent().first?.kind == .held && log.recent().first?.session == session)
+        // With nothing it may free, "free" holds too.
+        if case .hold = swamped.gate("cargo test", session: session, mode: .free, log: log, messages: messages) {} else { Issue.record("expected a hold") }
+        // "remind" lets it run and tells the agent, once in a while.
+        if case .allowWithNote = swamped.gate("pnpm test", session: session, mode: .remind, log: log, messages: messages) {} else { Issue.record("expected a note") }
+        #expect(swamped.gate("pnpm test", session: session, mode: .remind, log: log, messages: messages) == .allow)
+        #expect(messages.take(for: session.id).count == 1)
+    }
+
+    @Test func aHeldSessionHearsWhenThereIsRoomAgain() {
+        let log = StewardLog(url: nil), messages = AgentMessageStore(url: nil)
+        let (swamped, _) = server(paging: 100 * 1_048_576)
+        _ = swamped.gate("npm run build", session: session, mode: .hold, log: log, messages: messages)
+        swamped.announceRoom(log: log, messages: messages)
+        #expect(messages.take(for: session.id).isEmpty)  // still no room
+        let (calm, _) = server(paging: 0)
+        calm.announceRoom(log: log, messages: messages)
+        let told = messages.take(for: session.id)
+        #expect(told.count == 1 && told[0].text.contains("room again") && told[0].text.contains("npm run build"))
+        calm.announceRoom(log: log, messages: messages)
+        #expect(messages.take(for: session.id).isEmpty)  // once
+        #expect(log.recent().first?.kind == .resumed)
+    }
+
+    @Test func messagesReachEachSessionOnce() {
+        let m = AgentMessageStore(url: nil)
+        m.post("hold off builds", to: "a")
+        m.post("hold off builds", to: "a")  // the same news twice is one message
+        m.post("everyone: memory is fine", to: "*")
+        #expect(m.take(for: "a").map(\.text) == ["hold off builds", "everyone: memory is fine"])
+        #expect(m.take(for: "a").isEmpty)
+        #expect(m.take(for: "b").map(\.text) == ["everyone: memory is fine"])
+    }
+
+    @Test func toolRepliesCarryTheStewardsMessages() throws {
+        let (mcp, _) = server()
+        mcp.session = session
+        mcp.messages = AgentMessageStore(url: nil)
+        mcp.stewardLog = StewardLog(url: nil)
+        mcp.messages?.post("Mopsy: there is room again.", to: session.id)
+        let reply = try #require(mcp.handle(#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_tasks","arguments":{}}}"#))
+        let o = try #require(try JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any])
+        let structured = try #require((o["result"] as? [String: Any])?["structuredContent"] as? [String: Any])
+        #expect(structured["messages_from_mopsy"] as? [String] == ["Mopsy: there is room again."])
+    }
+
+    @Test func hooksAreMergedOnceAndRemovedCleanly() throws {
+        let exe = "/Users/demo/.local/bin/mopsy"
+        let theirs = Data(#"{"model":"opus","hooks":{"PreToolUse":[{"matcher":"Edit","hooks":[{"type":"command","command":"prettier"}]}]}}"#.utf8)
+        let merged = try #require(try MCPInstall.mergeHooks(theirs, exe: exe, agent: "claude"))
+        let o = try #require(try JSONSerialization.jsonObject(with: merged) as? [String: Any])
+        #expect(o["model"] as? String == "opus")
+        let hooks = try #require(o["hooks"] as? [String: Any])
+        let pre = try #require(hooks["PreToolUse"] as? [[String: Any]])
+        #expect(pre.count == 2 && pre[0]["matcher"] as? String == "Edit" && pre[1]["matcher"] as? String == "Bash")
+        #expect(((pre[1]["hooks"] as? [[String: Any]])?.first?["command"] as? String) == exe + " hook claude")
+        #expect(hooks["PostToolUse"] != nil && hooks["UserPromptSubmit"] != nil)
+        #expect(try MCPInstall.mergeHooks(merged, exe: exe, agent: "claude") == nil)
+        // A copy that moved replaces the old entry instead of adding a second.
+        let moved = try #require(try MCPInstall.mergeHooks(merged, exe: "/opt/mopsy/mopsy", agent: "claude"))
+        let pre2 = try #require(((try JSONSerialization.jsonObject(with: moved) as? [String: Any])?["hooks"] as? [String: Any])?["PreToolUse"] as? [[String: Any]])
+        #expect(pre2.count == 2)
+        let removed = try #require(try MCPInstall.mergeHooks(moved, exe: exe, agent: "claude", remove: true))
+        let back = try #require(try JSONSerialization.jsonObject(with: removed) as? [String: Any])
+        #expect(((back["hooks"] as? [String: Any])?.keys.sorted()) == ["PreToolUse"])
+    }
+
+    @Test func codexHooksAreTurnedOnInTheFeaturesTable() throws {
+        #expect(MCPInstall.enableCodexHooks("model = \"o3\"\n") == "model = \"o3\"\n\n[features]\ncodex_hooks = true\n")
+        let existing = "[features]\nweb_search = true\n\n[tools]\nx = 1\n"
+        let on = try #require(MCPInstall.enableCodexHooks(existing))
+        #expect(on == "[features]\ncodex_hooks = true\nweb_search = true\n\n[tools]\nx = 1\n")
+        #expect(MCPInstall.enableCodexHooks(on) == nil)
+        #expect(MCPInstall.enableCodexHooks("[features]\ncodex_hooks = false\n") == "[features]\ncodex_hooks = true\n")
+    }
+}

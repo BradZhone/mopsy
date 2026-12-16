@@ -38,6 +38,12 @@ public final class MCPServer {
     let version: String
     /// Who is calling, from `initialize`: used as the agent name in requests and registrations.
     public private(set) var client: String
+    /// The agent session this server runs for, found from its parent processes (stdio servers only).
+    public var session: AgentSessionRef?
+    /// Messages from the steward reach the session through these; nil in tests and inside the app.
+    public var messages: AgentMessageStore?
+    public var stewardLog: StewardLog?
+    private let writeLock = NSLock()
 
     public init(registry: PluginRegistry = PluginRegistry(Builtins.plugins()), settings: @escaping () -> Settings = { Settings.load() },
                 journal: Journal? = Journal(), tasks: AgentTaskStore = AgentTaskStore(), pending: PendingActionStore = PendingActionStore(),
@@ -52,11 +58,43 @@ public final class MCPServer {
     }
 
     /// Reads requests from stdin until it closes; writes one response line per request. Logs go to stderr.
+    /// It runs for one agent session: messages the steward has for it ride along with tool replies, and on a
+    /// Claude Code channel they are pushed as they arrive.
     public func runStdio() {
+        if session == nil { session = AgentSessionRef.find() }
+        if messages == nil { messages = AgentMessageStore() }
+        if stewardLog == nil { stewardLog = StewardLog() }
+        startChannelWatch()
         while let line = readLine(strippingNewline: true) {
             guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
-            if let reply = handle(line) {
-                FileHandle.standardOutput.write((reply + "\n").data(using: .utf8)!)
+            if let reply = handle(line) { write(reply) }
+        }
+    }
+
+    private func write(_ line: String) {
+        writeLock.lock(); defer { writeLock.unlock() }
+        FileHandle.standardOutput.write((line + "\n").data(using: .utf8)!)
+    }
+
+    /// Set when the session is Claude Code started with channels on (`--channels` or
+    /// `--dangerously-load-development-channels`). A session that doesn't listen drops channel events, so then the
+    /// messages wait for the next tool reply instead.
+    private var channelOpen = false
+
+    /// Every few seconds: tell held-back sessions when there is room, and push this session's messages over the
+    /// channel. Without a channel they wait for the next tool reply.
+    private func startChannelWatch() {
+        guard let messages, let session else { return }
+        Thread.detachNewThread { [weak self] in
+            while let self {
+                Thread.sleep(forTimeInterval: 5)
+                if let log = self.stewardLog { self.announceRoom(log: log, messages: messages) }
+                guard self.channelOpen else { continue }
+                for m in messages.take(for: session.id) {
+                    let note: [String: Any] = ["jsonrpc": "2.0", "method": "notifications/claude/channel",
+                                               "params": ["content": m.text, "meta": ["from": "mopsy", "kind": "steward"]]]
+                    if let line = self.encode(note) { self.write(line) }
+                }
             }
         }
     }
@@ -89,16 +127,23 @@ public final class MCPServer {
         case "initialize":
             if let info = params["clientInfo"] as? [String: Any], let name = info["name"] as? String, !name.isEmpty { client = name }
             let asked = params["protocolVersion"] as? String ?? ""
+            if let session, client.lowercased().contains("claude") {
+                let argv = ProcTable.snapshot(.full).procs[session.pid]?.argv ?? []
+                channelOpen = argv.contains { $0.hasPrefix("--channels") || $0.hasPrefix("--dangerously-load-development-channels") }
+            }
             return [
                 "protocolVersion": Self.protocolVersions.contains(asked) ? asked : Self.protocolVersions[1],
-                "capabilities": ["tools": ["listChanged": false]],
+                // claude/channel: a Claude Code session started with Mopsy as a channel hears the steward right away.
+                "capabilities": ["tools": ["listChanged": false], "experimental": ["claude/channel": [String: Any]()]],
                 "serverInfo": ["name": "mopsy", "title": "Mopsy", "version": version],
                 "instructions": """
                     Mopsy watches this Mac's memory, swap and paging, and finds leftover processes (orphaned dev servers, \
                     MCP servers, test runners, agent background jobs). Before starting heavy work (builds, indexing, \
                     benchmarks, local models), call can_start with the expected memory and register_task so the user can \
                     see what you are running. Actions that need the user come back as "pending": tell the user, then poll \
-                    get_request. Never claim the user approved something.
+                    get_request. Never claim the user approved something. Replies may carry messages_from_mopsy: the \
+                    machine's steward talking to you (memory is short, room again, it paused something). Follow them, and \
+                    tell the user when they change your plan. Channel events from Mopsy are the same messages.
                     """,
             ]
         case "ping":
@@ -109,7 +154,13 @@ public final class MCPServer {
             guard let name = params["name"] as? String else { throw RPCError(code: -32602, message: "Missing tool name") }
             let args = params["arguments"] as? [String: Any] ?? [:]
             do {
-                let structured = try call(name, args)
+                var structured = try call(name, args)
+                // What the steward has to say to this session rides along with whatever it asked.
+                if let messages, let session {
+                    if let log = stewardLog { announceRoom(log: log, messages: messages) }
+                    let pending = messages.take(for: session.id)
+                    if !pending.isEmpty { structured["messages_from_mopsy"] = pending.map(\.text) }
+                }
                 return ["content": [["type": "text", "text": encode(structured) ?? "{}"]], "structuredContent": structured, "isError": false]
             } catch let e as ToolError {
                 return ["content": [["type": "text", "text": e.message]], "isError": true]

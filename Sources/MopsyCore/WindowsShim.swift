@@ -15,6 +15,9 @@ public let currentUserID: uid_t = 1000
 public let otherUserID: uid_t = 2
 public func getuid() -> uid_t { currentUserID }
 
+/// The process that started this one (Windows keeps it even after that one has exited).
+public func getppid() -> pid_t { ProcTable.snapshot(.minimal).procs[getpid()]?.ppid ?? 0 }
+
 public let SIGKILL: Int32 = 9
 public let SIGCONT: Int32 = 18
 public let SIGSTOP: Int32 = 19

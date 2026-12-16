@@ -87,6 +87,17 @@ public struct Settings: Codable, Equatable {
     public var disabledPlugins: [String] = []
     /// The highest action risk an AI agent may run without asking: 0 none, 1 reversible (pause, unload). Never above 2.
     public var agentAutonomy: Int = 1
+    /// What Mopsy does when an agent (through its hooks) is about to start heavy work while memory is nearly gone.
+    public var stewardMode: StewardMode = .hold
+
+    public enum StewardMode: String, Codable, CaseIterable {
+        /// Let it run; the agent hears that memory is tight.
+        case remind
+        /// Hold the command back with the reason, and tell the agent when there is room again.
+        case hold
+        /// Also make room first, within what agents may do (pause low-priority tasks, unload idle models…).
+        case free
+    }
 
     public init() {}
 
@@ -154,6 +165,7 @@ public struct Settings: Codable, Equatable {
         get(.assistantModel, &assistantModel); get(.assistantDailyTokens, &assistantDailyTokens)
         get(.assistantActsOnPressure, &assistantActsOnPressure); get(.assistantNotes, &assistantNotes)
         get(.checkForUpdates, &checkForUpdates)
+        get(.stewardMode, &stewardMode)
     }
 
     /// Patterns that fail to compile are skipped rather than crashing the scanner.

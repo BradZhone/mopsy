@@ -224,7 +224,32 @@ Then ask *"why is my computer slow?"* or tell it to call `can_start` before big 
 asking is set in Settings → AI on a Mac, or with `mopsy config agent.autonomy 0|1|2`. Without MCP, agents can still
 use the CLI; [llms.txt](llms.txt) tells them to stay read-only and ask you before cleaning anything.
 
-**The built-in assistant** uses your own model. On a Mac, set it up in Settings → AI; on Linux and Windows:
+**Mopsy coordinates your agents.** Each agent session (one Claude Code, Codex or ZCode window) is known by its own
+process, so Mopsy can talk to it:
+
+- **Before heavy work.** For Claude Code and Codex, `mopsy mcp install` also adds Mopsy's hooks (`--no-hooks` leaves
+  them out; `mopsy hook remove` takes them out). When an agent is about to run a build, a test run, a bundler,
+  containers or a local model while memory is nearly gone, Mopsy does what you chose in Settings → AI, or with
+  `mopsy config steward.mode`. `remind` lets it run and tells the agent that memory is tight. `hold`, the default,
+  holds the command back and tells the agent why. `free` first makes room, but only within what agents may do: it
+  pauses low-priority tasks and unloads idle models. Ordinary commands pass in a few milliseconds.
+- **When there is room again,** a held-back agent is told so with its next hook or Mopsy tool call. On Claude Code
+  started with Mopsy as a channel (`--dangerously-load-development-channels server:mopsy`, while channels are in
+  preview), the message arrives right away, even while the agent is idle.
+- **Messages from you or the assistant.** Leave a session a message: in the assistant window's Agent coordination
+  view, with `mopsy steward tell N "…"`, or by asking the assistant ("tell the Codex session to hold off its tests").
+  `mopsy steward` lists the sessions and what the steward recently did.
+
+<img src="docs/images/coordination.png" width="640" alt="The assistant window's Agent coordination view: the agent sessions running, with a Message button each, and the steward's recent decisions (made-up demo data)">
+
+**The built-in assistant** uses your own model and works like a chat: it takes a look at the machine first, answers
+as the reply streams in, and turns what it recommends into buttons (or `mopsy act` commands) that run only when you
+press them, with the same confirmation as the panel. Conversations are kept, so a follow-up has the context. On a Mac
+it has its own window: ask in the panel, or click the chat icon next to it (made-up demo data):
+
+<img src="docs/images/assistant.png" width="640" alt="The assistant's window: an answer about why the Mac is slow, with Pause, End and Unload buttons for what it suggests">
+
+Set it up in Settings → AI on a Mac; on Linux and Windows:
 
 ```bash
 mopsy config assistant.format openai            # or anthropic
@@ -232,7 +257,8 @@ mopsy config assistant.base-url https://api.openai.com/v1
 mopsy config assistant.model <model>
 mopsy ask --set-key                             # the key, typed at a prompt or piped in; never in settings.json
 mopsy config assistant.enabled on
-mopsy ask "why is it slow?"                     # --steps shows its tool calls
+mopsy ask                                       # a conversation: /do N runs a suggestion, /new starts over
+mopsy ask "why is it slow?"                     # one question; -c continues the last conversation, --steps shows tool calls
 ```
 
 The key goes to the macOS Keychain, or to an owner-only file on Linux and Windows. Tokens per day are capped

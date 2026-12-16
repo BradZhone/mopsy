@@ -30,6 +30,10 @@
   settings file, after a backup. Then the user has to restart you. `mopsy mcp config` prints the manual steps.
 - Tools: status, list_resources, explain, can_start, register_task, heartbeat, release_task, list_tasks,
   request_action, get_request.
+- Replies may include `messages_from_mopsy`: the machine's steward talking to you (memory is short, there is room
+  again, it paused something, a message from the user). Follow them, and tell the user when they change your plan.
+  With Mopsy's hooks installed, a heavy command may be denied with "Mopsy held this back…": wait or run smaller
+  steps; don't retry in a loop.
 - Call `can_start` with the expected memory before builds, indexing, benchmarks or local models, and
   `register_task` for long work. `request_action` may return `pending`: tell the user to approve it in Mopsy's
   panel (the menu bar on a Mac, the tray icon on Linux and Windows), then poll `get_request`. Never say the user

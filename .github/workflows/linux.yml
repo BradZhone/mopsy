@@ -45,6 +45,12 @@ jobs:
           if kill -0 "$pid" 2>/dev/null && [ "$(cut -d' ' -f3 /proc/$pid/stat)" != Z ]; then echo "still running"; exit 1; fi
           echo "reaped $pid"
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","arguments":{}}}' | $B mcp | head -c 400
+          # The agent hook: with memory to spare a build goes through silently, and anything else costs nothing.
+          out=$(echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"npm run build"}}' | $B hook claude)
+          [ -z "$out" ] || { echo "hook said: $out"; exit 1; }
+          out=$(echo '{"hook_event_name":"UserPromptSubmit","prompt":"hi"}' | $B hook claude)
+          [ -z "$out" ] || { echo "hook said: $out"; exit 1; }
+          MOPSY_LANG=en $B steward
       - name: Leftovers adopted by the user's systemd (a child subreaper) are found
         run: |
           # A stand-in for `systemd --user`: a normal user's process named systemd, started by pid 1, that adopts orphans.
