@@ -225,8 +225,36 @@ ohne Nachfrage tun dürfen, legst du auf dem Mac unter Einstellungen → AI fest
 MCP können Agents trotzdem die CLI nutzen; [llms.txt](llms.txt) weist sie an, nur lesend zu arbeiten und dich vor jeder
 Bereinigung zu fragen.
 
-**Der eingebaute Assistent** nutzt dein eigenes Modell. Auf dem Mac richtest du ihn unter Einstellungen → AI ein, unter Linux und
-Windows so:
+**Mopsy koordiniert deine Agents.** Jede Agent-Sitzung (ein Fenster von Claude Code, Codex oder ZCode) wird an ihrem
+eigenen Prozess erkannt, also kann Mopsy mit ihr sprechen:
+
+- **Vor schwerer Arbeit.** Für Claude Code und Codex fügt `mopsy mcp install` auch die Mopsy-Hooks hinzu (`--no-hooks`
+  lässt sie weg; `mopsy hook remove` entfernt sie). Will ein Agent bei fast erschöpftem Speicher einen Build, einen
+  Testlauf, einen Bundler, Container oder ein lokales Modell starten, tut Mopsy, was du unter Einstellungen → AI oder
+  mit `mopsy config steward.mode` gewählt hast. `remind` lässt ihn laufen und sagt dem Agent, dass der Speicher knapp
+  ist. `hold`, der Standard, hält den Befehl zurück und sagt dem Agent, warum. `free` schafft erst Platz, aber nur im
+  Rahmen dessen, was Agents tun dürfen: Es pausiert Aufgaben mit niedriger Priorität und entlädt inaktive Modelle.
+  Gewöhnliche Befehle gehen in wenigen Millisekunden durch.
+- **Wenn wieder Platz ist,** erfährt ein zurückgehaltener Agent das mit seinem nächsten Hook oder Aufruf eines
+  Mopsy-Tools. Bei Claude Code, das mit Mopsy als Channel gestartet wurde
+  (`--dangerously-load-development-channels server:mopsy`, solange Channels in der Vorschau sind), kommt die Nachricht
+  sofort an, auch während der Agent untätig ist.
+- **Nachrichten von dir oder vom Assistenten.** Hinterlasse einer Sitzung eine Nachricht: in der Ansicht
+  Agent-Koordination im Fenster des Assistenten, mit `mopsy steward tell N "…"` oder indem du den Assistenten darum
+  bittest („sag der Codex-Sitzung, sie soll mit ihren Tests warten“). `mopsy steward` listet die Sitzungen auf und was
+  Mopsy zuletzt getan hat.
+
+<img src="docs/images/coordination.png" width="640" alt="Die Ansicht Agent-Koordination im Fenster des Assistenten: die laufenden Agent-Sitzungen, jede mit einer Schaltfläche Nachricht …, und die letzten Entscheidungen von Mopsy (erfundene Demodaten)">
+
+**Der eingebaute Assistent** nutzt dein eigenes Modell und funktioniert wie ein Chat: Er sieht sich zuerst den Rechner
+an, die Antwort erscheint, während sie entsteht, und was er empfiehlt, wird zu Schaltflächen (oder
+`mopsy act`-Befehlen), die erst laufen, wenn du sie drückst, mit derselben Bestätigung wie im Panel. Unterhaltungen
+bleiben erhalten, sodass eine Rückfrage den Zusammenhang kennt. Auf dem Mac hat er ein eigenes Fenster: Frag im Panel
+oder klick auf das Chat-Symbol daneben (erfundene Demodaten):
+
+<img src="docs/images/assistant.png" width="640" alt="Das Fenster des Assistenten: eine Antwort darauf, warum der Mac langsam ist, mit Schaltflächen Pausieren, Beenden und Entladen für das, was er vorschlägt">
+
+Auf dem Mac richtest du ihn unter Einstellungen → AI ein, unter Linux und Windows so:
 
 ```bash
 mopsy config assistant.format openai            # oder anthropic
@@ -234,7 +262,8 @@ mopsy config assistant.base-url https://api.openai.com/v1
 mopsy config assistant.model <model>
 mopsy ask --set-key                             # der Schlüssel, an der Eingabeaufforderung getippt oder per Pipe übergeben; nie in settings.json
 mopsy config assistant.enabled on
-mopsy ask "why is it slow?"                     # --steps zeigt seine Tool-Aufrufe
+mopsy ask                                       # eine Unterhaltung: /do N führt einen Vorschlag aus, /new fängt neu an
+mopsy ask "why is it slow?"                     # eine einzelne Frage; -c setzt die letzte Unterhaltung fort, --steps zeigt die Tool-Aufrufe
 ```
 
 Der Schlüssel landet im macOS-Schlüsselbund oder unter Linux und Windows in einer Datei, die nur der Besitzer lesen kann. Die

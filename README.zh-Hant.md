@@ -204,7 +204,30 @@ Mac 的「設定」→「伺服器」、Linux 的視窗和 Windows 的彈出面�
 「設定」→「AI」設定，或用 `mopsy config agent.autonomy 0|1|2`。沒有 MCP 時，agent 仍然可以使用命令列；
 [llms.txt](llms.txt) 會告訴它們保持唯讀，清理任何東西前都要先問你。
 
-**內建助手**使用你自己的模型。在 Mac 上於「設定」→「AI」設定；在 Linux 和 Windows 上：
+**Mopsy 幫你協調 agent。** 每個 agent 工作階段（一個 Claude Code、Codex 或 ZCode 視窗）都靠它自己的程序來辨認，所以
+Mopsy 能和它對話：
+
+- **執行吃重的工作之前。** 對 Claude Code 和 Codex，`mopsy mcp install` 也會裝上 Mopsy 的 hook（`--no-hooks`
+  不裝；`mopsy hook remove` 移除）。記憶體快用完時，agent 要執行建置、測試、打包、容器或本機模型，Mopsy
+  會照你在「設定」→「AI」裡（或用 `mopsy config steward.mode`）選的方式處理。`remind` 放行，並提醒 agent
+  記憶體吃緊。`hold` 是預設值，先攔下指令，並告訴 agent 原因。`free` 先騰出記憶體，但只做 agent 被允許做的事：
+  暫停低優先順序的任務、卸載閒置的模型。一般指令幾毫秒就會通過。
+- **有空間時，** 被攔下的 agent 會在下一次 hook 或呼叫 Mopsy 工具時收到通知。如果 Claude Code 啟動時把 Mopsy 當作
+  channel（`--dangerously-load-development-channels server:mopsy`，channel 仍在預覽階段），訊息會立刻送達，即使 agent
+  正閒著也一樣。
+- **你或助手的留言。** 可以給某個工作階段留言：在助手視窗的「Agent 協調」裡、用 `mopsy steward tell N "…"`，
+  或直接請助手轉告（「告訴 Codex 那個工作階段先別跑測試」）。`mopsy steward` 會列出所有工作階段，以及 Mopsy
+  最近做了什麼。
+
+<img src="docs/images/coordination.png" width="640" alt="助手視窗的「Agent 協調」：正在執行的 agent 工作階段，每個都有「留言…」按鈕，以及 Mopsy 最近的決定（示範資料為虛構）">
+
+**內建助手**使用你自己的模型，用起來就像聊天：它會先看一下這台機器，回答邊產生邊顯示，並把建議的操作變成按鈕（或
+`mopsy act` 指令），只有你按下才會執行，確認方式和面板一樣。對話會保留下來，追問時它記得前後文。在 Mac
+上它有自己的視窗：在面板裡提問，或點旁邊的聊天圖示（示範資料為虛構）：
+
+<img src="docs/images/assistant.png" width="640" alt="助手視窗：回答 Mac 為什麼變慢，並把建議的操作做成「暫停」「結束」「卸載」按鈕">
+
+在 Mac 上於「設定」→「AI」設定；在 Linux 和 Windows 上：
 
 ```bash
 mopsy config assistant.format openai            # 或 anthropic
@@ -212,7 +235,8 @@ mopsy config assistant.base-url https://api.openai.com/v1
 mopsy config assistant.model <model>
 mopsy ask --set-key                             # 金鑰：在提示下輸入或用管道傳入；絕不會寫進 settings.json
 mopsy config assistant.enabled on
-mopsy ask "why is it slow?"                     # --steps 會顯示它呼叫了哪些工具
+mopsy ask                                       # 對話模式：/do N 執行一則建議，/new 重新開始
+mopsy ask "why is it slow?"                     # 只問一個問題；-c 接續上一次對話，--steps 會顯示它呼叫了哪些工具
 ```
 
 金鑰存放在 macOS 鑰匙圈；在 Linux 和 Windows 上則存放在只有擁有者能讀取的檔案裡。每天的 token 用量有上限

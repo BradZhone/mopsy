@@ -228,7 +228,34 @@ los agentes pueden hacer sin preguntar se configura en Ajustes → AI en un Mac,
 Sin MCP, los agentes pueden usar igualmente la CLI; [llms.txt](llms.txt) les indica que se limiten a leer y que te pregunten
 antes de limpiar nada.
 
-**El asistente integrado** usa tu propio modelo. En un Mac, configúralo en Ajustes → AI; en Linux y Windows:
+**Mopsy coordina a tus agentes.** Cada sesión de agente (una ventana de Claude Code, Codex o ZCode) se reconoce por su
+propio proceso, así que Mopsy puede hablar con ella:
+
+- **Antes del trabajo pesado.** Para Claude Code y Codex, `mopsy mcp install` también añade los hooks de Mopsy
+  (`--no-hooks` los omite; `mopsy hook remove` los quita). Cuando un agente va a lanzar una compilación, una tanda de
+  pruebas, un bundler, contenedores o un modelo local con la memoria casi agotada, Mopsy hace lo que elegiste en
+  Ajustes → AI, o con `mopsy config steward.mode`. `remind` lo deja ejecutarse y avisa al agente de que la memoria está
+  justa. `hold`, el valor por defecto, retiene el comando y le dice al agente por qué. `free` primero hace sitio, pero
+  solo dentro de lo que los agentes pueden hacer: pausa tareas de prioridad baja y descarga modelos inactivos. Los
+  comandos normales pasan en pocos milisegundos.
+- **Cuando vuelve a haber sitio,** el agente retenido se entera con su próximo hook o llamada a una herramienta de
+  Mopsy. En Claude Code iniciado con Mopsy como canal (`--dangerously-load-development-channels server:mopsy`, mientras
+  los canales estén en vista previa), el mensaje llega al instante, incluso si el agente está inactivo.
+- **Mensajes tuyos o del asistente.** Déjale un mensaje a una sesión: en la vista Coordinación de agentes de la ventana
+  del asistente, con `mopsy steward tell N "…"`, o pidiéndoselo al asistente (“dile a la sesión de Codex que espere con
+  sus pruebas”). `mopsy steward` lista las sesiones y lo que Mopsy hizo recientemente.
+
+<img src="docs/images/coordination.png" width="640" alt="La vista Coordinación de agentes de la ventana del asistente: las sesiones de agentes en ejecución, cada una con un botón Mensaje…, y las decisiones recientes de Mopsy (datos de demostración inventados)">
+
+**El asistente integrado** usa tu propio modelo y funciona como un chat: primero echa un vistazo a la máquina, responde
+a medida que llega la respuesta y convierte lo que recomienda en botones (o comandos `mopsy act`) que solo se ejecutan
+cuando los pulsas, con la misma confirmación que el panel. Las conversaciones se guardan, así que una pregunta de
+seguimiento tiene el contexto. En un Mac tiene su propia ventana: pregunta en el panel o haz clic en el icono de chat
+que hay al lado (datos de demostración inventados):
+
+<img src="docs/images/assistant.png" width="640" alt="La ventana del asistente: una respuesta sobre por qué va lento el Mac, con botones Pausar, Finalizar y Descargar para lo que sugiere">
+
+En un Mac, configúralo en Ajustes → AI; en Linux y Windows:
 
 ```bash
 mopsy config assistant.format openai            # o anthropic
@@ -236,7 +263,8 @@ mopsy config assistant.base-url https://api.openai.com/v1
 mopsy config assistant.model <model>
 mopsy ask --set-key                             # la clave, escrita en un prompt o por tubería; nunca en settings.json
 mopsy config assistant.enabled on
-mopsy ask "why is it slow?"                     # --steps muestra sus llamadas a herramientas
+mopsy ask                                       # una conversación: /do N ejecuta una sugerencia, /new empieza de nuevo
+mopsy ask "why is it slow?"                     # una sola pregunta; -c continúa la última conversación, --steps muestra las llamadas a herramientas
 ```
 
 La clave se guarda en el Llavero de macOS, o en un archivo que solo puede leer su propietario en Linux y Windows. Los tokens

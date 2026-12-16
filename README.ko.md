@@ -220,7 +220,32 @@ Mopsy가 이미 설치되어 있나요? Mac에서는 설정 → AI에 이 사본
 수 있는 작업은 Mac의 설정 → AI에서, 또는 `mopsy config agent.autonomy 0|1|2`로 정해요. MCP가 없어도 에이전트는 CLI를
 쓸 수 있어요. [llms.txt](llms.txt)는 에이전트에게 읽기 전용을 지키고, 무엇이든 정리하기 전에 먼저 물어보라고 안내해요.
 
-**내장 어시스턴트**는 내 모델을 사용해요. Mac에서는 설정 → AI에서 설정하고, Linux와 Windows에서는 다음과 같이 해요.
+**Mopsy가 에이전트들을 조율해요.** 에이전트 세션(Claude Code, Codex 또는 ZCode 창 하나)은 각자의 프로세스로 구분되기
+때문에 Mopsy가 각 세션과 대화할 수 있어요.
+
+- **무거운 작업 전에.** Claude Code와 Codex의 경우 `mopsy mcp install`이 Mopsy의 hook도 설치해요(`--no-hooks`는 설치하지
+  않고, `mopsy hook remove`는 제거해요). 메모리가 거의 바닥났을 때 에이전트가 빌드, 테스트, 번들러, 컨테이너, 로컬
+  모델을 실행하려고 하면 Mopsy는 설정 → AI에서(또는 `mopsy config steward.mode`로) 고른 대로 처리해요. `remind`는
+  실행하게 두고 메모리가 빠듯하다고 에이전트에게 알려요. 기본값인 `hold`는 명령을 보류하고 그 이유를 에이전트에게
+  알려요. `free`는 먼저 메모리를 확보하지만, 에이전트에게 허용된 범위 안에서만 해요: 낮은 우선순위 작업을 일시 정지하고
+  유휴 모델을 언로드해요. 일반 명령은 몇 밀리초 만에 통과해요.
+- **다시 여유가 생기면** 보류된 에이전트는 다음 hook이나 Mopsy 도구 호출 때 그 사실을 전달받아요. Mopsy를 채널로 지정해
+  시작한 Claude Code(`--dangerously-load-development-channels server:mopsy`, 채널이 미리 보기인 동안)에서는 에이전트가
+  유휴 상태여도 메시지가 바로 도착해요.
+- **나 또는 어시스턴트가 보내는 메시지.** 세션에 메시지를 남길 수 있어요. 어시스턴트 창의 ‘에이전트 조율’ 화면에서,
+  `mopsy steward tell N "…"`로, 또는 어시스턴트에게 부탁해서(“Codex 세션에 테스트를 잠시 미루라고 전해 줘”) 남기면 돼요.
+  `mopsy steward`는 세션 목록과 Mopsy가 최근에 한 일을 보여 줘요.
+
+<img src="docs/images/coordination.png" width="640" alt="어시스턴트 창의 ‘에이전트 조율’ 화면: 실행 중인 에이전트 세션과 각각의 ‘메시지…’ 버튼, Mopsy의 최근 결정(가상의 데모 데이터)">
+
+**내장 어시스턴트**는 내 모델을 사용하고 채팅처럼 동작해요. 먼저 컴퓨터 상태를 살펴보고, 답변은 스트리밍으로 바로바로
+보여 주며, 추천하는 작업은 버튼(또는 `mopsy act` 명령)으로 만들어 줘요. 이 버튼은 직접 눌렀을 때만, 패널과 같은 확인을
+거쳐 실행돼요. 대화가 저장되기 때문에 이어서 물어봐도 맥락을 기억해요. Mac에서는 전용 창이 있어요. 패널에서 묻거나, 그
+옆의 채팅 아이콘을 클릭하세요(가상의 데모 데이터).
+
+<img src="docs/images/assistant.png" width="640" alt="어시스턴트 창: Mac이 느린 이유에 대한 답변과, 제안한 작업을 위한 ‘일시 정지’, ‘종료’, ‘언로드’ 버튼">
+
+Mac에서는 설정 → AI에서 설정하고, Linux와 Windows에서는 다음과 같이 해요.
 
 ```bash
 mopsy config assistant.format openai            # 또는 anthropic
@@ -228,7 +253,8 @@ mopsy config assistant.base-url https://api.openai.com/v1
 mopsy config assistant.model <model>
 mopsy ask --set-key                             # 키는 프롬프트에 입력하거나 파이프로 전달해요. settings.json에는 저장하지 않아요
 mopsy config assistant.enabled on
-mopsy ask "why is it slow?"                     # --steps를 붙이면 도구 호출이 보여요
+mopsy ask                                       # 대화 모드: /do N은 제안을 실행, /new는 새로 시작
+mopsy ask "why is it slow?"                     # 질문 하나만; -c는 지난 대화를 이어 가고, --steps는 도구 호출을 보여 줘요
 ```
 
 키는 macOS 키체인에, Linux와 Windows에서는 소유자만 읽을 수 있는 파일에 저장돼요. 하루 토큰 사용량에는 상한이 있어요

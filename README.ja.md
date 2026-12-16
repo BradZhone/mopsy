@@ -224,7 +224,34 @@ Mopsy をインストール済みなら、Mac の設定 → AI に、このコ�
 MCP がなくてもエージェントは CLI を使えます。[llms.txt](llms.txt) は、読み取り専用を守り、何かをクリーンアップする前に
 あなたに確認するようエージェントに伝えています。
 
-**内蔵アシスタント**は自分のモデルを使います。Mac では設定 → AI で設定します。Linux と Windows では:
+**Mopsy はエージェントどうしを調整します。** エージェントの各セッション（Claude Code、Codex、ZCode のウィンドウ 1 つ）
+は、それ自身のプロセスで見分けられるので、Mopsy はセッションとやりとりできます:
+
+- **重い作業の前に。** Claude Code と Codex では、`mopsy mcp install` が Mopsy の hook も追加します（`--no-hooks`
+  で追加しない、`mopsy hook remove` で削除）。メモリがほぼ限界のときに、エージェントがビルド、テスト、バンドラ、
+  コンテナ、ローカルモデルを実行しようとすると、Mopsy は設定 → AI で（または `mopsy config steward.mode` で）
+  選んだとおりに対応します。`remind` は実行させたうえで、メモリが逼迫していることをエージェントに伝えます。デフォルトの
+  `hold` はコマンドを保留し、その理由をエージェントに伝えます。`free` は先にメモリを空けますが、
+  エージェントに許可された範囲でだけです: 優先度の低いタスクを一時停止し、アイドル状態のモデルをアンロードします。
+  普通のコマンドは数ミリ秒で通過します。
+- **空きができたら、** 保留されたエージェントは、次の hook か Mopsy のツールの呼び出しでそれを知らされます。Mopsy
+  をチャンネルとして起動した Claude Code（`--dangerously-load-development-channels server:mopsy`、
+  チャンネルがプレビューの間）では、エージェントがアイドル状態でもメッセージがすぐに届きます。
+- **あなたやアシスタントからのメッセージ。** セッションにメッセージを残せます: アシスタントのウィンドウの
+  「エージェントの連携」で、`mopsy steward tell N "…"` で、またはアシスタントに頼んで（「Codex
+  のセッションにテストを控えるよう伝えて」）。`mopsy steward` はセッションの一覧と、Mopsy が最近行ったことを表示します。
+
+<img src="docs/images/coordination.png" width="640" alt="アシスタントのウィンドウの「エージェントの連携」: 実行中のエージェントのセッションとそれぞれの「メッセージ…」ボタン、Mopsy の最近の判断（架空のデモデータ）">
+
+**内蔵アシスタント**は自分のモデルを使い、チャットのように使えます。まずマシンの状態を確認し、
+回答はストリーミングで表示され、勧める操作はボタン（または `mopsy act` コマンド）になります。
+それらはあなたが押したときにだけ、パネルと同じ確認を経て実行されます。会話は保存されるので、
+続けて質問しても文脈が引き継がれます。Mac では専用のウィンドウがあり、パネルで質問するか、
+その横のチャットアイコンをクリックします（架空のデモデータです）:
+
+<img src="docs/images/assistant.png" width="640" alt="アシスタントのウィンドウ: Mac が遅い理由への回答と、提案された操作の「一時停止」「終了」「アンロード」ボタン">
+
+Mac では設定 → AI で設定します。Linux と Windows では:
 
 ```bash
 mopsy config assistant.format openai            # または anthropic
@@ -232,7 +259,8 @@ mopsy config assistant.base-url https://api.openai.com/v1
 mopsy config assistant.model <model>
 mopsy ask --set-key                             # キーはプロンプトで入力するかパイプで渡します。settings.json には保存しません
 mopsy config assistant.enabled on
-mopsy ask "why is it slow?"                     # --steps でツール呼び出しを表示
+mopsy ask                                       # 会話モード: /do N で提案を実行、/new で最初から
+mopsy ask "why is it slow?"                     # 1 回だけ質問。-c で前回の会話を続け、--steps でツール呼び出しを表示
 ```
 
 キーは macOS ではキーチェーンに、Linux と Windows では所有者だけが読めるファイルに保存されます。1 日あたりのトークン数には

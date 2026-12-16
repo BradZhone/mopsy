@@ -161,7 +161,19 @@ Mac 的 设置 → 服务器、Linux 的面板窗口和 Windows 的弹出面板�
 
 然后直接问 *「我的电脑为什么卡？」*，或者让它在跑大构建前先调用 `can_start`。agent 不经询问能做哪些事，在 Mac 上到 设置 → AI 里设，或者用 `mopsy config agent.autonomy 0|1|2`。不接 MCP，agent 也能用命令行；[llms.txt](llms.txt) 会告诉它们只做只读检查，清理任何东西前都要先问你。
 
-**内置助手**用的是你自己的模型。在 Mac 上到 设置 → AI 里设置；在 Linux 和 Windows 上：
+**Mopsy 帮你协调 agent。** 每个 agent 会话（一个 Claude Code、Codex 或 ZCode 窗口）都靠它自己的进程认出来，所以 Mopsy 能和它说上话：
+
+- **跑重活之前。** 对 Claude Code 和 Codex，`mopsy mcp install` 还会装上 Mopsy 的 hook（`--no-hooks` 不装；`mopsy hook remove` 移除）。内存快用完时，agent 要跑构建、测试、打包、容器或本地模型，Mopsy 会按你在 设置 → AI 里（或用 `mopsy config steward.mode`）选的方式处理。`remind` 放行，并提醒 agent 内存紧张。`hold` 是默认值，先拦下命令，并告诉 agent 原因。`free` 先腾出内存，但只做 agent 被允许做的事：暂停低优先级任务、卸载闲置模型。普通命令几毫秒就过去了。
+- **有空间了，** 被拦下的 agent 会在下一次 hook 或调用 Mopsy 工具时收到通知。如果 Claude Code 启动时把 Mopsy 当作 channel（`--dangerously-load-development-channels server:mopsy`，channel 还在预览阶段），消息会立刻送到，agent 闲着也能收到。
+- **你或助手的留言。** 可以给某个会话留言：在助手窗口的「Agent 协调」里，用 `mopsy steward tell N "…"`，或者直接让助手去说（「告诉 Codex 那个会话先别跑测试」）。`mopsy steward` 列出所有会话，以及 Mopsy 最近做了什么。
+
+<img src="docs/images/coordination-zh.png" width="640" alt="助手窗口的「Agent 协调」：正在运行的 agent 会话，每个都有「留言…」按钮，下面是 Mopsy 最近的决定（虚构的演示数据）">
+
+**内置助手**用的是你自己的模型，用起来就像聊天：它先看一眼这台机器，回答边生成边显示，建议的操作会变成按钮（或 `mopsy act` 命令），只有你按下才会执行，确认方式和面板里一样。对话会保留下来，追问时它记得上下文。在 Mac 上它有自己的窗口：在面板里提问，或者点旁边的聊天图标（图里是虚构的演示数据）：
+
+<img src="docs/images/assistant-zh.png" width="640" alt="助手窗口：回答 Mac 为什么卡，并把建议的操作做成「暂停」「结束」「卸载」按钮">
+
+在 Mac 上到 设置 → AI 里设置；在 Linux 和 Windows 上：
 
 ```bash
 mopsy config assistant.format openai            # 或 anthropic
@@ -169,7 +181,8 @@ mopsy config assistant.base-url https://api.openai.com/v1
 mopsy config assistant.model <model>
 mopsy ask --set-key                             # Key 在提示符下输入或用管道传入；永远不会写进 settings.json
 mopsy config assistant.enabled on
-mopsy ask "why is it slow?"                     # --steps 显示它调用了哪些工具
+mopsy ask                                       # 对话模式：/do N 执行一条建议，/new 重新开始
+mopsy ask "why is it slow?"                     # 只问一个问题；-c 接着上一次对话，--steps 显示它调用了哪些工具
 ```
 
 Key 存在 macOS 钥匙串里；在 Linux 和 Windows 上存在只有你自己能读的文件里。每天的 token 用量有上限（`mopsy config assistant.daily-tokens 2m`，或 `unlimited`）。
