@@ -11,6 +11,14 @@ All notable user-visible changes are recorded here. Versions are also stored in 
   launchd jobs on a Mac.
 - Linux and Windows no longer mention launchd or the Mac in findings, `mopsy` output, MCP replies and the assistant;
   `mopsy mcp config` and `mopsy ask` point to `mopsy config` there.
+- **Windows: install by double-clicking, or with one line.** Double-clicking `mopsy.exe` (it used to flash a console
+  and close) now asks once and installs Mopsy for you: into `%LOCALAPPDATA%\Programs\Mopsy`, on your PATH, in the Start
+  menu, in the notification area now and at every sign-in; no administrator rights. In PowerShell,
+  `irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex` does the same with the
+  latest release after checking its SHA-256, and also updates. `mopsy remove --yes` undoes it.
+- **`mopsy mcp install`** adds Mopsy to the agents on this computer (Claude Code, Codex, Cursor, Windsurf, Gemini CLI,
+  ZCode): their own `mcp add` command where they have one, otherwise one entry in their settings file, after a backup.
+  `mopsy mcp prompt`, Settings → AI and the README give a sentence to send your AI so it sets itself up.
 - Docs: the README describes all three systems (what each gets, how to install and try it), and how leftovers are
   judged moved to docs/ARCHITECTURE.md. CONTRIBUTING.md has the release cadence.
 
