@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-16
+
 - Linux: the desktop panel shows what the tray collected a moment ago as soon as it opens, instead of waiting a few
   seconds for its own first scan (which then replaces it).
 - Linux desktops: leftovers adopted by the user's `systemd --user` (what a closed terminal or editor leaves behind)
