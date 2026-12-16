@@ -346,6 +346,7 @@
   "End session": "セッションを終了",
   "End “%@”?": "“%@” を終了しますか？",
   "Ended %@": "%@ を終了しました",
+  "Ended %@ mopsy still running from %@.": "%2$@ から実行中だった mopsy を %1$@ 個終了しました。",
   "Ended %@, freeing about %@": "%@ を終了し、約 %@ を解放しました",
   "Ended task": "ジョブを終了",
   "Ended with SIGKILL: %@": "SIGKILL で終了: %@",

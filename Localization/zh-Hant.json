@@ -346,6 +346,7 @@
   "End session": "結束工作階段",
   "End “%@”?": "結束「%@」？",
   "Ended %@": "已結束 %@",
+  "Ended %@ mopsy still running from %@.": "已結束 %@ 個還在從 %@ 執行的 mopsy。",
   "Ended %@, freeing about %@": "已結束 %@，約騰出 %@",
   "Ended task": "結束任務",
   "Ended with SIGKILL: %@": "以 SIGKILL 結束：%@",

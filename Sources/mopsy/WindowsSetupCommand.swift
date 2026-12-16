@@ -123,6 +123,20 @@ enum WindowsSetupCommand {
         }
     }
 
+    /// Ends every other mopsy.exe started from `folder`, and waits (up to 5 s) until they are gone.
+    static func endCopies(in folder: String) -> Int {
+        let me = getpid()
+        func copies() -> [Proc] {
+            ProcTable.snapshot(.usage).procs.values.filter {
+                $0.pid != me && WindowsSetup.sameFolder(($0.path as NSString).deletingLastPathComponent, folder)
+            }
+        }
+        let found = copies()
+        for p in found where startTime(of: p.pid) == p.startTime { _ = kill(p.pid, SIGTERM) }
+        for _ in 0..<50 where !copies().isEmpty { Thread.sleep(forTimeInterval: 0.1) }
+        return found.count
+    }
+
     /// `mopsy remove` on Windows.
     static func remove(yes: Bool) -> Int32 {
         let dest = installFolder
@@ -138,6 +152,10 @@ enum WindowsSetupCommand {
         }
         let opts = TrayOptions([])
         if TrayInstance.isRunning(opts) { TrayInstance.signal(opts, .quit, wait: true) }
+        // Anything else still running from the folder (a tray that was just starting, agents' mopsy mcp) would keep
+        // its files from being deleted.
+        let others = endCopies(in: dest)
+        if others > 0 { print(tr("已结束 \(others) 个还在从 \(dest) 运行的 mopsy。", "Ended \(others) mopsy still running from \(dest).")) }
         Autostart.remove()
         try? FileManager.default.removeItem(atPath: shortcutPath)
         if let path = UserPath.folders, let changed = WindowsSetup.removing(dest, from: path) { _ = UserPath.set(changed) }

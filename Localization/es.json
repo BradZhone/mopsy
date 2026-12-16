@@ -346,6 +346,7 @@
   "End session": "Finalizar sesión",
   "End “%@”?": "¿Finalizar “%@”?",
   "Ended %@": "Finalizado %@",
+  "Ended %@ mopsy still running from %@.": "Se terminaron %@ mopsy que seguían ejecutándose desde %@.",
   "Ended %@, freeing about %@": "Finalizado %@, se liberaron unos %@",
   "Ended task": "Tarea finalizada",
   "Ended with SIGKILL: %@": "Finalizado con SIGKILL: %@",

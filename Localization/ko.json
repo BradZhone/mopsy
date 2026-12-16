@@ -346,6 +346,7 @@
   "End session": "세션 종료",
   "End “%@”?": "“%@”을(를) 종료할까요?",
   "Ended %@": "%@ 종료됨",
+  "Ended %@ mopsy still running from %@.": "%2$@에서 실행 중이던 mopsy %1$@개를 종료했어요.",
   "Ended %@, freeing about %@": "%@ 종료됨, 약 %@ 확보",
   "Ended task": "작업 종료됨",
   "Ended with SIGKILL: %@": "SIGKILL로 종료: %@",

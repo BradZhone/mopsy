@@ -346,6 +346,7 @@
   "End session": "Sitzung beenden",
   "End “%@”?": "„%@“ beenden?",
   "Ended %@": "%@ beendet",
+  "Ended %@ mopsy still running from %@.": "%@ mopsy, die noch aus %@ liefen, wurden beendet.",
   "Ended %@, freeing about %@": "%@ beendet, etwa %@ freigegeben",
   "Ended task": "Aufgabe beendet",
   "Ended with SIGKILL: %@": "Mit SIGKILL beendet: %@",

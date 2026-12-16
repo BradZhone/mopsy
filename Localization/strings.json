@@ -2572,6 +2572,13 @@
     "en" : "Ended %@",
     "zh" : "已结束 %@"
   },
+  "Ended %@ mopsy still running from %@." : {
+    "at" : [
+      "Sources/mopsy/WindowsSetupCommand.swift:158"
+    ],
+    "en" : "Ended %@ mopsy still running from %@.",
+    "zh" : "已结束 %@ 个还在从 %@ 运行的 mopsy。"
+  },
   "Ended %@, freeing about %@" : {
     "at" : [
       "Sources/MopsyApp/AppModel.swift:602"
@@ -3672,7 +3679,7 @@
   },
   "Mopsy isn't installed in %@. This copy is in %@: quit mopsy and delete that folder." : {
     "at" : [
-      "Sources/mopsy/WindowsSetupCommand.swift:130"
+      "Sources/mopsy/WindowsSetupCommand.swift:144"
     ],
     "en" : "Mopsy isn't installed in %@. This copy is in %@: quit mopsy and delete that folder.",
     "zh" : "Mopsy 没有装在 %@。这份在 %@：退出 mopsy 后直接删掉这个文件夹即可。"
@@ -4791,7 +4798,7 @@
   },
   "Removed. %@ is deleted in a few seconds." : {
     "at" : [
-      "Sources/mopsy/WindowsSetupCommand.swift:147"
+      "Sources/mopsy/WindowsSetupCommand.swift:165"
     ],
     "en" : "Removed. %@ is deleted in a few seconds.",
     "zh" : "已移除。%@ 会在几秒后删除。"
@@ -5954,7 +5961,7 @@
   },
   "This stops the tray and removes %@, the Start menu entry, the sign-in entry and the PATH entry; settings and history (%@) are kept. To confirm: mopsy remove --yes" : {
     "at" : [
-      "Sources/mopsy/WindowsSetupCommand.swift:135"
+      "Sources/mopsy/WindowsSetupCommand.swift:149"
     ],
     "en" : "This stops the tray and removes %@, the Start menu entry, the sign-in entry and the PATH entry; settings and history (%@) are kept. To confirm: mopsy remove --yes",
     "zh" : "会停止托盘，删除 %@、开始菜单项、登录启动项和 PATH 里的这一项；设置和清理记录（%@）会保留。确认请运行：mopsy remove --yes"

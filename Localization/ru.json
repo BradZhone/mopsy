@@ -346,6 +346,7 @@
   "End session": "Завершить сессию",
   "End “%@”?": "Завершить «%@»?",
   "Ended %@": "%@ завершён",
+  "Ended %@ mopsy still running from %@.": "Завершено mopsy, всё ещё запущенных из %2$@: %1$@.",
   "Ended %@, freeing about %@": "%@ завершён, освобождено около %@",
   "Ended task": "Задача завершена",
   "Ended with SIGKILL: %@": "Завершены через SIGKILL: %@",
