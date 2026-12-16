@@ -331,14 +331,14 @@ public final class Panel {
         enc.dateEncodingStrategy = .iso8601
         guard let data = try? enc.encode(s) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        #if os(Windows)
+        // The profile's folders are the user's alone already; the write retries while a scanner holds the new file.
+        try? data.writeAtomically(to: url)
+        #else
         // Created owner-only before anything is written: it lists the user's processes and their folders.
         let tmp = url.appendingPathExtension("tmp")
         try? FileManager.default.removeItem(at: tmp)
         guard FileManager.default.createFile(atPath: tmp.path, contents: data, attributes: [.posixPermissions: 0o600]) else { return }
-        #if os(Windows)
-        try? FileManager.default.removeItem(at: url)
-        try? FileManager.default.moveItem(at: tmp, to: url)
-        #else
         // rename(2) replaces the old file in one step, so a reader never sees half of it.
         if rename(tmp.path, url.path) != 0 { try? FileManager.default.removeItem(at: tmp) }
         #endif
