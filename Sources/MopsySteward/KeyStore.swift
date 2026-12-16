@@ -1,8 +1,3 @@
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
 #if canImport(IOKit)
 import IOKit
 #endif
@@ -14,14 +9,15 @@ import MopsyCore
 
 /// The assistant's API key, kept by Mopsy itself in `assistant-key` in the support folder, on every system.
 ///
-/// It is sealed with AES-GCM under a key derived (HKDF-SHA256) from this machine's id and a random salt, so the file
+/// It is sealed with AES-256-GCM under a key derived (HKDF-SHA256) from this machine's id and a random salt, so the file
 /// is useless on another computer: a copied file, a backup or a synced folder can't be decrypted elsewhere. Nothing
 /// asks for a password, and an update of the ad-hoc signed app changes nothing. It does not protect the key from a
 /// program running as the same user on this machine: that one can derive the same key. A file that is damaged, from
 /// another machine or from a later format reads as "no key".
 ///
 /// File layout: "MPSK", a version byte (1), a 16-byte salt, then the sealed box (12-byte nonce, ciphertext, 16-byte
-/// tag). The first 21 bytes are authenticated too, so the salt and version can't be swapped without notice.
+/// tag). The first 21 bytes are authenticated too, so the salt and version can't be swapped without notice. The format
+/// is the same on every system (`Cipher` has the primitives).
 public struct KeyStore {
     /// Where the encrypted key lives.
     public let file: URL
@@ -32,6 +28,8 @@ public struct KeyStore {
     let adoptsPlaintext: Bool
     /// What the encryption key is derived from: the machine id, or the fallback secret.
     let machineSecret: () -> Data?
+    /// Where the salt and nonce come from; fixed in the cross-check test.
+    var random: (Int) -> Data? = Cipher.random
 
     public init(file: URL, legacyFile: URL? = nil, adoptsPlaintext: Bool = false, machineSecret: @escaping () -> Data?) {
         self.file = file
@@ -119,28 +117,30 @@ public struct KeyStore {
     }
 
     func seal(_ key: String) -> Data? {
-        guard let secret = machineSecret(), !secret.isEmpty else { return nil }
-        let salt = SymmetricKey(size: SymmetricKeySize(bitCount: Self.saltSize * 8)).withUnsafeBytes { Data($0) }
+        guard let secret = machineSecret(), !secret.isEmpty,
+              let salt = random(Self.saltSize), salt.count == Self.saltSize,
+              let nonce = random(Cipher.nonceSize), nonce.count == Cipher.nonceSize,
+              let derived = Self.derive(secret, salt: salt) else { return nil }
         let header = Self.magic + [Self.version] + salt
-        guard let box = try? AES.GCM.seal(Data(key.utf8), using: Self.derive(secret, salt: salt), authenticating: header),
-              let combined = box.combined else { return nil }
-        return header + combined
+        guard let sealed = Cipher.seal(Data(key.utf8), key: derived, nonce: nonce, aad: header) else { return nil }
+        return header + sealed
     }
 
     func unseal(_ data: Data) -> String? {
         let data = Data(data)  // indices from 0
-        guard data.count > Self.headerSize + 12 + 16, data.starts(with: Self.magic), data[4] == Self.version,
-              let secret = machineSecret(), !secret.isEmpty else { return nil }
-        let header = data.prefix(Self.headerSize)
-        let salt = header.suffix(Self.saltSize)
-        guard let box = try? AES.GCM.SealedBox(combined: data.dropFirst(Self.headerSize)),
-              let plain = try? AES.GCM.open(box, using: Self.derive(secret, salt: salt), authenticating: header),
+        guard data.count > Self.headerSize + Cipher.nonceSize + Cipher.tagSize, data.starts(with: Self.magic),
+              data[4] == Self.version, let secret = machineSecret(), !secret.isEmpty else { return nil }
+        let header = Data(data.prefix(Self.headerSize))
+        let salt = Data(header.suffix(Self.saltSize))
+        guard let derived = Self.derive(secret, salt: salt),
+              let plain = Cipher.open(Data(data.dropFirst(Self.headerSize)), key: derived, aad: header),
               let key = String(data: plain, encoding: .utf8), !key.isEmpty else { return nil }
         return key
     }
 
-    static func derive(_ secret: Data, salt: Data) -> SymmetricKey {
-        HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: secret), salt: salt, info: info, outputByteCount: 32)
+    /// The 256-bit AES key for this salt.
+    static func derive(_ secret: Data, salt: Data) -> Data? {
+        Cipher.hkdf(secret, salt: salt, info: info, count: 32)
     }
 
     /// A key saved in plaintext by an older Mopsy: one line of printable text.
@@ -177,7 +177,7 @@ public enum MachineID {
     static func fallbackSecret(in dir: URL) -> Data? {
         let url = dir.appendingPathComponent("machine-secret")
         if let data = FileManager.default.contents(atPath: url.path), data.count == 32 { return data }
-        let fresh = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
+        guard let fresh = Cipher.random(32), fresh.count == 32 else { return nil }
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try fresh.writeAtomicallyOwnerOnly(to: url)

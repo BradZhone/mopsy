@@ -58,6 +58,22 @@ int mopsy_user_path_set(const uint16_t *value);
 /// Writes a .lnk at `link` that starts `target` with `arguments`, minimized. 1 on success.
 int mopsy_shortcut_create(const uint16_t *link, const uint16_t *target, const uint16_t *arguments, const uint16_t *description);
 
+/// Windows CNG (bcrypt) for the assistant's key file: the same bytes CryptoKit and swift-crypto give elsewhere.
+/// Each returns 1 on success, 0 on failure. A pointer may be null when its length is 0.
+///
+/// `count` bytes from the system's preferred random generator.
+int mopsy_random(uint8_t *buffer, uint32_t count);
+/// HKDF-SHA256 (RFC 5869), extract then expand: `out_len` bytes (at most 8160) into `out`.
+int mopsy_hkdf_sha256(const uint8_t *ikm, uint32_t ikm_len, const uint8_t *salt, uint32_t salt_len,
+                      const uint8_t *info, uint32_t info_len, uint8_t *out, uint32_t out_len);
+/// AES-256-GCM with a 32-byte `key` and a 12-byte `nonce`, `aad` authenticated too: `length` bytes of `plain` into
+/// `cipher` (the same length) and the 16-byte tag into `tag`.
+int mopsy_aes_gcm_seal(const uint8_t *key, const uint8_t *nonce, const uint8_t *aad, uint32_t aad_len,
+                       const uint8_t *plain, uint32_t length, uint8_t *cipher, uint8_t *tag);
+/// The reverse. 0, with `plain` zeroed, when the tag doesn't match (wrong key, or changed bytes or aad).
+int mopsy_aes_gcm_open(const uint8_t *key, const uint8_t *nonce, const uint8_t *aad, uint32_t aad_len,
+                       const uint8_t *cipher, uint32_t length, const uint8_t *tag, uint8_t *plain);
+
 #ifdef __cplusplus
 }
 #endif

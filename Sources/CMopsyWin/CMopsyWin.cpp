@@ -11,6 +11,7 @@
 #include <shellscalingapi.h>
 #include <shlobj.h>
 #include <objbase.h>
+#include <bcrypt.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
@@ -323,6 +324,128 @@ int mopsy_shortcut_create(const uint16_t *link, const uint16_t *target, const ui
     release(file);
     release(shell);
     if (SUCCEEDED(init)) CoUninitialize();
+    return ok;
+}
+
+}  // extern "C"
+
+// MARK: CNG for the assistant's key file
+// HKDF-SHA256 is written out over BCrypt's HMAC (RFC 5869 is two short loops), so it doesn't depend on
+// BCryptKeyDerivation's HKDF, which older Windows 10 builds lack.
+
+namespace {
+
+const uint32_t sha256Size = 32;
+const uint32_t gcmNonceSize = 12;
+const uint32_t gcmTagSize = 16;
+
+// One HMAC-SHA256 over up to three pieces (a piece of length 0 is skipped) into `out` (32 bytes). `alg` was opened
+// with BCRYPT_ALG_HANDLE_HMAC_FLAG.
+int hmacSha256(BCRYPT_ALG_HANDLE alg, const uint8_t *key, uint32_t keyLength, const uint8_t *a, uint32_t aLength,
+               const uint8_t *b, uint32_t bLength, const uint8_t *c, uint32_t cLength, uint8_t *out) {
+    BCRYPT_HASH_HANDLE hash = nullptr;
+    if (!BCRYPT_SUCCESS(BCryptCreateHash(alg, &hash, nullptr, 0, const_cast<PUCHAR>(key), keyLength, 0))) return 0;
+    const uint8_t *pieces[3] = {a, b, c};
+    const uint32_t lengths[3] = {aLength, bLength, cLength};
+    int ok = 1;
+    for (int i = 0; i < 3 && ok; i++) {
+        if (lengths[i] && !BCRYPT_SUCCESS(BCryptHashData(hash, const_cast<PUCHAR>(pieces[i]), lengths[i], 0))) ok = 0;
+    }
+    if (ok && !BCRYPT_SUCCESS(BCryptFinishHash(hash, out, sha256Size, 0))) ok = 0;
+    BCryptDestroyHash(hash);
+    return ok;
+}
+
+// An AES-256 key in GCM mode. On success the caller destroys `key` and closes `alg`.
+int gcmKey(const uint8_t *secret, BCRYPT_ALG_HANDLE *alg, BCRYPT_KEY_HANDLE *key) {
+    *alg = nullptr;
+    *key = nullptr;
+    if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(alg, BCRYPT_AES_ALGORITHM, nullptr, 0))) return 0;
+    if (BCRYPT_SUCCESS(BCryptSetProperty(*alg, BCRYPT_CHAINING_MODE, reinterpret_cast<PUCHAR>(const_cast<wchar_t *>(BCRYPT_CHAIN_MODE_GCM)),
+                                         sizeof(BCRYPT_CHAIN_MODE_GCM), 0)) &&
+        BCRYPT_SUCCESS(BCryptGenerateSymmetricKey(*alg, key, nullptr, 0, const_cast<PUCHAR>(secret), 32, 0))) {
+        return 1;
+    }
+    BCryptCloseAlgorithmProvider(*alg, 0);
+    *alg = nullptr;
+    return 0;
+}
+
+}  // namespace
+
+extern "C" {
+
+int mopsy_random(uint8_t *buffer, uint32_t count) {
+    if (count == 0) return 1;
+    return BCRYPT_SUCCESS(BCryptGenRandom(nullptr, buffer, count, BCRYPT_USE_SYSTEM_PREFERRED_RNG)) ? 1 : 0;
+}
+
+int mopsy_hkdf_sha256(const uint8_t *ikm, uint32_t ikm_len, const uint8_t *salt, uint32_t salt_len,
+                      const uint8_t *info, uint32_t info_len, uint8_t *out, uint32_t out_len) {
+    if (out_len == 0 || out_len > 255 * sha256Size) return 0;
+    BCRYPT_ALG_HANDLE alg = nullptr;
+    if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, BCRYPT_ALG_HANDLE_HMAC_FLAG))) return 0;
+    uint8_t zeros[sha256Size] = {0};
+    uint8_t prk[sha256Size];
+    uint8_t block[sha256Size];
+    // Extract: PRK = HMAC(salt, IKM). No salt means HashLen zero bytes (RFC 5869, 2.2).
+    int ok = hmacSha256(alg, salt_len ? salt : zeros, salt_len ? salt_len : sha256Size, ikm, ikm_len, nullptr, 0, nullptr, 0, prk);
+    // Expand: T(n) = HMAC(PRK, T(n-1) | info | n), with T(0) empty; the output is T(1) | T(2) | … cut to out_len.
+    uint32_t done = 0;
+    for (uint8_t n = 1; ok && done < out_len; n++) {
+        ok = hmacSha256(alg, prk, sha256Size, block, n == 1 ? 0 : sha256Size, info, info_len, &n, 1, block);
+        uint32_t take = out_len - done;
+        if (take > sha256Size) take = sha256Size;
+        if (ok) memcpy(out + done, block, take);
+        done += take;
+    }
+    SecureZeroMemory(prk, sizeof(prk));
+    SecureZeroMemory(block, sizeof(block));
+    BCryptCloseAlgorithmProvider(alg, 0);
+    if (!ok) SecureZeroMemory(out, out_len);
+    return ok;
+}
+
+int mopsy_aes_gcm_seal(const uint8_t *key, const uint8_t *nonce, const uint8_t *aad, uint32_t aad_len,
+                       const uint8_t *plain, uint32_t length, uint8_t *cipher, uint8_t *tag) {
+    BCRYPT_ALG_HANDLE alg;
+    BCRYPT_KEY_HANDLE handle;
+    if (!gcmKey(key, &alg, &handle)) return 0;
+    BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO mode;
+    BCRYPT_INIT_AUTH_MODE_INFO(mode);
+    mode.pbNonce = const_cast<PUCHAR>(nonce);
+    mode.cbNonce = gcmNonceSize;
+    mode.pbAuthData = aad_len ? const_cast<PUCHAR>(aad) : nullptr;
+    mode.cbAuthData = aad_len;
+    mode.pbTag = tag;
+    mode.cbTag = gcmTagSize;
+    ULONG written = 0;
+    NTSTATUS status = BCryptEncrypt(handle, const_cast<PUCHAR>(plain), length, &mode, nullptr, 0, cipher, length, &written, 0);
+    BCryptDestroyKey(handle);
+    BCryptCloseAlgorithmProvider(alg, 0);
+    return BCRYPT_SUCCESS(status) && written == length ? 1 : 0;
+}
+
+int mopsy_aes_gcm_open(const uint8_t *key, const uint8_t *nonce, const uint8_t *aad, uint32_t aad_len,
+                       const uint8_t *cipher, uint32_t length, const uint8_t *tag, uint8_t *plain) {
+    BCRYPT_ALG_HANDLE alg;
+    BCRYPT_KEY_HANDLE handle;
+    if (!gcmKey(key, &alg, &handle)) return 0;
+    BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO mode;
+    BCRYPT_INIT_AUTH_MODE_INFO(mode);
+    mode.pbNonce = const_cast<PUCHAR>(nonce);
+    mode.cbNonce = gcmNonceSize;
+    mode.pbAuthData = aad_len ? const_cast<PUCHAR>(aad) : nullptr;
+    mode.cbAuthData = aad_len;
+    mode.pbTag = const_cast<PUCHAR>(tag);
+    mode.cbTag = gcmTagSize;
+    ULONG written = 0;
+    // A tag that doesn't match fails with STATUS_AUTH_TAG_MISMATCH.
+    NTSTATUS status = BCryptDecrypt(handle, const_cast<PUCHAR>(cipher), length, &mode, nullptr, 0, plain, length, &written, 0);
+    BCryptDestroyKey(handle);
+    BCryptCloseAlgorithmProvider(alg, 0);
+    int ok = BCRYPT_SUCCESS(status) && written == length ? 1 : 0;
+    if (!ok && length) SecureZeroMemory(plain, length);
     return ok;
 }
 

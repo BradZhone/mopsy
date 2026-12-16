@@ -176,4 +176,51 @@ private func store(_ dir: URL, machine: String = "machine-a", legacy: URL? = nil
         #expect(MachineID.clean("00000000-0000-0000-0000-000000000000") == nil)
         #expect(MachineID.clean("4c4c4544-0042-3510\n") == "4c4c4544-0042-3510")
     }
+
+    /// One file, byte for byte, on every system: CryptoKit (Apple), swift-crypto (Linux) and CNG (Windows) must all
+    /// write exactly this for a fixed machine secret, salt and nonce, and read it back. Computed with CryptoKit.
+    @Test func theFileIsTheSameOnEverySystem() throws {
+        let dir = scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let expected = "4d50534b01000102030405060708090a0b0c0d0e0fa0a1a2a3a4a5a6a7a8a9aaab9818be79d69200f3f8fee0175c52"
+            + "bea09c4c251d542b932cef8a92d56ec48e314193bb8cd74ca133f8"
+        let salt = Data((0..<16).map { UInt8($0) }), nonce = Data((0..<12).map { UInt8(0xA0 + $0) })
+        var s = store(dir, machine: "mopsy cross-check machine")
+        s.random = { $0 == 16 ? salt : $0 == 12 ? nonce : nil }
+        #expect(s.save("sk-cross-check-0123456789"))
+        #expect(hex(try Data(contentsOf: s.file)) == expected)
+
+        let reader = store(dir, machine: "mopsy cross-check machine")  // normal random source
+        try unhex(expected).write(to: s.file)
+        #expect(reader.load() == "sk-cross-check-0123456789")
+        #expect(store(dir, machine: "another machine").load() == nil)
+    }
+
+    /// RFC 5869 test cases 1 and 3 (the second with no salt and no info), for the HKDF Windows builds out of HMAC.
+    @Test func hkdfMatchesTheRFC() throws {
+        let a1 = try #require(Cipher.hkdf(Data(repeating: 0x0B, count: 22), salt: Data((0x00...0x0C).map { UInt8($0) }),
+                                          info: Data((0xF0...0xF9).map { UInt8($0) }), count: 42))
+        #expect(hex(a1) == "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865")
+        let a3 = try #require(Cipher.hkdf(Data(repeating: 0x0B, count: 22), salt: Data(), info: Data(), count: 42))
+        #expect(hex(a3) == "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8")
+    }
+
+    @Test func gcmRejectsAnyChange() throws {
+        let key = Data(repeating: 7, count: 32), nonce = Data(repeating: 9, count: 12), aad = Data("header".utf8)
+        let sealed = try #require(Cipher.seal(Data("secret".utf8), key: key, nonce: nonce, aad: aad))
+        #expect(sealed.count == 12 + 6 + 16 && sealed.prefix(12) == nonce)
+        #expect(Cipher.open(sealed, key: key, aad: aad) == Data("secret".utf8))
+        #expect(Cipher.open(sealed, key: Data(repeating: 8, count: 32), aad: aad) == nil)
+        #expect(Cipher.open(sealed, key: key, aad: Data("Header".utf8)) == nil)
+        var changed = sealed; changed[14] ^= 1
+        #expect(Cipher.open(changed, key: key, aad: aad) == nil)
+        #expect(Cipher.random(16)?.count == 16 && Cipher.random(16) != Cipher.random(16))
+    }
+}
+
+private func hex(_ d: Data) -> String { d.map { String(format: "%02x", $0) }.joined() }
+private func unhex(_ s: String) -> Data {
+    var out = Data(), chars = Array(s)
+    for i in stride(from: 0, to: chars.count, by: 2) { out.append(UInt8(String(chars[i...i + 1]), radix: 16)!) }
+    return out
 }
