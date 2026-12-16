@@ -289,8 +289,9 @@ $again = WaitFor "^TRAY TASKBAR_CREATED icon=true" $from 5
 if ($again -lt 0) { Fail "the icon wasn't added again after TaskbarCreated" }
 Note "taskbar restart: $((Lines)[$again])"
 
-$stop = Start-Process -FilePath $Exe -ArgumentList "tray", "--demo", "--stop" -NoNewWindow -PassThru -Wait
+& $Exe tray --demo --stop | Out-Host
+$stopCode = $LASTEXITCODE
 if (-not $script:p.WaitForExit(8000)) { Fail "--stop didn't stop it" }
-Note "stopped: --stop exit $($stop.ExitCode), tray exit $($script:p.ExitCode)"
+Note "stopped: --stop exit $stopCode, tray exit $($script:p.ExitCode)"
 Write-Output "--- tray log"
 Get-Content $log | Where-Object { $_ -notmatch "^BUTTON " }
