@@ -14,7 +14,7 @@ jobs:
     container: swift:6.1-noble
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Show toolchain
         run: swift --version && uname -a
       # dbus-daemon for the tray's integration test and smoke test; gdbus (glib) as an independent D-Bus client.
@@ -139,7 +139,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Install GTK 4 and dpkg-dev (build), and an X server, window manager, screenshots and D-Bus (test only)
         run: |
           apt-get update -qq
@@ -227,7 +227,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: desktop-packages

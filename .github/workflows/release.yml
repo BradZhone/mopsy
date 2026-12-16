@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     container: swift:6.1-noble
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Build a self-contained CLI
         run: swift build -c release --product mopsy --static-swift-stdlib
       - name: Test
@@ -52,7 +52,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     container: swift:6.1-noble
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install GTK 4 and dpkg-dev
         run: |
           apt-get update -qq
@@ -85,7 +85,7 @@ jobs:
         with:
           swift-version: swift-6.1-release
           swift-build: 6.1-RELEASE
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Swift 6.1 can't link its runtime statically on Windows (--static-swift-stdlib is ignored there), so the
       # package carries the runtime DLLs next to mopsy.exe.
       - name: Build
@@ -110,7 +110,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           # build-app.sh numbers builds by commit count.
           fetch-depth: 0
