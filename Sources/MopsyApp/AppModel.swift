@@ -458,6 +458,26 @@ final class AppModel: ObservableObject {
         perform(ActionRequest(resourceID: r.id, action: a.id, origin: .user, confirmed: true))
     }
 
+    /// A button the assistant suggested: the same confirmation and broker as the panel's own buttons.
+    func act(suggested s: SuggestedAction, then: ((ActionOutcome) -> Void)? = nil) {
+        guard !readOnly else { return }
+        let risk = RiskTier(rawValue: s.risk) ?? .restartable
+        if risk >= .restartable {
+            let alert = NSAlert()
+            alert.alertStyle = risk == .destructive ? .critical : .warning
+            alert.messageText = tr("\(s.actionTitle)「\(s.title)」？", "\(s.actionTitle) “\(s.title)”?")
+            alert.informativeText = [s.reason.isEmpty ? nil : s.reason, s.memory > 0 ? tr("约占 \(formatBytes(s.memory))", "Uses about \(formatBytes(s.memory))") : nil,
+                                     risk == .destructive ? tr("这个操作可能丢失未保存的数据。", "This may lose unsaved data.")
+                                                          : tr("之后需要的话可以重新启动它。", "You can start it again later if you need it.")]
+                .compactMap { $0 }.joined(separator: "\n\n")
+            alert.addButton(withTitle: s.actionTitle)
+            alert.addButton(withTitle: tr("取消", "Cancel"))
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        perform(ActionRequest(resourceID: s.resourceID, action: s.action, origin: .user, confirmed: true), then: then)
+    }
+
     // MARK: Updates
 
     static var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev" }
@@ -490,22 +510,8 @@ final class AppModel: ObservableObject {
 
     // MARK: Assistant
 
-    func askAssistant(_ question: String) {
-        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !readOnly, !q.isEmpty, !assistantBusy else { return }
-        assistantBusy = true
-        assistantReply = nil
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let self else { return }
-            let text: String
-            do { text = try self.steward.ask(q).text } catch { text = "⚠ \(error)" }
-            DispatchQueue.main.async {
-                self.assistantBusy = false
-                self.assistantReply = text
-                self.lastAgentPoll = .distantPast  // show any request it just made
-            }
-        }
-    }
+    /// Shows a request the assistant just made without waiting for the next poll.
+    func pollAgentRequestsSoon() { lastAgentPoll = .distantPast }
 
     /// Memory just ran critically low: the assistant looks, acts within what agents may do, and says what it did.
     private func assistantHandlesPressure() {
@@ -514,7 +520,14 @@ final class AppModel: ObservableObject {
         DispatchQueue.global(qos: .utility).async { [weak self] in
             guard let self else { return }
             let prompt = "Memory on this Mac is running critically low right now. Look at what is using it, then do what you may to relieve it (prefer pausing low-priority registered tasks, unloading idle local models, cleaning leftovers). Report in two or three sentences what you did and what still needs the user."
-            let text = (try? self.steward.ask(prompt).text) ?? ""
+            let answer = try? self.steward.ask(prompt)
+            let text = answer?.text ?? ""
+            // Kept with the conversations, so what it did can be read back (and its suggestions pressed) later.
+            if let answer, !text.isEmpty {
+                let store = ConversationStore()
+                let c = store.start(tr("内存严重不足时自动处理", "Handled when memory ran critically low"))
+                store.append(Turn(role: .assistant, text: text, steps: answer.trail, suggestions: answer.suggestions, tokens: answer.tokens), to: c.id)
+            }
             DispatchQueue.main.async {
                 self.assistantBusy = false
                 guard !text.isEmpty else { return }

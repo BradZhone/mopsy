@@ -206,10 +206,12 @@ public final class MCPServer {
         return registry.resource(id)
     }
 
-    func status() -> [String: Any] {
+    /// `collected`: resources already gathered (the briefing's), so they aren't collected twice.
+    func status(collected: [Resource]? = nil) -> [String: Any] {
         let s = machine.stats(), paging = machine.paging()
         let risk = MemoryRisk.assess(s, uptime: machine.uptime(), paging: paging)
-        let top = machine.collect(registry, [JobsPlugin.id, AppsPlugin.id, AgentsPlugin.id, LocalModelsPlugin.id])
+        let topPlugins: Set<String> = [JobsPlugin.id, AppsPlugin.id, AgentsPlugin.id, LocalModelsPlugin.id]
+        let top = collected?.filter { topPlugins.contains($0.plugin) } ?? machine.collect(registry, topPlugins)
         var out: [String: Any] = [
             "memory_used_bytes": s.memoryUsed, "memory_total_bytes": s.totalMemory,
             "compressed_bytes": s.compressed, "swap_used_bytes": s.swapUsed, "swap_total_bytes": s.swapTotal,
@@ -256,6 +258,30 @@ public final class MCPServer {
         return ["verdict": verdict, "expected_bytes": expected, "free_bytes": free, "swap_free_bytes": swapRoom,
                 "paging_bytes_per_second": Int(paging), "risk": ["none", "high", "critical"][risk.level.rawValue],
                 "suggestions": suggestions] as [String: Any]
+    }
+
+    /// The resource and the action it offers, for the assistant's suggestion buttons; nil if either is gone.
+    public func offered(_ id: String, _ action: String) -> (resource: Resource, action: ActionDescriptor)? {
+        guard let r = find(id), let a = r.action(action) else { return nil }
+        return (r, a)
+    }
+
+    /// Left out of a briefing: on a machine that is swapping hard these take tens of seconds to collect (Docker's
+    /// API, walking cache folders, VM and service commands). The assistant asks for them when they matter.
+    public static let slowPlugins: Set<String> = [ContainersPlugin.id, DiskPlugin.id, VMsPlugin.id, DevServicesPlugin.id]
+
+    /// A compact picture of the machine for the assistant's first look: the status plus the resources that can be
+    /// acted on, leftovers and running tasks first, so a question often needs no tool round at all.
+    public func briefing(limit: Int = 30) -> [String: Any] {
+        let collected = machine.collect(registry, Set(registry.plugins.map(\.manifest.id)).subtracting(Self.slowPlugins))
+        var s = status(collected: collected)
+        func rank(_ r: Resource) -> Int { r.plugin == "leftovers" ? 0 : r.plugin == "jobs" ? 1 : 2 }
+        let ranked = collected.filter { $0.owner == .user && !$0.actions.isEmpty }
+            .sorted { rank($0) != rank($1) ? rank($0) < rank($1) : $0.cost.memory > $1.cost.memory }
+        s["resources"] = ranked.prefix(limit).map(Self.summary)
+        if ranked.count > limit { s["resources_not_shown"] = ranked.count - limit }
+        s["not_in_briefing"] = "containers, disk caches, VMs, dev services: call list_resources with that plugin"
+        return s
     }
 
     func request(_ id: String, _ action: String, reason: String?) -> [String: Any] {

@@ -16,7 +16,7 @@ public final class Steward {
     let usage: SharedList<Usage>
     let settings: () -> Settings
     let client: (Settings) -> LLMClient?
-    public static let maxRounds = 6
+    public static let maxRounds = 10
 
     /// One thing the assistant learned and keeps across conversations. The user can read and delete every entry.
     public struct Memory: Codable, Identifiable, Equatable {
@@ -31,8 +31,14 @@ public final class Steward {
     public struct Answer: Equatable {
         public let text: String
         /// Tool calls made along the way, for the transcript ("list_resources", "request_action …").
-        public let steps: [String]
+        public var steps: [String] { trail.map { $0.tool + ($0.detail.isEmpty ? "" : " " + $0.detail) } }
+        public let trail: [Step]
+        /// What it recommends the user do, as buttons.
+        public let suggestions: [SuggestedAction]
         public let tokens: Int
+        public init(text: String, trail: [Step] = [], suggestions: [SuggestedAction] = [], tokens: Int) {
+            self.text = text; self.trail = trail; self.suggestions = suggestions; self.tokens = tokens
+        }
     }
 
     public init(mcp: MCPServer = MCPServer(client: Steward.agentName), settings: @escaping () -> Settings = { Settings.load() },
@@ -45,13 +51,18 @@ public final class Steward {
         usage = SharedList(url: usageURL)
         self.client = client ?? { s in
             guard let f = LLMFormat(rawValue: s.assistantFormat), !s.assistantModel.isEmpty else { return nil }
-            return LLMClient(format: f, baseURL: s.assistantBaseURL, model: s.assistantModel, apiKey: Keychain.apiKey ?? "")
+            return LLMClient.live(format: f, baseURL: s.assistantBaseURL, model: s.assistantModel, apiKey: Keychain.apiKey ?? "")
         }
     }
 
     // MARK: Conversation
 
-    static let memoryTools: [[String: Any]] = [
+    static let ownTools: [[String: Any]] = [
+        MCPServer.tool("suggest_action", "Recommend an action to the user without doing it: it shows as a button they can press (with the usual confirmation). Use this for anything you think they should do; call it once per action, then mention it briefly in your answer.",
+                       ["id": ["type": "string", "description": "Resource id from the briefing or list_resources"],
+                        "action": ["type": "string", "description": "One of that resource's action ids"],
+                        "reason": ["type": "string", "description": "Why, in a short sentence the user will see"]], required: ["id", "action"]),
+
         MCPServer.tool("remember", "Save a short fact about this user's machine or preferences for future conversations (e.g. \"cg-index runs every night and matters\"). Keep it under 200 characters.",
                        ["text": ["type": "string"]], required: ["text"]),
         MCPServer.tool("forget", "Delete a saved memory by id.", ["id": ["type": "string"]], required: ["id"]),
@@ -65,7 +76,7 @@ public final class Steward {
     static let machine = "Linux machine", approvals = "Mopsy's tray icon (mopsy tray), or the panel (mopsy panel) on a server"
     #endif
 
-    func systemPrompt(_ s: Settings) -> String {
+    func systemPrompt(_ s: Settings, briefing: String? = nil) -> String {
         let mems = memory.all.map { "- [\($0.id)] \($0.text)" }.joined(separator: "\n")
         let lang = "Reply in \(L10n.current.englishName)."
         let autonomy = ["only look; every action needs the user's approval",
@@ -73,18 +84,35 @@ public final class Steward {
                         "also end leftovers and stop services on your own; destructive actions always need approval"][min(max(s.agentAutonomy, 0), 2)]
         return """
         You are Mopsy's assistant, running on the user's \(Self.machine). Mopsy shows why the computer is slow (memory, swap, paging) \
-        and safely cleans up leftover processes. Use the tools to look before you answer; never guess numbers.
-        You may \(autonomy). When request_action returns "pending", tell the user it is waiting for their approval \
-        in \(Self.approvals). Never claim something was done unless the tool said so.
-        Prefer reversible steps (pause, unload) over ending things. Running tasks the user started are not leftovers.
-        Be brief: a few sentences or a short list. \(lang)
+        and safely cleans up leftover processes. You are a calm, concrete resource steward: say what is going on, what matters, \
+        and what to do about it.
+        - The briefing below is the machine right now. Answer from it when it is enough; call tools only for more detail \
+        (explain, list_resources with a plugin) or after something changed. Never guess numbers.
+        - Recommend actions with suggest_action (they become buttons for the user) instead of only describing them. \
+        Use request_action only when the user asked you to do something, or for steps you may take on your own: you may \(autonomy). \
+        When request_action returns "pending", say it is waiting for their approval in \(Self.approvals). Never claim \
+        something was done unless the tool said so.
+        - Prefer reversible steps (pause, unload) over ending things. Running tasks the user started are not leftovers; \
+        apps they have open are theirs to quit.
+        - Lead with the answer in a sentence or two, then a short Markdown list if it helps. Use the names the user sees \
+        (the resource titles), not ids. \(lang)
         \(s.assistantNotes.isEmpty ? "" : "The user's standing instructions:\n" + s.assistantNotes + "\n")\
-        \(mems.isEmpty ? "" : "What you remember about this user:\n" + mems)
+        \(mems.isEmpty ? "" : "What you remember about this user:\n" + mems + "\n")\
+        \(briefing.map { "Briefing (collected just now):\n" + $0 } ?? "")
         """
     }
 
-    /// Runs one request (a question from the user, or an automatic trigger) to completion.
-    public func ask(_ question: String, history: [ChatMessage] = []) throws -> Answer {
+    /// The briefing as compact JSON, redacted like every tool result.
+    func briefingText() -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: mcp.briefing(), options: [.sortedKeys]) else { return "" }
+        return Redactor.redact(String(decoding: data, as: UTF8.self))
+    }
+
+    /// Runs one request (a question from the user, or an automatic trigger) to completion. `history` is the
+    /// conversation so far; `onStep` hears each tool call as it starts; `isCancelled` is checked between rounds.
+    /// `onText` hears the current round's text as it streams in ("" when a new round starts).
+    public func ask(_ question: String, history: [ChatMessage] = [], onStep: ((Step) -> Void)? = nil,
+                    onText: ((String) -> Void)? = nil, isCancelled: () -> Bool = { false }) throws -> Answer {
         let s = settings()
         #if os(macOS)
         guard s.assistantEnabled else { throw LLMError(tr("助手没有开启。在设置 → AI 里接入你自己的模型。", "The assistant is off. Connect your own model in Settings → AI.")) }
@@ -92,24 +120,58 @@ public final class Steward {
         guard s.assistantEnabled else { throw LLMError(tr("助手没有开启。用 mopsy config 接入你自己的模型：assistant.base-url、assistant.model、assistant.enabled on，Key 用 mopsy ask --set-key 保存。", "The assistant is off. Connect your own model with mopsy config: assistant.base-url, assistant.model, then assistant.enabled on; store the key with mopsy ask --set-key.")) }
         #endif
         guard let llm = client(s) else { throw LLMError(tr("还没有配置模型。", "No model is configured yet.")) }
-        let tools = MCPServer.tools + Self.memoryTools
+        guard tokensLeft(s) > 0 else {
+            return Answer(text: tr("今天的 token 预算已经用完，明天再继续，或在设置里调高（命令行：mopsy config assistant.daily-tokens 1m）。", "Today’s token budget is spent. Try again tomorrow, or raise it in Settings (or: mopsy config assistant.daily-tokens 1m)."), tokens: 0)
+        }
+        onStep?(Step(tool: "briefing", detail: ""))
+        let system = systemPrompt(s, briefing: briefingText())
+        let tools = MCPServer.tools + Self.ownTools
         var messages = history + [ChatMessage(role: .user, text: question)]
-        var steps: [String] = [], spent = 0
+        var trail: [Step] = [], suggestions: [SuggestedAction] = [], spent = 0
         for _ in 0..<Self.maxRounds {
+            if isCancelled() { return Answer(text: tr("已停止。", "Stopped."), trail: trail, suggestions: suggestions, tokens: spent) }
             guard tokensLeft(s) > 0 else {
-                return Answer(text: tr("今天的 token 预算已经用完，明天再继续，或在设置里调高（命令行：mopsy config assistant.daily-tokens 1m）。", "Today’s token budget is spent. Try again tomorrow, or raise it in Settings (or: mopsy config assistant.daily-tokens 1m)."), steps: steps, tokens: spent)
+                return Answer(text: tr("今天的 token 预算已经用完，明天再继续，或在设置里调高（命令行：mopsy config assistant.daily-tokens 1m）。", "Today’s token budget is spent. Try again tomorrow, or raise it in Settings (or: mopsy config assistant.daily-tokens 1m)."), trail: trail, suggestions: suggestions, tokens: spent)
             }
-            let reply = try llm.send(system: systemPrompt(s), messages: messages, tools: tools)
+            onText?("")
+            let reply = try llm.send(system: system, messages: messages, tools: tools, onText: onText)
             spent += reply.tokens
             record(tokens: reply.tokens)
             messages.append(ChatMessage(role: .assistant, text: reply.text, toolCalls: reply.toolCalls))
-            if reply.toolCalls.isEmpty { return Answer(text: reply.text, steps: steps, tokens: spent) }
+            if reply.toolCalls.isEmpty { return Answer(text: reply.text, trail: trail, suggestions: suggestions, tokens: spent) }
             for call in reply.toolCalls {
-                steps.append(call.name + (call.arguments == "{}" ? "" : " " + call.arguments))
-                messages.append(ChatMessage(role: .tool, text: Redactor.redact(run(call)), toolCallID: call.id))
+                let step = Step(tool: call.name, detail: Self.shortArguments(call.arguments))
+                trail.append(step)
+                onStep?(step)
+                if call.name == "suggest_action" {
+                    let (result, suggestion) = suggest(call)
+                    if let suggestion, !suggestions.contains(where: { $0.id == suggestion.id }) { suggestions.append(suggestion) }
+                    messages.append(ChatMessage(role: .tool, text: result, toolCallID: call.id))
+                } else {
+                    messages.append(ChatMessage(role: .tool, text: Redactor.redact(run(call)), toolCallID: call.id))
+                }
             }
         }
-        return Answer(text: tr("我查了很多步还没得出结论，先停在这里。", "I took many steps without reaching an answer, so I stopped here."), steps: steps, tokens: spent)
+        return Answer(text: tr("我查了很多步还没得出结论，先停在这里。", "I took many steps without reaching an answer, so I stopped here."), trail: trail, suggestions: suggestions, tokens: spent)
+    }
+
+    /// `{"plugin":"leftovers"}` → `plugin: leftovers`, cut to fit one line.
+    static func shortArguments(_ json: String) -> String {
+        guard let o = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any], !o.isEmpty else { return "" }
+        let text = o.keys.sorted().map { "\($0): \(o[$0]!)" }.joined(separator: ", ")
+        return text.count > 120 ? String(text.prefix(119)) + "…" : text
+    }
+
+    /// Turns a suggest_action call into a button, if the resource still offers that action.
+    func suggest(_ call: ToolCall) -> (String, SuggestedAction?) {
+        let args = (try? JSONSerialization.jsonObject(with: Data(call.arguments.utf8)) as? [String: Any]) ?? [:]
+        guard let id = args["id"] as? String, let action = args["action"] as? String else { return (#"{"error":"id and action are required"}"#, nil) }
+        guard let (r, a) = mcp.offered(id, action) else {
+            return (#"{"error":"That resource or action isn't available; check the briefing or list_resources."}"#, nil)
+        }
+        let s = SuggestedAction(resourceID: r.id, action: a.id, title: r.title, actionTitle: a.title,
+                                reason: (args["reason"] as? String) ?? "", risk: a.risk.rawValue, memory: r.cost.memory)
+        return (#"{"shown":true}"#, s)
     }
 
     /// Runs one tool and returns its JSON (or an error message) for the model.

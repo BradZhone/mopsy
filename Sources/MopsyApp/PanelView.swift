@@ -5,6 +5,7 @@ import MopsyCore
 struct PanelView: View {
     @ObservedObject var model: AppModel
     let openSettings: (AppModel.SettingsTab?) -> Void
+    var openAssistant: (String?) -> Void = { _ in }
     let quit: () -> Void
     @State private var expanded: String?
     @State private var showAllInfo = ProcessInfo.processInfo.environment["MOPSY_EXPAND_INFO"] == "1"
@@ -27,7 +28,7 @@ struct PanelView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     let risk = model.memoryRisk
                     if model.settings.assistantEnabled {
-                        AskBox(model: model).padding([.horizontal, .top], 12)
+                        AskBox(model: model, open: openAssistant).padding([.horizontal, .top], 12)
                     }
                     if !model.agentRequests.isEmpty {
                         AgentRequestsSection(requests: model.agentRequests, approve: { model.approve($0) }, deny: { model.deny($0) })
@@ -378,9 +379,10 @@ struct PluginSection: View {
 
 // MARK: - Agents
 
-/// "Ask Mopsy": one question to the built-in assistant, and its answer.
+/// "Ask Mopsy": a question here opens the assistant's window and continues there, with the conversation so far.
 private struct AskBox: View {
     @ObservedObject var model: AppModel
+    let open: (String?) -> Void
     @State private var question = ""
 
     var body: some View {
@@ -389,10 +391,12 @@ private struct AskBox: View {
                 Image(systemName: "sparkles").foregroundStyle(.tint)
                 TextField(tr("问 Mopsy：为什么卡？能腾出多少内存？", "Ask Mopsy: why is it slow? what can I free?"), text: $question)
                     .textFieldStyle(.roundedBorder)
-                    .onSubmit { model.askAssistant(question); question = "" }
-                if model.assistantBusy { ProgressView().controlSize(.small) }
+                    .onSubmit { let q = question; question = ""; open(q) }
+                Button { open(nil) } label: { Image(systemName: "bubble.left.and.bubble.right") }
+                    .buttonStyle(.borderless).help(tr("打开对话窗口", "Open the chat window"))
             }
             if let reply = model.assistantReply {
+                // What the assistant did on its own when memory ran low.
                 Text(reply).font(.system(size: 12)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -400,7 +404,7 @@ private struct AskBox: View {
 }
 
 /// Actions agents asked for over MCP that need the user. Approving runs it as the user's own action.
-private struct AgentRequestsSection: View {
+struct AgentRequestsSection: View {
     let requests: [PendingAction]
     let approve: (PendingAction) -> Void
     let deny: (PendingAction) -> Void

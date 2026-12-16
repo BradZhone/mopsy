@@ -52,10 +52,20 @@ public struct LLMClient {
     public let apiKey: String
     /// Sends a request and returns (HTTP status, body). Injectable for tests.
     public typealias Transport = (URLRequest) throws -> (Int, Data)
+    /// Sends a request and hands each chunk of the body over as it arrives; returns the HTTP status.
+    public typealias StreamTransport = (URLRequest, @escaping (Data) -> Void) throws -> Int
     let transport: Transport
+    let streamTransport: StreamTransport?
 
-    public init(format: LLMFormat, baseURL: String, model: String, apiKey: String, transport: @escaping Transport = LLMClient.urlSession) {
+    public init(format: LLMFormat, baseURL: String, model: String, apiKey: String, transport: @escaping Transport = LLMClient.urlSession,
+                streamTransport: StreamTransport? = nil) {
         self.format = format; self.baseURL = baseURL; self.model = model; self.apiKey = apiKey; self.transport = transport
+        self.streamTransport = streamTransport
+    }
+
+    /// The live client: streams when it can.
+    public static func live(format: LLMFormat, baseURL: String, model: String, apiKey: String) -> LLMClient {
+        LLMClient(format: format, baseURL: baseURL, model: model, apiKey: apiKey, transport: urlSession, streamTransport: urlSessionStream)
     }
 
     /// `base` is what the user typed: "https://api.openai.com/v1", "http://localhost:11434/v1", "https://api.anthropic.com".
@@ -80,12 +90,17 @@ public struct LLMClient {
     }
 
     /// Tools in MCP's shape (name, description, inputSchema), converted per format.
-    public func request(system: String, messages: [ChatMessage], tools: [[String: Any]], maxTokens: Int = 1200) throws -> URLRequest {
+    public func request(system: String, messages: [ChatMessage], tools: [[String: Any]], maxTokens: Int = 2000, stream: Bool = false) throws -> URLRequest {
         guard let url = endpoint else { throw LLMError("Invalid base URL") }
         var req = URLRequest(url: url, timeoutInterval: 90)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         var body: [String: Any] = ["model": model, "max_tokens": maxTokens]
+        if stream {
+            body["stream"] = true
+            // Usage arrives in the last event only when asked for, and the daily budget needs it.
+            if format == .openai { body["stream_options"] = ["include_usage": true] }
+        }
         switch format {
         case .openai:
             if !apiKey.isEmpty { req.setValue("Bearer " + apiKey, forHTTPHeaderField: "Authorization") }
@@ -166,13 +181,59 @@ public struct LLMClient {
         }
     }
 
-    public func send(system: String, messages: [ChatMessage], tools: [[String: Any]]) throws -> LLMReply {
+    /// `onText` hears the reply's text so far as it streams in. Endpoints that refuse streaming get the plain request.
+    public func send(system: String, messages: [ChatMessage], tools: [[String: Any]], onText: ((String) -> Void)? = nil) throws -> LLMReply {
+        if let onText, let streamTransport {
+            var parser = StreamParser(format: format)
+            var raw = Data()
+            let status = try streamTransport(try request(system: system, messages: messages, tools: tools, stream: true)) { chunk in
+                raw.append(chunk)
+                if parser.feed(chunk) { onText(parser.text) }
+            }
+            if (200..<300).contains(status) {
+                if let e = parser.error { throw LLMError(e) }
+                // A gateway that ignores "stream" answers with the usual JSON.
+                return parser.sawEvents ? parser.reply : try parse(raw)
+            }
+            // 400 and friends: maybe the gateway doesn't stream (or doesn't know stream_options); ask once more plainly.
+            if !(400..<500).contains(status) || status == 401 || status == 403 {
+                let detail = (try? parse(raw)).map { _ in "" } ?? String(decoding: raw.prefix(300), as: UTF8.self)
+                throw LLMError("HTTP \(status)" + (detail.isEmpty ? "" : ": " + detail))
+            }
+        }
         let (status, data) = try transport(try request(system: system, messages: messages, tools: tools))
         guard (200..<300).contains(status) else {
             let detail = (try? parse(data)).map { _ in "" } ?? String(decoding: data.prefix(300), as: UTF8.self)
             throw LLMError("HTTP \(status)" + (detail.isEmpty ? "" : ": " + detail))
         }
         return try parse(data)
+    }
+
+    public static let urlSessionStream: StreamTransport = { req, onData in
+        final class Receiver: NSObject, URLSessionDataDelegate {
+            let onData: (Data) -> Void
+            var status = 0
+            var failure: Error?
+            let done = DispatchSemaphore(value: 0)
+            init(_ onData: @escaping (Data) -> Void) { self.onData = onData }
+            func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                            completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+                status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                completionHandler(.allow)
+            }
+            func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) { onData(data) }
+            func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+                failure = error
+                done.signal()
+            }
+        }
+        let r = Receiver(onData)
+        let session = URLSession(configuration: .ephemeral, delegate: r, delegateQueue: nil)
+        session.dataTask(with: req).resume()
+        r.done.wait()
+        session.finishTasksAndInvalidate()
+        if let failure = r.failure { throw failure }
+        return r.status
     }
 
     public static let urlSession: Transport = { req in
@@ -185,5 +246,78 @@ public struct LLMClient {
         }.resume()
         done.wait()
         return try result.get()
+    }
+}
+
+/// Server-sent events from either format, turned into the same reply a plain request gives: text, tool calls, tokens.
+struct StreamParser {
+    let format: LLMFormat
+    private var buffer = Data()
+    private(set) var text = ""
+    private(set) var sawEvents = false
+    private(set) var error: String?
+    private var tokens = 0
+    /// Tool calls being assembled: OpenAI by index, Anthropic by content block index.
+    private var calls: [Int: (id: String, name: String, args: String)] = [:]
+
+    init(format: LLMFormat) { self.format = format }
+
+    var reply: LLMReply {
+        let ordered = calls.keys.sorted().compactMap { calls[$0] }.filter { !$0.name.isEmpty }
+        return LLMReply(text: text, toolCalls: ordered.map { ToolCall(id: $0.id.isEmpty ? UUID().uuidString : $0.id, name: $0.name, arguments: $0.args.isEmpty ? "{}" : $0.args) },
+                        tokens: tokens)
+    }
+
+    /// Takes the next chunk; true when the text grew.
+    mutating func feed(_ chunk: Data) -> Bool {
+        buffer.append(chunk)
+        let before = text.count
+        while let nl = buffer.firstIndex(of: 0x0A) {
+            let line = String(decoding: buffer[buffer.startIndex..<nl], as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
+            buffer.removeSubrange(buffer.startIndex...nl)
+            guard line.hasPrefix("data:") else { continue }
+            let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+            if payload == "[DONE]" { sawEvents = true; continue }
+            guard let o = (try? JSONSerialization.jsonObject(with: Data(payload.utf8))) as? [String: Any] else { continue }
+            sawEvents = true
+            handle(o)
+        }
+        return text.count != before
+    }
+
+    private mutating func handle(_ o: [String: Any]) {
+        if let e = o["error"] as? [String: Any] { error = e["message"] as? String ?? "Error from the model provider"; return }
+        switch format {
+        case .openai:
+            if let u = o["usage"] as? [String: Any], let t = u["total_tokens"] as? Int { tokens = t }
+            guard let delta = ((o["choices"] as? [[String: Any]])?.first)?["delta"] as? [String: Any] else { return }
+            if let t = delta["content"] as? String { text += t }
+            for c in delta["tool_calls"] as? [[String: Any]] ?? [] {
+                let i = c["index"] as? Int ?? 0
+                var call = calls[i] ?? ("", "", "")
+                if let id = c["id"] as? String { call.id = id }
+                if let f = c["function"] as? [String: Any] {
+                    if let n = f["name"] as? String { call.name += n }
+                    if let a = f["arguments"] as? String { call.args += a }
+                }
+                calls[i] = call
+            }
+        case .anthropic:
+            switch o["type"] as? String {
+            case "message_start":
+                tokens += ((o["message"] as? [String: Any])?["usage"] as? [String: Any])?["input_tokens"] as? Int ?? 0
+            case "content_block_start":
+                if let b = o["content_block"] as? [String: Any], b["type"] as? String == "tool_use" {
+                    calls[o["index"] as? Int ?? calls.count] = (b["id"] as? String ?? "", b["name"] as? String ?? "", "")
+                }
+            case "content_block_delta":
+                guard let d = o["delta"] as? [String: Any] else { return }
+                if let t = d["text"] as? String { text += t }
+                if let j = d["partial_json"] as? String, let i = o["index"] as? Int, var call = calls[i] { call.args += j; calls[i] = call }
+            case "message_delta":
+                tokens += (o["usage"] as? [String: Any])?["output_tokens"] as? Int ?? 0
+            default: break
+            }
+        }
     }
 }

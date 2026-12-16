@@ -118,3 +118,60 @@ private func body(_ r: URLRequest) -> [String: Any] { try! JSONSerialization.jso
         #expect(s.contains("<email>") && !s.contains("alice"))
     }
 }
+
+@Suite struct StreamingTests {
+    private func events(_ objects: [[String: Any]]) -> Data {
+        let lines = objects.map { "data: " + String(decoding: try! JSONSerialization.data(withJSONObject: $0), as: UTF8.self) + "\n\n" }
+        return Data((lines.joined() + "data: [DONE]\n\n").utf8)
+    }
+
+    @Test func openAIChunksBecomeTheSameReply() throws {
+        let body = events([
+            ["choices": [["delta": ["content": "Pausing "]]]],
+            ["choices": [["delta": ["content": "helps."]]]],
+            ["choices": [["delta": ["tool_calls": [["index": 0, "id": "c1", "function": ["name": "suggest_action", "arguments": #"{"id":"#]]]]]]],
+            ["choices": [["delta": ["tool_calls": [["index": 0, "function": ["arguments": #""jobs:1","action":"pause"}"#]]]]]]],
+            ["choices": [], "usage": ["total_tokens": 42]],
+        ])
+        var seen: [String] = []
+        let client = LLMClient(format: .openai, baseURL: "http://x/v1", model: "m", apiKey: "", transport: { _ in throw LLMError("not streamed") },
+                               streamTransport: { req, onData in
+            #expect((try! JSONSerialization.jsonObject(with: req.httpBody!) as! [String: Any])["stream"] as? Bool == true)
+            // In awkward pieces, as the network delivers them.
+            var rest = body[...]
+            while !rest.isEmpty { let n = min(37, rest.count); onData(Data(rest.prefix(n))); rest = rest.dropFirst(n) }
+            return 200
+        })
+        let r = try client.send(system: "s", messages: [ChatMessage(role: .user, text: "q")], tools: [], onText: { seen.append($0) })
+        #expect(r.text == "Pausing helps." && r.tokens == 42)
+        #expect(r.toolCalls == [ToolCall(id: "c1", name: "suggest_action", arguments: #"{"id":"jobs:1","action":"pause"}"#)])
+        #expect(seen.last == "Pausing helps.")
+    }
+
+    @Test func anthropicEventsBecomeTheSameReply() throws {
+        let body = events([
+            ["type": "message_start", "message": ["usage": ["input_tokens": 30]]],
+            ["type": "content_block_start", "index": 0, "content_block": ["type": "text", "text": ""]],
+            ["type": "content_block_delta", "index": 0, "delta": ["type": "text_delta", "text": "Looking."]],
+            ["type": "content_block_start", "index": 1, "content_block": ["type": "tool_use", "id": "t1", "name": "status", "input": [String: Any]()]],
+            ["type": "content_block_delta", "index": 1, "delta": ["type": "input_json_delta", "partial_json": "{}"]],
+            ["type": "message_delta", "usage": ["output_tokens": 12]],
+        ])
+        let client = LLMClient(format: .anthropic, baseURL: "https://api.anthropic.com", model: "m", apiKey: "k", transport: { _ in throw LLMError("not streamed") },
+                               streamTransport: { _, onData in onData(body); return 200 })
+        let r = try client.send(system: "s", messages: [ChatMessage(role: .user, text: "q")], tools: [], onText: { _ in })
+        #expect(r.text == "Looking." && r.tokens == 42 && r.toolCalls == [ToolCall(id: "t1", name: "status", arguments: "{}")])
+    }
+
+    @Test func aGatewayThatDoesntStreamStillAnswers() throws {
+        let plain = try JSONSerialization.data(withJSONObject: ["choices": [["message": ["content": "ok"]]], "usage": ["total_tokens": 3]])
+        // It ignores "stream" and sends the usual JSON…
+        let ignores = LLMClient(format: .openai, baseURL: "http://x/v1", model: "m", apiKey: "", transport: { _ in throw LLMError("no second request") },
+                                streamTransport: { _, onData in onData(plain); return 200 })
+        #expect(try ignores.send(system: "s", messages: [], tools: [], onText: { _ in }).text == "ok")
+        // …or refuses it, and the plain request follows.
+        let refuses = LLMClient(format: .openai, baseURL: "http://x/v1", model: "m", apiKey: "", transport: { _ in (200, plain) },
+                                streamTransport: { _, onData in onData(Data(#"{"error":{"message":"stream not supported"}}"#.utf8)); return 400 })
+        #expect(try refuses.send(system: "s", messages: [], tools: [], onText: { _ in }).text == "ok")
+    }
+}

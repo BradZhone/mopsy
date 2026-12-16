@@ -3,6 +3,7 @@ import Testing
 @testable import MopsyKit
 @testable import MopsyMCP
 @testable import MopsyCore
+@testable import MopsySteward
 
 /// A plugin with two resources and no side effects.
 private final class Toy: ResourcePlugin {
@@ -154,5 +155,62 @@ private func tool(_ mcp: MCPServer, _ name: String, _ args: [String: Any] = [:])
         #expect(moved.components(separatedBy: "[mcp_servers.mopsy]").count == 2)
         #expect(moved.contains("command = \"/opt/mopsy\"") && !moved.contains(exe))
         #expect(MCPInstall.mergeCodexTOML("", exe: #"C:\Users\demo\mopsy.exe"#)!.contains(#"command = "C:\\Users\\demo\\mopsy.exe""#))
+    }
+}
+
+@Suite struct AssistantConversationTests {
+    private func settings() -> Settings { var s = Settings(); s.assistantEnabled = true; s.assistantModel = "m"; return s }
+
+    @Test func suggestionsBecomeButtonsAndTheBriefingSavesARound() throws {
+        let (mcp, _) = server()
+        let s = settings()
+        var requests: [[String: Any]] = []
+        let transport: LLMClient.Transport = { req in
+            requests.append(try! JSONSerialization.jsonObject(with: req.httpBody!) as! [String: Any])
+            if requests.count == 1 {
+                return (200, try! JSONSerialization.data(withJSONObject: ["choices": [["message": ["tool_calls": [
+                    ["id": "1", "type": "function", "function": ["name": "suggest_action", "arguments": #"{"id":"toy:a","action":"end","reason":"idle for days"}"#]],
+                    ["id": "2", "type": "function", "function": ["name": "suggest_action", "arguments": #"{"id":"toy:gone","action":"end"}"#]]]]]],
+                    "usage": ["total_tokens": 10]]))
+            }
+            return (200, try! JSONSerialization.data(withJSONObject: ["choices": [["message": ["content": "End leftover a."]]], "usage": ["total_tokens": 5]]))
+        }
+        let steward = Steward(mcp: mcp, settings: { s }, memoryURL: nil, usageURL: nil,
+                              client: { _ in LLMClient(format: .openai, baseURL: "http://x/v1", model: "m", apiKey: "", transport: transport) })
+        var seen: [String] = []
+        let a = try steward.ask("what can I free?", history: [ChatMessage(role: .user, text: "earlier"), ChatMessage(role: .assistant, text: "before")],
+                                onStep: { seen.append($0.tool) })
+        #expect(a.text == "End leftover a." && a.tokens == 15)
+        #expect(seen == ["briefing", "suggest_action", "suggest_action"])
+        #expect(a.suggestions.count == 1)
+        #expect(a.suggestions.first?.title == "leftover a" && a.suggestions.first?.actionTitle == "End" && a.suggestions.first?.reason == "idle for days")
+        // The briefing is in the system prompt, and the conversation so far comes before the question.
+        let msgs = try #require(requests.first?["messages"] as? [[String: Any]])
+        #expect((msgs.first?["content"] as? String)?.contains("leftover a") == true)
+        #expect(msgs.dropFirst().compactMap { $0["content"] as? String } == ["earlier", "before", "what can I free?"])
+    }
+
+    @Test func stopsBetweenRoundsWhenCancelled() throws {
+        let (mcp, _) = server()
+        let s = settings()
+        let steward = Steward(mcp: mcp, settings: { s }, memoryURL: nil, usageURL: nil,
+                              client: { _ in LLMClient(format: .openai, baseURL: "http://x/v1", model: "m", apiKey: "", transport: { _ in throw LLMError("must not be called") }) })
+        #expect(try steward.ask("hi", isCancelled: { true }).tokens == 0)
+    }
+
+    @Test func conversationsKeepContextWithoutErrorsOrToolOutput() {
+        let store = ConversationStore(url: nil)
+        let c = store.start("  why is it slow?\n")
+        #expect(c.title == "why is it slow?")
+        store.append(Turn(role: .user, text: "why is it slow?"), to: c.id)
+        store.append(Turn(role: .assistant, text: "", error: "HTTP 500"), to: c.id)
+        store.append(Turn(role: .assistant, text: "Paging hard.", steps: [Step(tool: "status", detail: "")]), to: c.id)
+        let saved = try! #require(store.get(c.id))
+        #expect(saved.history == [ChatMessage(role: .user, text: "why is it slow?"), ChatMessage(role: .assistant, text: "Paging hard.")])
+        for i in 0..<(ConversationStore.maxTurns + 5) { store.append(Turn(role: .user, text: "\(i)"), to: c.id) }
+        #expect(store.get(c.id)?.turns.count == ConversationStore.maxTurns)
+        #expect(store.get(c.id)!.history.count == Conversation.contextTurns)
+        store.delete(c.id)
+        #expect(store.all.isEmpty)
     }
 }

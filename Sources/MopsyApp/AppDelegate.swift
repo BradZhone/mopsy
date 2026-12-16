@@ -9,6 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private let notifier = Notifier()
     private var settingsWindow: NSWindow?
     private var welcomeWindow: NSWindow?
+    private var assistantWindow: NSWindow?
+    /// Made on first use; its conversations live on disk, so closing the window loses nothing.
+    private lazy var assistant = AssistantModel(app: model)
     /// Same panel as the popover, in a normal window: for when the menu bar icon is hidden behind the notch.
     private var panelWindow: NSPanel?
     private var lastTitle = ""
@@ -148,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// closed, and that redraw was most of the app's idle CPU. So the panel's view exists only while it is shown.
     private func makePanelHost() -> NSHostingController<PanelView> {
         let host = NSHostingController(rootView: PanelView(model: model, openSettings: { [weak self] tab in self?.openSettings(tab) },
+                                                           openAssistant: { [weak self] q in self?.openAssistant(q) },
                                                            quit: { NSApp.terminate(nil) }))
         if #available(macOS 13.0, *) { host.sizingOptions = .preferredContentSize }
         return host
@@ -163,6 +167,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             DispatchQueue.main.async { w.contentViewController = nil }
             model.panelVisible = popover.isShown
         } else if let w = notification.object as? NSWindow, w === settingsWindow {
+            DispatchQueue.main.async { w.contentViewController = nil }
+        } else if let w = notification.object as? NSWindow, w === assistantWindow {
+            // Like the panel: no view (and no redraws) while it is closed.
             DispatchQueue.main.async { w.contentViewController = nil }
         } else if let w = notification.object as? NSWindow, w === welcomeWindow {
             if !model.settings.onboarded { model.settings.onboarded = true }
@@ -212,6 +219,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if popover.contentViewController == nil { popover.contentViewController = makePanelHost() }
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    /// The assistant's window; a question from the panel starts or continues the selected conversation there.
+    private func openAssistant(_ question: String?) {
+        popover.performClose(nil)
+        let makeView = { [unowned self] in
+            NSHostingController(rootView: AssistantView(model: assistant, app: model, openSettings: { [weak self] in self?.openSettings(.assistant) }))
+        }
+        if assistantWindow == nil {
+            let w = NSWindow(contentViewController: makeView())
+            w.title = tr("Mopsy 助手", "Mopsy Assistant")
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            w.setContentSize(NSSize(width: 820, height: 600))
+            w.isReleasedWhenClosed = false
+            w.delegate = self
+            w.setFrameAutosaveName("MopsyAssistant")
+            if w.frame.origin == .zero { w.center() }
+            assistantWindow = w
+        } else if assistantWindow?.contentViewController == nil {
+            let size = assistantWindow!.contentLayoutRect.size
+            assistantWindow?.contentViewController = makeView()
+            assistantWindow?.setContentSize(size)
+        }
+        assistant.reload()
+        if let q = question?.trimmingCharacters(in: .whitespacesAndNewlines), !q.isEmpty {
+            // A question from the panel continues a recent conversation, or starts a new one.
+            if let c = assistant.current, Date().timeIntervalSince(c.updated) > 30 * 60 { assistant.newChat() }
+            assistant.ask(q)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        assistantWindow?.makeKeyAndOrderFront(nil)
     }
 
     /// Nil keeps the tab the user last looked at, as Settings windows on the Mac do.

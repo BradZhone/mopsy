@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import MopsyCore
+import MopsySteward
 
 /// `MopsyApp --snapshot DIR [dark] [--demo]`: renders the panel and each settings tab to PNGs, then exits.
 /// Live data by default; `--demo` uses the made-up machine in `Demo`, for pictures that get published.
@@ -22,12 +23,56 @@ enum Snapshot {
                 render(SettingsView(model: model, notifier: Notifier(readOnly: true)), width: 720, height: tab == .general ? 860 : tab == .rules ? 1450 : tab == .plugins ? 1250 : tab == .assistant ? 1500 : tab == .alerts ? 720 : tab == .servers ? 640 : 600,
                        to: dir.appendingPathComponent("settings-\(name)\(suffix).png"))
             }
+            let assistant = AssistantModel(app: model, store: demoConversations())
+            var on = model.settings
+            on.assistantEnabled = true
+            model.settings = on
+            render(AssistantView(model: assistant, app: model, openSettings: {})
+                .background(Color(nsColor: .windowBackgroundColor)), width: 860, height: 640, to: dir.appendingPathComponent("assistant\(suffix).png"))
             render(OnboardingView(model: model, notifier: Notifier(readOnly: true), done: {})
                 .background(Color(nsColor: .windowBackgroundColor)), width: 520, to: dir.appendingPathComponent("welcome\(suffix).png"))
             renderMenuBarIcons(to: dir.appendingPathComponent("menubar\(suffix).png"), dark: dark)
             renderLogo(to: dir.appendingPathComponent("logo\(suffix).png"), dark: dark)
             exit(0)
         }
+    }
+
+    /// A made-up conversation for the assistant's picture, kept in memory only.
+    static func demoConversations() -> ConversationStore {
+        let store = ConversationStore(url: nil)
+        let older = store.start(tr("我的 AI agent 们在跑什么？", "What are my AI agents running?"))
+        store.append(Turn(role: .user, text: tr("我的 AI agent 们在跑什么？", "What are my AI agents running?"), at: Date().addingTimeInterval(-7200)), to: older.id)
+        let c = store.start(tr("为什么卡？", "Why is it slow?"))
+        store.append(Turn(role: .user, text: tr("为什么卡？能腾出多少内存？", "Why is it slow? How much memory can I free?")), to: c.id)
+        let text = tr("""
+        **内存快满了，系统在频繁换页（每秒 24M），所以会卡。** 16G 用了 14G，swap 也用了 5.6G。
+        
+        能腾出来的主要有三块：
+        - **webpack --mode production** 正在跑，占 4.3G、CPU 182%。是你自己的构建，建议先**暂停**，等内存缓下来再继续，进度不会丢。
+        - 三个残留进程约 **2.6G**：`next dev`（两天没有连接）、`playwright-mcp`（启动它的 Claude Code 会话已经结束）、`vitest --watch`。
+        - 闲着的本地模型 **qwen3:8b** 占 5.2G，卸载后下次用会自动再加载。
+        
+        下面的按钮点了才会执行，结束进程前会再问你一次。
+        """, """
+        **Memory is nearly full and the system is paging hard (24M/s), which is why it lags.** 14G of 16G is used, plus 5.6G of swap.
+        
+        Three things would free most of it:
+        - **webpack --mode production** is running at 4.3G and 182% CPU. It's your own build, so **pause** it until memory settles; it keeps its progress.
+        - Three leftovers hold about **2.6G**: `next dev` (no connections for two days), `playwright-mcp` (the Claude Code session that started it has ended) and `vitest --watch`.
+        - The idle local model **qwen3:8b** holds 5.2G; unloading it is fine, it loads again next time it's used.
+        
+        Nothing runs until you press a button below, and ending a process asks once more.
+        """)
+        store.append(Turn(role: .assistant, text: text, steps: [Step(tool: "briefing", detail: ""), Step(tool: "explain", detail: "id: leftovers:52877")],
+                          suggestions: [
+                            SuggestedAction(resourceID: "jobs:demo", action: "pause", title: "webpack --mode production", actionTitle: tr("暂停", "Pause"),
+                                            reason: tr("你自己的构建，暂停不丢进度", "Your own build; pausing keeps its progress"), risk: 1, memory: 4300 << 20),
+                            SuggestedAction(resourceID: "leftovers:41210", action: "end", title: "next dev -p 3000", actionTitle: tr("结束", "End"),
+                                            reason: tr("两天没有连接", "No connections for two days"), risk: 2, memory: 1400 << 20),
+                            SuggestedAction(resourceID: "local-models:qwen3", action: "unload", title: "qwen3:8b", actionTitle: tr("卸载", "Unload"),
+                                            reason: tr("闲置，下次用会自动加载", "Idle; it loads again when used"), risk: 1, memory: 5200 << 20),
+                          ], tokens: 9800), to: c.id)
+        return store
     }
 
     private static func renderLogo(to url: URL, dark: Bool) {
