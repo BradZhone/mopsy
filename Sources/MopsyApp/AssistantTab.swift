@@ -1,3 +1,4 @@
+import MopsyMCP
 import MopsySteward
 import SwiftUI
 import MopsyCore
@@ -11,6 +12,7 @@ struct AssistantTab: View {
     @State private var testResult: String?
     @State private var testing = false
     @State private var memories: [Steward.Memory] = []
+    @State private var promptCopied = false
 
     /// Endpoints people commonly use; picking one fills in the format and base URL.
     private let presets: [(String, String, String)] = [
@@ -30,8 +32,10 @@ struct AssistantTab: View {
     }
 
     /// The CLI inside this app bundle: agents launch it directly.
+    private var cli: String { Bundle.main.bundlePath + "/Contents/Resources/mopsy" }
+
     private var mcpSetups: [(String, String)] {
-        let exe = Bundle.main.bundlePath + "/Contents/Resources/mopsy"
+        let exe = cli
         return [("Claude Code", "claude mcp add --scope user mopsy -- \"\(exe)\" mcp"),
                 ("Codex", "codex mcp add mopsy -- \"\(exe)\" mcp"),
                 ("Cursor / Windsurf / Cline", "{ \"mcpServers\": { \"mopsy\": { \"command\": \"\(exe)\", \"args\": [\"mcp\"] } } }")]
@@ -54,6 +58,22 @@ struct AssistantTab: View {
             }
 
             Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(tr("最省事：把这句话发给你的 AI", "Easiest: send this to your AI")).fontWeight(.medium)
+                        Spacer()
+                        Button(promptCopied ? tr("已复制", "Copied") : tr("复制", "Copy")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(MCPInstall.agentPrompt(exe: cli), forType: .string)
+                            promptCopied = true
+                        }.controlSize(.small)
+                    }
+                    Text(MCPInstall.agentPrompt(exe: cli).replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                        .font(.system(size: 11)).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                    Text(tr("它会运行 mopsy mcp install，把 Mopsy 写进它自己的 MCP 设置（Claude Code、Codex、Cursor、Windsurf、Gemini CLI、ZCode），改之前会备份原文件。也可以在终端里自己运行 mopsy mcp install，一次接入这台 Mac 上找到的所有 agent。",
+                            "It runs mopsy mcp install, which adds Mopsy to its own MCP settings (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, ZCode) and backs up the file first. Or run mopsy mcp install in a terminal yourself to set up every agent found on this Mac at once."))
+                        .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
                 ForEach(mcpSetups, id: \.0) { name, command in
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 3) {

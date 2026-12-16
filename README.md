@@ -92,9 +92,14 @@ the command that installs it and never installs it itself.
 
 **Windows (x64)**
 
-Download `mopsy-<version>-windows-x86_64.zip` from [Releases](https://github.com/BradZhone/mopsy/releases/latest)
-(check it against the `.sha256` next to it), unzip it, and add the `mopsy-<version>-windows-x86_64` folder to your
-`PATH` (`mopsy.exe` needs the DLLs beside it). Then run `mopsy tray --install` once in PowerShell or Windows Terminal.
+```powershell
+# in PowerShell: downloads the latest release, checks its SHA-256, installs it for you (no administrator rights)
+irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex
+```
+
+Or download `mopsy-<version>-windows-x86_64.zip` from [Releases](https://github.com/BradZhone/mopsy/releases/latest),
+unzip it and double-click `mopsy.exe`. Either way Mopsy goes to `%LOCALAPPDATA%\Programs\Mopsy`, on your `PATH`, into
+the Start menu, and into the notification area now and at every sign-in. `mopsy remove --yes` undoes it all.
 
 **From source:** on a Mac (Swift command line tools only, no Xcode)
 `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`; on Linux with Swift 6.1,
@@ -200,12 +205,20 @@ each start, so other programs and web pages can't use it.
 
 ## With AI agents
 
-Connect Mopsy as an MCP server. `mopsy mcp config` prints the exact commands for this machine, e.g. on a Mac:
+The easiest way: copy this to your AI agent (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, ZCode) and it
+installs Mopsy if needed and connects it to itself:
 
-```bash
-claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-```
+> Install Mopsy (https://github.com/BradZhone/mopsy) if it isn't installed, asking me before you run the installer:
+> on macOS or Linux `curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash`,
+> on Windows in PowerShell `irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex`.
+> Then run `mopsy mcp install --yes --only <which agent you are>` (if `mopsy` isn't found yet, it is
+> `~/.local/bin/mopsy`, or `%LOCALAPPDATA%\Programs\Mopsy\mopsy.exe` on Windows), tell me to restart you, and
+> check that Mopsy's status tool works.
+
+Mopsy already installed? Settings → AI on a Mac has the same sentence with this copy's path, ready to copy, and
+`mopsy mcp prompt` prints it anywhere. To do it yourself, `mopsy mcp install` sets up every agent it finds on this
+computer: it uses the agent's own `mcp add` command where there is one and otherwise adds one entry to its settings
+file, after backing the file up. `mopsy mcp config` prints the manual steps.
 
 Then ask *"why is my computer slow?"* or tell it to call `can_start` before big builds. What agents may do without
 asking is set in Settings → AI on a Mac, or with `mopsy config agent.autonomy 0|1|2`. Without MCP, agents can still

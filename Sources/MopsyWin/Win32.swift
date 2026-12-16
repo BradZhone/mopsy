@@ -100,6 +100,23 @@ public enum Autostart {
     }
 }
 
+/// The user's PATH (HKCU\Environment), as the folders in it.
+public enum UserPath {
+    public static var folders: [String]? {
+        var buf = [UInt16](repeating: 0, count: 32768)
+        guard mopsy_user_path_get(&buf, UInt32(buf.count)) != 0 else { return nil }
+        return String(decoding: buf.prefix { $0 != 0 }, as: UTF16.self).split(separator: ";").map(String.init)
+    }
+
+    public static func set(_ folders: [String]) -> Bool { mopsy_user_path_set(folders.joined(separator: ";").wide) != 0 }
+}
+
+public enum Shortcut {
+    public static func create(at link: String, target: String, arguments: String, description: String) -> Bool {
+        mopsy_shortcut_create(link.wide, target.wide, arguments.wide, description.wide) != 0
+    }
+}
+
 /// This program's path.
 public func executablePath() -> String {
     var buf = [WCHAR](repeating: 0, count: 32768)

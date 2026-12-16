@@ -9,6 +9,8 @@
 #include <dwrite.h>
 #include <dwmapi.h>
 #include <shellscalingapi.h>
+#include <shlobj.h>
+#include <objbase.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
@@ -280,6 +282,48 @@ int mopsy_run_entry_delete(const uint16_t *name) {
 int mopsy_run_entry_get(const uint16_t *name, uint16_t *buffer, uint32_t chars) {
     DWORD bytes = chars * sizeof(wchar_t);
     return RegGetValueW(HKEY_CURRENT_USER, runKey, reinterpret_cast<const wchar_t *>(name), RRF_RT_REG_SZ, nullptr, buffer, &bytes) == ERROR_SUCCESS ? 1 : 0;
+}
+
+static const wchar_t *environmentKey = L"Environment";
+
+int mopsy_user_path_get(uint16_t *buffer, uint32_t chars) {
+    DWORD bytes = chars * sizeof(wchar_t);
+    // RRF_NOEXPAND: keep %USERPROFILE% and friends as they are, so writing it back changes nothing else.
+    LSTATUS s = RegGetValueW(HKEY_CURRENT_USER, environmentKey, L"Path", RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND,
+                             nullptr, buffer, &bytes);
+    if (s == ERROR_FILE_NOT_FOUND) { if (chars) buffer[0] = 0; return 1; }
+    return s == ERROR_SUCCESS ? 1 : 0;
+}
+
+int mopsy_user_path_set(const uint16_t *value) {
+    const wchar_t *v = reinterpret_cast<const wchar_t *>(value);
+    DWORD bytes = static_cast<DWORD>((wcslen(v) + 1) * sizeof(wchar_t));
+    if (RegSetKeyValueW(HKEY_CURRENT_USER, environmentKey, L"Path", REG_EXPAND_SZ, v, bytes) != ERROR_SUCCESS) return 0;
+    // New terminals and Explorer pick the change up without signing out.
+    DWORD_PTR result;
+    SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>(L"Environment"), SMTO_ABORTIFHUNG, 2000, &result);
+    return 1;
+}
+
+int mopsy_shortcut_create(const uint16_t *link, const uint16_t *target, const uint16_t *arguments, const uint16_t *description) {
+    HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    IShellLinkW *shell = nullptr;
+    IPersistFile *file = nullptr;
+    int ok = 0;
+    if (SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_IShellLinkW, reinterpret_cast<void **>(&shell)))) {
+        shell->SetPath(reinterpret_cast<const wchar_t *>(target));
+        shell->SetArguments(reinterpret_cast<const wchar_t *>(arguments));
+        shell->SetDescription(reinterpret_cast<const wchar_t *>(description));
+        // mopsy.exe is a console program: start it minimized so the console it gets doesn't flash up.
+        shell->SetShowCmd(SW_SHOWMINNOACTIVE);
+        if (SUCCEEDED(shell->QueryInterface(IID_IPersistFile, reinterpret_cast<void **>(&file)))) {
+            ok = SUCCEEDED(file->Save(reinterpret_cast<const wchar_t *>(link), TRUE)) ? 1 : 0;
+        }
+    }
+    release(file);
+    release(shell);
+    if (SUCCEEDED(init)) CoUninitialize();
+    return ok;
 }
 
 }  // extern "C"

@@ -117,3 +117,42 @@ private func tool(_ mcp: MCPServer, _ name: String, _ args: [String: Any] = [:])
         #expect(store.get(p.id)?.outcome == "ok")
     }
 }
+
+@Suite struct MCPInstallTests {
+    let exe = "/Users/demo/Applications/Mopsy.app/Contents/Resources/mopsy"
+
+    @Test func onlyInstalledAgentsAreTargets() {
+        let t = MCPInstall.targets(home: "/h", exe: exe, which: { $0 == "claude" ? "/bin/claude" : nil },
+                                   exists: { ["/h/.cursor", "/h/.codex", "/h/.zcode/cli"].contains($0) })
+        #expect(t.map(\.id) == ["claude", "codex", "cursor", "zcode"])
+        #expect(t[0].method == .command(["/bin/claude", "mcp", "add", "--scope", "user", "mopsy", "--", exe, "mcp"]))
+        #expect(t[1].method == .codexTOML(path: "/h/.codex/config.toml"))
+    }
+
+    @Test func jsonKeepsEverythingElseAndIsIdempotent() throws {
+        let old = Data(#"{"mcp":{"servers":{"a":{"command":"npx"}}},"theme":"dark","n":1.5}"#.utf8)
+        let merged = try #require(try MCPInstall.mergeJSON(old, keyPath: ["mcp", "servers"], extra: ["type": "stdio"], exe: exe))
+        let o = try #require(try JSONSerialization.jsonObject(with: merged) as? [String: Any])
+        #expect(o["theme"] as? String == "dark" && o["n"] as? Double == 1.5)
+        let servers = try #require((o["mcp"] as? [String: Any])?["servers"] as? [String: Any])
+        #expect(servers["a"] != nil)
+        let m = try #require(servers["mopsy"] as? [String: Any])
+        #expect(m["command"] as? String == exe && m["args"] as? [String] == ["mcp"] && m["type"] as? String == "stdio")
+        #expect(try MCPInstall.mergeJSON(merged, keyPath: ["mcp", "servers"], extra: ["type": "stdio"], exe: exe) == nil)
+        // A new file, and one that isn't an object (never replaced).
+        #expect(try MCPInstall.mergeJSON(nil, keyPath: ["mcpServers"], extra: [:], exe: exe) != nil)
+        #expect(throws: (any Error).self) { try MCPInstall.mergeJSON(Data("[1]".utf8), keyPath: ["mcpServers"], extra: [:], exe: exe) }
+        #expect(throws: (any Error).self) { try MCPInstall.mergeJSON(Data("{oops".utf8), keyPath: ["mcpServers"], extra: [:], exe: exe) }
+    }
+
+    @Test func codexTableIsAddedOrReplaced() throws {
+        let added = try #require(MCPInstall.mergeCodexTOML("model = \"o3\"\n\n[mcp_servers.other]\ncommand = \"x\"\n", exe: exe))
+        #expect(added.hasSuffix("[mcp_servers.mopsy]\ncommand = \"\(exe)\"\nargs = [\"mcp\"]\n"))
+        #expect(added.contains("[mcp_servers.other]\ncommand = \"x\""))
+        #expect(MCPInstall.mergeCodexTOML(added, exe: exe) == nil)
+        let moved = try #require(MCPInstall.mergeCodexTOML(added, exe: "/opt/mopsy"))
+        #expect(moved.components(separatedBy: "[mcp_servers.mopsy]").count == 2)
+        #expect(moved.contains("command = \"/opt/mopsy\"") && !moved.contains(exe))
+        #expect(MCPInstall.mergeCodexTOML("", exe: #"C:\Users\demo\mopsy.exe"#)!.contains(#"command = "C:\\Users\\demo\\mopsy.exe""#))
+    }
+}

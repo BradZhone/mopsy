@@ -45,6 +45,13 @@ public enum TrayInstance {
         return true
     }
 
+    /// The console is this process's alone: Windows made it because mopsy.exe was started from Explorer (a double
+    /// click, a shortcut, sign-in) rather than from a terminal, and it closes the moment the process exits.
+    public static var ownsConsole: Bool {
+        var list = [DWORD](repeating: 0, count: 4)
+        return GetConsoleProcessList(&list, DWORD(list.count)) == 1
+    }
+
     /// Started from Explorer (sign-in, a shortcut), Windows gave the tray a console of its own: close it.
     /// Started from a terminal: true, so the caller starts a copy without a console and returns the prompt.
     public static func shouldDetach() -> Bool {
@@ -58,6 +65,12 @@ public enum TrayInstance {
     /// terminal's job where Windows allows it, so closing the terminal doesn't end it.
     public static func startDetached(_ args: [String], exe: String) -> Bool {
         let quoted = ([exe] + args + ["--foreground"]).map { $0.contains(" ") || $0.isEmpty ? "\"\($0)\"" : $0 }.joined(separator: " ")
+        return startDetachedCommand(quoted)
+    }
+
+    /// Starts a command line without a console, outside this terminal's job where Windows allows it.
+    @discardableResult
+    public static func startDetachedCommand(_ quoted: String) -> Bool {
         for flags in [DWORD(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB), DWORD(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)] {
             var si = STARTUPINFOW()
             si.cb = DWORD(MemoryLayout<STARTUPINFOW>.size)

@@ -45,7 +45,7 @@ var targets: [Target] = [
     .testTarget(name: "MopsyTests", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel", "MopsyDBus", "MopsyTray", "MopsyWin"]),
 ]
 #if os(Windows)
-targets.append(.target(name: "CMopsyWin", linkerSettings: ["d2d1", "dwrite", "dwmapi", "shcore", "user32", "gdi32", "advapi32"].map { .linkedLibrary($0) }))
+targets.append(.target(name: "CMopsyWin", linkerSettings: ["d2d1", "dwrite", "dwmapi", "shcore", "user32", "gdi32", "advapi32", "ole32", "shell32", "uuid"].map { .linkedLibrary($0) }))
 #endif
 #if os(macOS)
 products.append(.executable(name: "MopsyApp", targets: ["MopsyApp"]))

@@ -47,7 +47,7 @@ if args.contains("-h") || args.contains("--help") {
                                Windows：通知区域图标，单击打开面板（--install 登录时启动）
       mopsy remote             通过 SSH 管理其他机器：mopsy remote add 名字 [ssh 地址]，然后 mopsy remote 一次看所有机器
       mopsy panel              在浏览器里打开面板，一页管理所有服务器（--install 加到 Linux 应用菜单，--stop 停止）
-      mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp config 打印接入命令
+      mopsy mcp                MCP 服务（给 Claude Code、Codex、Cursor 等 agent 用）；mopsy mcp install 自动接入这台电脑上的 agent，mopsy mcp config 打印手动接入的命令，mopsy mcp prompt 打印可以直接发给 AI 的一句话
       mopsy plugins            列出插件、它们声明的权限和是否启用
       mopsy resources          列出所有插件报告的资源和可做的操作（--json、--plugin id、--others）
       mopsy act 资源id 操作      执行一个操作；比「可撤销」风险高的要加 --yes 确认
@@ -80,7 +80,7 @@ if args.contains("-h") || args.contains("--help") {
                                      Windows: notification-area icon; click it for the panel (--install starts it at sign-in)
       mopsy remote                   Manage other machines over SSH: mopsy remote add NAME [TARGET], then mopsy remote shows them all
       mopsy panel                    Open the panel in a browser, with all your servers on one page (--install adds it to the Linux app menu, --stop stops it)
-      mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp config prints setup
+      mopsy mcp                      MCP server for AI agents (Claude Code, Codex, Cursor…); mopsy mcp install sets up the agents on this computer, mopsy mcp config prints the manual steps, mopsy mcp prompt prints a sentence to send your AI
       mopsy plugins                  List plugins, the permissions they declare, and whether they are on
       mopsy resources                List resources from all plugins and their actions (--json, --plugin id, --others)
       mopsy act RESOURCE-ID ACTION   Run an action; anything riskier than "undoable" needs --yes
@@ -92,10 +92,14 @@ if args.contains("-h") || args.contains("--help") {
 }
 
 /// Each subcommand returns nil when the arguments aren't its own; the first that answers wins.
-let commands: [([String]) -> Int32?] = [
+var commands: [([String]) -> Int32?] = [
     LifecycleCommands.menuIfInteractive, MCPCommands.run, AskCommand.run, ConfigCommand.run, RemoteCommand.run,
     ServeCommand.run, PanelCommand.run, TrayCommand.run, LifecycleCommands.run, SweepCommands.run, PluginCommands.run,
 ]
+#if os(Windows)
+// Before the menu: a double-clicked mopsy.exe installs itself (or opens the tray once installed).
+commands.insert(WindowsSetupCommand.run, at: 0)
+#endif
 for command in commands { if let code = command(args) { exit(code) } }
 
 if args.first == "id", args.count == 2, let pid = pid_t(args[1]) {

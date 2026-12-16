@@ -25,7 +25,9 @@
 
 ## MCP
 
-- `mopsy mcp` is an MCP server (stdio). `mopsy mcp config` prints the setup command for Claude Code, Codex, Cursor.
+- `mopsy mcp` is an MCP server (stdio). To connect it to yourself, run `mopsy mcp install --yes --only <you>` (claude,
+  codex, cursor, windsurf, gemini or zcode): it uses your own `mcp add` command or adds one `mopsy` entry to your
+  settings file, after a backup. Then the user has to restart you. `mopsy mcp config` prints the manual steps.
 - Tools: status, list_resources, explain, can_start, register_task, heartbeat, release_task, list_tasks,
   request_action, get_request.
 - Call `can_start` with the expected memory before builds, indexing, benchmarks or local models, and
@@ -45,7 +47,8 @@
 - macOS and Linux: `scripts/install-release.sh` downloads the release, verifies its SHA-256 and installs `mopsy` into
   `~/.local/bin` (on a Mac also the app into `~/Applications`; on Linux `--desktop` adds the panel window). Ask the
   user before piping it to a shell.
-- Windows: the `mopsy-<version>-windows-x86_64.zip` from GitHub Releases.
+- Windows (PowerShell): `irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex` installs
+  it per user into `%LOCALAPPDATA%\Programs\Mopsy` (on PATH for new terminals). Ask the user first.
 - From source on a Mac (Swift command line tools, no Xcode): `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`;
   on Linux: `swift build -c release --product mopsy`.
 

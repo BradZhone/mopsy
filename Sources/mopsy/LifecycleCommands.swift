@@ -69,9 +69,8 @@ enum LifecycleCommands {
         print(tr("运行这条命令更新：", "To update, run:") + "\n  curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash -s -- --prefix \(linkDirectory)")
         return 0
         #elseif os(Windows)
-        print(tr("从这里下载 mopsy-\(latest)-windows-x86_64.zip，退出所有 mopsy 后用解压出来的文件替换现在这个文件夹里的：",
-                 "Download mopsy-\(latest)-windows-x86_64.zip from here, quit every mopsy, and replace the files in this folder with the ones inside:")
-              + "\n  https://github.com/BradZhone/mopsy/releases/latest")
+        print(tr("在 PowerShell 里运行这条命令更新（会先停掉托盘，装好后重新启动）：", "To update, run this in PowerShell (it stops the tray and starts it again once installed):")
+              + "\n  irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex")
         return 0
         #else
         guard let app = appBundle else {
@@ -88,11 +87,7 @@ enum LifecycleCommands {
             return 0
         }
         #if os(Windows)
-        // A running .exe can't delete itself.
-        let exe = Bundle.main.executableURL?.path ?? "mopsy.exe"
-        print(tr("退出所有 mopsy 后删除 \(exe) 即可；设置和清理记录在 \(Paths.supportDir.path) 和 \(Paths.logsDir.path)。",
-                 "Quit every mopsy, then delete \(exe). Settings and history are in \(Paths.supportDir.path) and \(Paths.logsDir.path)."))
-        return 0
+        return WindowsSetupCommand.remove(yes: yes)
         #elseif os(Linux)
         let exe = Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? ""
         guard yes else {
@@ -158,7 +153,7 @@ enum LifecycleCommands {
     static func menuIfInteractive(_ args: [String]) -> Int32? {
         guard args.isEmpty, isatty(STDIN_FILENO) == 1, isatty(STDOUT_FILENO) == 1 else { return nil }
         let items: [(String, String, [String])] = [
-            ("1", tr("看看为什么卡", "Why is my Mac slow?"), ["status"]),
+            ("1", tr("看看为什么卡", "Why is it slow?"), ["status"]),
             ("2", tr("预演清理（不结束任何进程）", "Dry-run a sweep (ends nothing)"), ["sweep"]),
             ("3", tr("清理残留进程", "Sweep leftover processes"), ["sweep", "--yes"]),
             ("4", tr("所有资源和可做的操作", "Everything Mopsy sees, with actions"), ["resources"]),

@@ -34,6 +34,37 @@ jobs:
           scripts/package-windows.sh ci dist
           PATH=/c/Windows/System32:/c/Windows dist/mopsy-ci-windows-x86_64/mopsy.exe --version
           PATH=/c/Windows/System32:/c/Windows MOPSY_LANG=en dist/mopsy-ci-windows-x86_64/mopsy.exe status
+      - name: Install with install.ps1 (mopsy setup), check what it did, then remove it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:MOPSY_ZIP = (Resolve-Path dist/mopsy-ci-windows-x86_64.zip).Path
+          $env:MOPSY_LANG = 'en'
+          & ./scripts/install.ps1
+          $dest = Join-Path $env:LOCALAPPDATA 'Programs\Mopsy'
+          if (-not (Test-Path "$dest\mopsy.exe")) { throw 'not copied' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (-not ($userPath -split ';' | Where-Object { $_ -ieq $dest })) { throw "not on PATH: $userPath" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Mopsy.lnk")) { throw 'no Start menu entry' }
+          $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').Mopsy
+          if ($run -notlike "*$dest\mopsy.exe*tray --no-open*") { throw "sign-in entry: $run" }
+          for ($i = 0; $i -lt 30 -and -not (Get-Process mopsy -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 300 }
+          if (-not (Get-Process mopsy -ErrorAction SilentlyContinue)) { throw 'the tray is not running' }
+          # Installing again while a copy runs from the folder (an agent's mopsy mcp holds the exe) works too.
+          $mcp = Start-Process "$dest\mopsy.exe" -ArgumentList 'mcp' -PassThru -WindowStyle Hidden
+          Start-Sleep 1
+          & ./scripts/install.ps1
+          Stop-Process -Id $mcp.Id -ErrorAction SilentlyContinue
+          & "$dest\mopsy.exe" remove --yes
+          if ($LASTEXITCODE -ne 0) { throw "remove failed: $LASTEXITCODE" }
+          Start-Sleep 6
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath -split ';' | Where-Object { $_ -ieq $dest }) { throw 'still on PATH' }
+          if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').Mopsy) { throw 'sign-in entry left' }
+          if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Mopsy.lnk") { throw 'Start menu entry left' }
+          if (Get-Process mopsy -ErrorAction SilentlyContinue) { throw 'a mopsy is still running' }
+          if (Test-Path $dest) { Get-ChildItem $dest; throw 'folder left' }
+          'install and remove: ok'
       - name: Tray - click the icon, confirm and run an action, keyboard, menu, second instance, from the package
         run: |
           mkdir -p tray-out

@@ -50,6 +50,14 @@ int mopsy_run_entry_set(const uint16_t *name, const uint16_t *command);
 int mopsy_run_entry_delete(const uint16_t *name);
 int mopsy_run_entry_get(const uint16_t *name, uint16_t *buffer, uint32_t chars);
 
+/// The user's own PATH (HKCU\Environment\Path, unexpanded): read into `buffer` (empty if there is none), or
+/// replaced, which also tells running programs the environment changed. Each returns 1 on success.
+int mopsy_user_path_get(uint16_t *buffer, uint32_t chars);
+int mopsy_user_path_set(const uint16_t *value);
+
+/// Writes a .lnk at `link` that starts `target` with `arguments`, minimized. 1 on success.
+int mopsy_shortcut_create(const uint16_t *link, const uint16_t *target, const uint16_t *arguments, const uint16_t *description);
+
 #ifdef __cplusplus
 }
 #endif

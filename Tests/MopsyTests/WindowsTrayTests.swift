@@ -349,3 +349,20 @@ import Testing
         #expect(RGBA(hex: 0x336699).argb == 0xFF33_6699 && RGBA(colorref: 0x00996633) == RGBA(hex: 0x336699))
     }
 }
+
+@Suite struct WindowsSetupTests {
+    @Test func installsPerUserWithoutAdministratorRights() {
+        #expect(WindowsSetup.installFolder(localAppData: #"C:\Users\demo\AppData\Local\"#) == #"C:\Users\demo\AppData\Local\Programs\Mopsy"#)
+        #expect(WindowsSetup.shortcut(appData: #"C:\Users\demo\AppData\Roaming"#) == #"C:\Users\demo\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Mopsy.lnk"#)
+    }
+
+    @Test func pathGainsTheFolderOnceAndLosesItCleanly() {
+        let dest = #"C:\Users\demo\AppData\Local\Programs\Mopsy"#
+        let path = [#"%USERPROFILE%\.cargo\bin"#, "", #"C:\Tools"#]
+        let added = WindowsSetup.adding(dest, to: path)
+        #expect(added == [#"%USERPROFILE%\.cargo\bin"#, #"C:\Tools"#, dest])
+        #expect(WindowsSetup.adding(#"c:\users\demo\appdata\local\programs\mopsy\"#, to: added!) == nil)
+        #expect(WindowsSetup.removing(dest.uppercased() + "\\", from: added!) == [#"%USERPROFILE%\.cargo\bin"#, #"C:\Tools"#])
+        #expect(WindowsSetup.removing(dest, from: path) == nil)
+    }
+}
