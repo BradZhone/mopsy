@@ -94,10 +94,15 @@ commande qui l’installe, sans jamais l’installer lui-même.
 
 **Windows (x64)**
 
-Téléchargez `mopsy-<version>-windows-x86_64.zip` depuis [Releases](https://github.com/BradZhone/mopsy/releases/latest)
-(vérifiez-le avec le `.sha256` voisin), décompressez-le et ajoutez le dossier `mopsy-<version>-windows-x86_64` à votre
-`PATH` (`mopsy.exe` a besoin des DLL placées à côté). Lancez ensuite `mopsy tray --install` une fois dans PowerShell ou
-Windows Terminal.
+```powershell
+# dans PowerShell : télécharge la dernière version, vérifie son SHA-256 et l’installe pour vous (sans droits d’administrateur)
+irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex
+```
+
+Ou téléchargez `mopsy-<version>-windows-x86_64.zip` depuis [Releases](https://github.com/BradZhone/mopsy/releases/latest),
+décompressez-le et double-cliquez sur `mopsy.exe`. Dans les deux cas, Mopsy s’installe dans `%LOCALAPPDATA%\Programs\Mopsy`,
+dans votre `PATH`, dans le menu Démarrer et dans la zone de notification, dès maintenant et à chaque ouverture de session.
+`mopsy remove --yes` annule tout cela.
 
 **Depuis les sources :** sur un Mac (outils en ligne de commande Swift seulement, sans Xcode)
 `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh` ; sous Linux avec Swift 6.1,
@@ -207,13 +212,20 @@ jeton renouvelé à chaque démarrage, si bien que les autres programmes et page
 
 ## Avec des agents IA
 
-Connectez Mopsy comme serveur MCP. `mopsy mcp config` affiche les commandes exactes pour cette machine, par exemple sur un
-Mac :
+Le plus simple : copiez ceci à votre agent IA (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, ZCode) ; il installe Mopsy si
+besoin et le connecte à lui-même :
 
-```bash
-claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-```
+> Installe Mopsy (https://github.com/BradZhone/mopsy) s’il n’est pas installé, en me demandant avant de lancer l’installateur :
+> sous macOS ou Linux `curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash`,
+> sous Windows dans PowerShell `irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex`.
+> Lance ensuite `mopsy mcp install --yes --only <quel agent tu es>` (si `mopsy` est encore introuvable, il se trouve dans
+> `~/.local/bin/mopsy`, ou `%LOCALAPPDATA%\Programs\Mopsy\mopsy.exe` sous Windows), dis-moi de te redémarrer, puis
+> vérifie que l’outil status de Mopsy fonctionne.
+
+Mopsy est déjà installé ? Sur un Mac, Réglages → AI propose la même phrase avec le chemin de cette copie, prête à copier, et
+`mopsy mcp prompt` l’affiche partout. Pour le faire vous-même, `mopsy mcp install` configure tous les agents qu’il trouve sur
+cet ordinateur : il utilise la commande `mcp add` de l’agent quand elle existe et sinon ajoute une entrée à son fichier de
+configuration, après en avoir fait une sauvegarde. `mopsy mcp config` affiche les étapes manuelles.
 
 Demandez-lui ensuite *« pourquoi mon ordinateur est-il lent ? »* ou dites-lui d’appeler `can_start` avant les grosses
 compilations. Ce que les agents peuvent faire sans demander se règle dans Réglages → AI sur un Mac, ou avec

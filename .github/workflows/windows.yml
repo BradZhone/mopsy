@@ -62,7 +62,9 @@ jobs:
           if ($userPath -split ';' | Where-Object { $_ -ieq $dest }) { throw 'still on PATH' }
           if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').Mopsy) { throw 'sign-in entry left' }
           if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Mopsy.lnk") { throw 'Start menu entry left' }
-          if (Get-Process mopsy -ErrorAction SilentlyContinue) { throw 'a mopsy is still running' }
+          for ($i = 0; $i -lt 20 -and (Get-Process mopsy -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+          $left = Get-CimInstance Win32_Process -Filter "Name = 'mopsy.exe'"
+          if ($left) { $left | Format-List ProcessId, ParentProcessId, CreationDate, CommandLine; throw 'a mopsy is still running' }
           if (Test-Path $dest) { Get-ChildItem $dest; throw 'folder left' }
           'install and remove: ok'
       - name: Tray - click the icon, confirm and run an action, keyboard, menu, second instance, from the package

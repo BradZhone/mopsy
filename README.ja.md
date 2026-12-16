@@ -90,10 +90,14 @@ curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/instal
 
 **Windows（x64）**
 
-[Releases](https://github.com/BradZhone/mopsy/releases/latest) から `mopsy-<version>-windows-x86_64.zip` をダウンロードし
-（隣の `.sha256` で照合してください）、展開して `mopsy-<version>-windows-x86_64` フォルダを `PATH` に追加します
-（`mopsy.exe` には隣にある DLL が必要です）。そのあと PowerShell または Windows ターミナルで `mopsy tray --install` を
-一度実行します。
+```powershell
+# PowerShell で: 最新リリースをダウンロードし、SHA-256 を検証してインストールします（管理者権限は不要）
+irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex
+```
+
+または [Releases](https://github.com/BradZhone/mopsy/releases/latest) から `mopsy-<version>-windows-x86_64.zip` をダウンロードし、
+展開して `mopsy.exe` をダブルクリックします。どちらの方法でも、Mopsy は `%LOCALAPPDATA%\Programs\Mopsy` に入り、`PATH` と
+スタートメニューに追加され、今すぐ、そしてサインインのたびに通知領域に表示されます。`mopsy remove --yes` ですべて元に戻せます。
 
 **ソースから:** Mac では（Swift のコマンドラインツールだけで、Xcode は不要）
 `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`。Swift 6.1 のある Linux では
@@ -200,12 +204,20 @@ Mac の設定 → サーバ、Linux のウインドウ、Windows のフライア
 
 ## AI エージェントと使う
 
-Mopsy を MCP サーバとして接続します。`mopsy mcp config` がこのマシン用の正確なコマンドを表示します。Mac での例:
+いちばん簡単なのは、次の文を AI エージェント（Claude Code、Codex、Cursor、Windsurf、Gemini CLI、ZCode）にコピーして渡す
+方法です。必要なら Mopsy をインストールし、自分自身に接続してくれます。
 
-```bash
-claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-```
+> Mopsy (https://github.com/BradZhone/mopsy) がインストールされていなければインストールしてください。インストーラを
+> 実行する前に私に確認してください。macOS か Linux では `curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash`、
+> Windows では PowerShell で `irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex` です。
+> そのあと `mopsy mcp install --yes --only <自分がどのエージェントか>` を実行し（`mopsy` がまだ見つからない場合は
+> `~/.local/bin/mopsy`、Windows では `%LOCALAPPDATA%\Programs\Mopsy\mopsy.exe` にあります）、あなたを再起動するよう私に
+> 伝えて、Mopsy の status ツールが動くか確認してください。
+
+Mopsy をインストール済みなら、Mac の設定 → AI に、このコピーのパスが入った同じ文がコピーできる状態で用意されています。
+`mopsy mcp prompt` はどこでもこの文を表示します。自分で設定するなら、`mopsy mcp install` がこのコンピュータで見つかった
+すべてのエージェントを設定します。エージェント自身の `mcp add` コマンドがあればそれを使い、なければ設定ファイルを
+バックアップしたうえで、そこに項目を 1 つ追加します。`mopsy mcp config` は手動の手順を表示します。
 
 そのあと *「コンピュータが遅いのはなぜ？」* と聞いたり、大きなビルドの前に `can_start` を呼ぶよう指示したりできます。
 エージェントが確認なしでできることは、Mac では設定 → AI で、または `mopsy config agent.autonomy 0|1|2` で決めます。

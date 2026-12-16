@@ -73,7 +73,12 @@ curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/instal
 
 **Windows（x64）**
 
-从 [Releases](https://github.com/BradZhone/mopsy/releases/latest) 下载 `mopsy-<version>-windows-x86_64.zip`（可以用旁边的 `.sha256` 校验），解压后把 `mopsy-<version>-windows-x86_64` 文件夹加到 `PATH`（`mopsy.exe` 要和旁边的 DLL 放在一起）。然后在 PowerShell 或 Windows Terminal 里运行一次 `mopsy tray --install`。
+```powershell
+# 在 PowerShell 里运行：下载最新版本，校验 SHA-256，替你装好（不需要管理员权限）
+irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex
+```
+
+也可以从 [Releases](https://github.com/BradZhone/mopsy/releases/latest) 下载 `mopsy-<version>-windows-x86_64.zip`，解压后双击 `mopsy.exe`。两种方式都会把 Mopsy 装到 `%LOCALAPPDATA%\Programs\Mopsy`，加进 `PATH` 和开始菜单，并放进通知区域，现在就启动，以后每次登录也会启动。`mopsy remove --yes` 会把这些全部撤销。
 
 **从源码安装：** 在 Mac 上（只需要 Swift 命令行工具，不需要 Xcode）运行 `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`；在装了 Swift 6.1 的 Linux 上，运行 `swift build -c release --product mopsy`，再把 `.build/release/mopsy` 复制到 `PATH` 里的目录（面板窗口见 [CONTRIBUTING.md](CONTRIBUTING.md#the-linux-desktop-panel-desktop)）。
 
@@ -148,12 +153,11 @@ Mac 的 设置 → 服务器、Linux 的面板窗口和 Windows 的弹出面板�
 
 ## 交给 AI agent
 
-把 Mopsy 接成 MCP 服务。`mopsy mcp config` 会打印这台机器上的具体命令，比如在 Mac 上：
+最省事的办法：把下面这段话复制给你的 AI agent（Claude Code、Codex、Cursor、Windsurf、Gemini CLI、ZCode），它会在需要时安装 Mopsy，并把 Mopsy 接到自己身上：
 
-```bash
-claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-```
+> 如果还没装 Mopsy (https://github.com/BradZhone/mopsy) 就安装它，运行安装命令前先问我：macOS 或 Linux 上用 `curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash`，Windows 上在 PowerShell 里用 `irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex`。然后运行 `mopsy mcp install --yes --only <你是哪个 agent>`（如果还找不到 `mopsy`，它在 `~/.local/bin/mopsy`，Windows 上是 `%LOCALAPPDATA%\Programs\Mopsy\mopsy.exe`），告诉我需要重启你，再检查 Mopsy 的 status 工具能不能用。
+
+已经装好 Mopsy？Mac 上的 设置 → AI 里有同一句话，带着这份安装的路径，可以直接复制；`mopsy mcp prompt` 在任何系统上都能打印它。想自己动手的话，`mopsy mcp install` 会接入这台电脑上找到的所有 agent：agent 有自己的 `mcp add` 命令就用它，没有就先备份它的设置文件，再往里加一条配置。`mopsy mcp config` 会打印手动接入的步骤。
 
 然后直接问 *「我的电脑为什么卡？」*，或者让它在跑大构建前先调用 `can_start`。agent 不经询问能做哪些事，在 Mac 上到 设置 → AI 里设，或者用 `mopsy config agent.autonomy 0|1|2`。不接 MCP，agent 也能用命令行；[llms.txt](llms.txt) 会告诉它们只做只读检查，清理任何东西前都要先问你。
 

@@ -85,9 +85,14 @@ curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/instal
 
 **Windows（x64）**
 
-從 [Releases](https://github.com/BradZhone/mopsy/releases/latest) 下載 `mopsy-<version>-windows-x86_64.zip`
-（並用旁邊的 `.sha256` 核對），解壓縮後把 `mopsy-<version>-windows-x86_64` 資料夾加到 `PATH`
-（`mopsy.exe` 需要旁邊的 DLL）。接著在 PowerShell 或 Windows 終端機裡執行一次 `mopsy tray --install`。
+```powershell
+# 在 PowerShell 裡執行：下載最新版本、驗證 SHA-256，並替你安裝好（不需要系統管理員權限）
+irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex
+```
+
+或者從 [Releases](https://github.com/BradZhone/mopsy/releases/latest) 下載 `mopsy-<version>-windows-x86_64.zip`，
+解壓縮後按兩下 `mopsy.exe`。兩種方式都會把 Mopsy 安裝到 `%LOCALAPPDATA%\Programs\Mopsy`，加進 `PATH` 和「開始」
+功能表，並放進通知區域，現在就啟動，之後每次登入也會啟動。`mopsy remove --yes` 會把這些全部復原。
 
 **從原始碼安裝：** 在 Mac 上（只需要 Swift 命令列工具，不需要 Xcode）執行
 `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`；在裝有 Swift 6.1 的 Linux 上，
@@ -182,12 +187,18 @@ Mac 的「設定」→「伺服器」、Linux 的視窗和 Windows 的彈出面�
 
 ## 搭配 AI agent
 
-把 Mopsy 接成 MCP 伺服器。`mopsy mcp config` 會印出這台機器上確切的指令，例如在 Mac 上：
+最簡單的方法：把下面這段話複製給你的 AI agent（Claude Code、Codex、Cursor、Windsurf、Gemini CLI、ZCode），它會在
+需要時安裝 Mopsy，並把 Mopsy 接到自己身上：
 
-```bash
-claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-```
+> 如果還沒安裝 Mopsy (https://github.com/BradZhone/mopsy) 就安裝它，執行安裝程式前先問我：
+> macOS 或 Linux 上用 `curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash`，
+> Windows 上在 PowerShell 裡用 `irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex`。
+> 然後執行 `mopsy mcp install --yes --only <你是哪個 agent>`（如果還找不到 `mopsy`，它在 `~/.local/bin/mopsy`，
+> Windows 上則是 `%LOCALAPPDATA%\Programs\Mopsy\mopsy.exe`），告訴我需要重新啟動你，再確認 Mopsy 的 status 工具能用。
+
+已經裝好 Mopsy？Mac 上的「設定」→「AI」裡有同一段話，帶著這份安裝的路徑，可以直接複製；`mopsy mcp prompt` 在任何
+系統上都能印出它。想自己來的話，`mopsy mcp install` 會設定這台電腦上找到的每個 agent：agent 有自己的 `mcp add`
+指令就用它，沒有的話先備份它的設定檔，再在裡面加一筆設定。`mopsy mcp config` 會印出手動設定的步驟。
 
 然後問它 *「為什麼我的電腦這麼慢？」*，或請它在大型建置前先呼叫 `can_start`。agent 不經詢問可以做哪些事，在 Mac 上於
 「設定」→「AI」設定，或用 `mopsy config agent.autonomy 0|1|2`。沒有 MCP 時，agent 仍然可以使用命令列；

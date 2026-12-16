@@ -89,10 +89,15 @@ GTK 4에 링크되므로 `mopsy-desktop-<version>-linux-<arch>.tar.gz` 또는 `.
 
 **Windows(x64)**
 
-[Releases](https://github.com/BradZhone/mopsy/releases/latest)에서 `mopsy-<version>-windows-x86_64.zip`을
-다운로드하고(옆에 있는 `.sha256`으로 확인하세요), 압축을 풀어 `mopsy-<version>-windows-x86_64` 폴더를 `PATH`에
-추가하세요(`mopsy.exe`에는 옆의 DLL이 필요해요). 그다음 PowerShell이나 Windows 터미널에서 `mopsy tray --install`을 한 번
-실행하세요.
+```powershell
+# PowerShell에서: 최신 릴리스를 다운로드하고 SHA-256을 확인한 뒤 대신 설치해 줘요(관리자 권한 필요 없음)
+irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex
+```
+
+또는 [Releases](https://github.com/BradZhone/mopsy/releases/latest)에서 `mopsy-<version>-windows-x86_64.zip`을
+다운로드하고 압축을 푼 다음 `mopsy.exe`를 더블클릭하세요. 어느 방법이든 Mopsy는 `%LOCALAPPDATA%\Programs\Mopsy`에
+설치되고, `PATH`와 시작 메뉴에 추가되며, 지금 바로 그리고 로그인할 때마다 알림 영역에 나타나요. `mopsy remove --yes`로
+모두 되돌릴 수 있어요.
 
 **소스에서 빌드:** Mac에서는(Swift 명령줄 도구만 있으면 되고, Xcode는 필요 없어요)
 `git clone https://github.com/BradZhone/mopsy && cd mopsy && ./scripts/install.sh`를 실행하세요. Swift 6.1이 있는
@@ -196,13 +201,20 @@ Mac의 설정 → 서버, Linux 창, Windows 플라이아웃에서도 같은 목
 
 ## AI 에이전트와 함께
 
-Mopsy를 MCP 서버로 연결하세요. `mopsy mcp config`가 이 기기에 맞는 정확한 명령을 출력해요. 예를 들어 Mac에서는 다음과
-같아요.
+가장 쉬운 방법은 다음 문장을 AI 에이전트(Claude Code, Codex, Cursor, Windsurf, Gemini CLI, ZCode)에게 복사해 보내는
+거예요. 필요하면 Mopsy를 설치하고 자기 자신에게 연결해요.
 
-```bash
-claude mcp add --scope user mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-codex mcp add mopsy -- ~/Applications/Mopsy.app/Contents/Resources/mopsy mcp
-```
+> Mopsy가 설치되어 있지 않으면 설치해 주세요(https://github.com/BradZhone/mopsy). 설치 프로그램을 실행하기 전에는
+> 먼저 저에게 물어봐 주세요. macOS나 Linux에서는 `curl -fsSL https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install-release.sh | bash`,
+> Windows에서는 PowerShell에서 `irm https://raw.githubusercontent.com/BradZhone/mopsy/main/scripts/install.ps1 | iex`를 쓰면 돼요.
+> 그다음 `mopsy mcp install --yes --only <어떤 에이전트인지>`를 실행하고(`mopsy`를 아직 찾을 수 없다면
+> `~/.local/bin/mopsy`, Windows에서는 `%LOCALAPPDATA%\Programs\Mopsy\mopsy.exe`에 있어요), 다시 시작해 달라고 저에게
+> 말해 준 뒤, Mopsy의 status 도구가 작동하는지 확인해 주세요.
+
+Mopsy가 이미 설치되어 있나요? Mac에서는 설정 → AI에 이 사본의 경로가 들어간 같은 문장이 복사할 수 있게 준비되어 있고,
+`mopsy mcp prompt`는 어디서든 그 문장을 출력해요. 직접 하려면 `mopsy mcp install`이 이 컴퓨터에서 찾은 모든 에이전트를
+설정해요. 에이전트에 자체 `mcp add` 명령이 있으면 그것을 쓰고, 없으면 설정 파일을 백업한 뒤 항목을 하나 추가해요.
+`mopsy mcp config`는 수동 설정 단계를 출력해요.
 
 그다음 *“내 컴퓨터는 왜 느릴까?”*라고 묻거나, 큰 빌드 전에 `can_start`를 호출하라고 알려 주세요. 에이전트가 묻지 않고 할
 수 있는 작업은 Mac의 설정 → AI에서, 또는 `mopsy config agent.autonomy 0|1|2`로 정해요. MCP가 없어도 에이전트는 CLI를
