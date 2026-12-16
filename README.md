@@ -261,8 +261,9 @@ mopsy ask                                       # a conversation: /do N runs a s
 mopsy ask "why is it slow?"                     # one question; -c continues the last conversation, --steps shows tool calls
 ```
 
-The key goes to the macOS Keychain, or to an owner-only file on Linux and Windows. Tokens per day are capped
-(`mopsy config assistant.daily-tokens 2m`, or `unlimited`).
+Mopsy keeps the key itself, in an owner-only file encrypted for this computer (a copy can't be opened on another
+one), and never asks for a password. Tokens per day are capped (`mopsy config assistant.daily-tokens 2m`, or
+`unlimited`).
 
 ## Safety
 

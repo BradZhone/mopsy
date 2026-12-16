@@ -169,7 +169,7 @@
   },
   "\nSuggestions (/do N runs one, or use the command after it):" : {
     "at" : [
-      "Sources/mopsy/AskCommand.swift:72"
+      "Sources/mopsy/AskCommand.swift:66"
     ],
     "en" : "\nSuggestions (/do N runs one, or use the command after it):",
     "zh" : "\n建议（/do 编号 执行，或运行后面的命令）："
@@ -925,7 +925,7 @@
   },
   "%@ “%@”? [y/N] " : {
     "at" : [
-      "Sources/mopsy/AskCommand.swift:94"
+      "Sources/mopsy/AskCommand.swift:88"
     ],
     "en" : "%@ “%@”? [y/N] ",
     "zh" : "%@「%@」？[y/N] "
@@ -1053,16 +1053,9 @@
     "en" : "(%@)",
     "zh" : "（%@）"
   },
-  "(If a Keychain prompt appears, choose “Always Allow”.)\n" : {
-    "at" : [
-      "Sources/mopsy/AskCommand.swift:19"
-    ],
-    "en" : "(If a Keychain prompt appears, choose “Always Allow”.)\n",
-    "zh" : "（如果弹出钥匙串授权，点「始终允许」）\n"
-  },
   "(new chat)" : {
     "at" : [
-      "Sources/mopsy/AskCommand.swift:32"
+      "Sources/mopsy/AskCommand.swift:26"
     ],
     "en" : "(new chat)",
     "zh" : "（新对话）"
@@ -2457,7 +2450,7 @@
   },
   "Couldn’t save the key\n" : {
     "at" : [
-      "Sources/mopsy/AskCommand.swift:118"
+      "Sources/mopsy/AskCommand.swift:112"
     ],
     "en" : "Couldn’t save the key\n",
     "zh" : "保存失败\n"
@@ -2779,7 +2772,7 @@
   },
   "Enter a model name first." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:266"
+      "Sources/MopsySteward/Steward.swift:263"
     ],
     "en" : "Enter a model name first.",
     "zh" : "请先填写模型名。"
@@ -3135,7 +3128,7 @@
   },
   "I took many steps without reaching an answer, so I stopped here." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:159"
+      "Sources/MopsySteward/Steward.swift:156"
     ],
     "en" : "I took many steps without reaching an answer, so I stopped here.",
     "zh" : "我查了很多步还没得出结论，先停在这里。"
@@ -3604,12 +3597,12 @@
     "en" : "Listening on :8000 with no outside connections",
     "zh" : "监听 :8000 但没有外部连接"
   },
-  "Local Ollama and LM Studio need no key. The key is kept only in the Keychain, never in the settings file or logs." : {
+  "Local Ollama and LM Studio need no key. The key is stored encrypted for this computer, so a copy can't be opened on another one, and never goes into the settings file or logs." : {
     "at" : [
       "Sources/MopsyApp/AssistantTab.swift:153"
     ],
-    "en" : "Local Ollama and LM Studio need no key. The key is kept only in the Keychain, never in the settings file or logs.",
-    "zh" : "本地的 Ollama、LM Studio 不需要 Key。Key 只存在钥匙串里，不写进设置文件和日志。"
+    "en" : "Local Ollama and LM Studio need no key. The key is stored encrypted for this computer, so a copy can't be opened on another one, and never goes into the settings file or logs.",
+    "zh" : "本地的 Ollama、LM Studio 不需要 Key。Key 加密后存在这台电脑上，换一台电脑就解不开；不写进设置文件和日志。"
   },
   "Local models" : {
     "at" : [
@@ -4167,7 +4160,7 @@
   },
   "No key received\n" : {
     "at" : [
-      "Sources/mopsy/AskCommand.swift:117"
+      "Sources/mopsy/AskCommand.swift:111"
     ],
     "en" : "No key received\n",
     "zh" : "没有收到 Key\n"
@@ -4225,7 +4218,7 @@
   },
   "No model is configured yet." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:126"
+      "Sources/MopsySteward/Steward.swift:123"
     ],
     "en" : "No model is configured yet.",
     "zh" : "还没有配置模型。"
@@ -4825,7 +4818,7 @@
   },
   "Paste the API key and press Return (it isn't shown): " : {
     "at" : [
-      "Sources/mopsy/AskCommand.swift:107"
+      "Sources/mopsy/AskCommand.swift:101"
     ],
     "en" : "Paste the API key and press Return (it isn't shown): ",
     "zh" : "粘贴 API Key 后回车（不会显示）："
@@ -5394,33 +5387,19 @@
     "en" : "Save",
     "zh" : "保存"
   },
-  "Saved in the Keychain" : {
+  "Saved to %@, encrypted for this computer" : {
     "at" : [
-      "Sources/mopsy/AskCommand.swift:120"
+      "Sources/mopsy/AskCommand.swift:114"
     ],
-    "en" : "Saved in the Keychain",
-    "zh" : "已保存到钥匙串"
+    "en" : "Saved to %@, encrypted for this computer",
+    "zh" : "已加密保存到 %@，只有这台电脑能解开"
   },
-  "Saved in the Keychain (type to replace)" : {
+  "Saved, encrypted for this computer (type to replace)" : {
     "at" : [
       "Sources/MopsyApp/AssistantTab.swift:132"
     ],
-    "en" : "Saved in the Keychain (type to replace)",
-    "zh" : "已保存在钥匙串里（输入新的会替换）"
-  },
-  "Saved to %@" : {
-    "at" : [
-      "Sources/mopsy/AskCommand.swift:122"
-    ],
-    "en" : "Saved to %@",
-    "zh" : "已保存到 %@"
-  },
-  "Saved to ~/.config/mopsy/assistant-key (readable only by you)" : {
-    "at" : [
-      "Sources/mopsy/AskCommand.swift:124"
-    ],
-    "en" : "Saved to ~/.config/mopsy/assistant-key (readable only by you)",
-    "zh" : "已保存到 ~/.config/mopsy/assistant-key（仅自己可读）"
+    "en" : "Saved, encrypted for this computer (type to replace)",
+    "zh" : "已加密保存在这台电脑上（输入新的会替换）"
   },
   "Scan for leftover processes every" : {
     "at" : [
@@ -5792,7 +5771,7 @@
   },
   "Stopped." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:136"
+      "Sources/MopsySteward/Steward.swift:133"
     ],
     "en" : "Stopped.",
     "zh" : "已停止。"
@@ -5891,7 +5870,7 @@
   },
   "Talking to the Mopsy assistant. /new starts over, /do N runs a suggestion, /quit leaves." : {
     "at" : [
-      "Sources/mopsy/AskCommand.swift:25"
+      "Sources/mopsy/AskCommand.swift:19"
     ],
     "en" : "Talking to the Mopsy assistant. /new starts over, /do N runs a suggestion, /quit leaves.",
     "zh" : "和 Mopsy 助手对话。/new 新对话，/do 编号 执行建议，/quit 退出。"
@@ -5992,14 +5971,14 @@
   },
   "The assistant is off. Connect your own model in Settings → AI." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:122"
+      "Sources/MopsySteward/Steward.swift:119"
     ],
     "en" : "The assistant is off. Connect your own model in Settings → AI.",
     "zh" : "助手没有开启。在设置 → AI 里接入你自己的模型。"
   },
   "The assistant is off. Connect your own model with mopsy config: assistant.base-url, assistant.model, then assistant.enabled on; store the key with mopsy ask --set-key." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:124"
+      "Sources/MopsySteward/Steward.swift:121"
     ],
     "en" : "The assistant is off. Connect your own model with mopsy config: assistant.base-url, assistant.model, then assistant.enabled on; store the key with mopsy ask --set-key.",
     "zh" : "助手没有开启。用 mopsy config 接入你自己的模型：assistant.base-url、assistant.model、assistant.enabled on，Key 用 mopsy ask --set-key 保存。"
@@ -6189,7 +6168,7 @@
   },
   "There is no suggestion %@" : {
     "at" : [
-      "Sources/mopsy/AskCommand.swift:91"
+      "Sources/mopsy/AskCommand.swift:85"
     ],
     "en" : "There is no suggestion %@",
     "zh" : "没有第 %@ 条建议"
@@ -6431,7 +6410,7 @@
   },
   "To %@: %@" : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:221"
+      "Sources/MopsySteward/Steward.swift:218"
     ],
     "en" : "To %@: %@",
     "zh" : "给 %@：%@"
@@ -6480,8 +6459,8 @@
   },
   "Today’s token budget is spent. Try again tomorrow, or raise it in Settings (or: mopsy config assistant.daily-tokens 1m)." : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:128",
-      "Sources/MopsySteward/Steward.swift:138"
+      "Sources/MopsySteward/Steward.swift:125",
+      "Sources/MopsySteward/Steward.swift:135"
     ],
     "en" : "Today’s token budget is spent. Try again tomorrow, or raise it in Settings (or: mopsy config assistant.daily-tokens 1m).",
     "zh" : "今天的 token 预算已经用完，明天再继续，或在设置里调高（命令行：mopsy config assistant.daily-tokens 1m）。"
@@ -7402,7 +7381,7 @@
   },
   "no limit" : {
     "at" : [
-      "Sources/MopsySteward/Steward.swift:237"
+      "Sources/MopsySteward/Steward.swift:234"
     ],
     "en" : "no limit",
     "zh" : "不限制"

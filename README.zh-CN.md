@@ -185,7 +185,7 @@ mopsy ask                                       # 对话模式：/do N 执行一
 mopsy ask "why is it slow?"                     # 只问一个问题；-c 接着上一次对话，--steps 显示它调用了哪些工具
 ```
 
-Key 存在 macOS 钥匙串里；在 Linux 和 Windows 上存在只有你自己能读的文件里。每天的 token 用量有上限（`mopsy config assistant.daily-tokens 2m`，或 `unlimited`）。
+Key 由 Mopsy 自己保存在只有你能读的文件里，按这台电脑加密（拷到别的电脑上解不开），也从不弹窗要密码。每天的 token 用量有上限（`mopsy config assistant.daily-tokens 2m`，或 `unlimited`）。
 
 ## 安全
 

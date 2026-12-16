@@ -267,8 +267,9 @@ mopsy ask                                       # una conversación: /do N ejecu
 mopsy ask "why is it slow?"                     # una sola pregunta; -c continúa la última conversación, --steps muestra las llamadas a herramientas
 ```
 
-La clave se guarda en el Llavero de macOS, o en un archivo que solo puede leer su propietario en Linux y Windows. Los tokens
-diarios tienen un límite (`mopsy config assistant.daily-tokens 2m`, o `unlimited`).
+Mopsy guarda la clave él mismo, en un archivo que solo puede leer su propietario, cifrada para este ordenador (una copia
+no se puede abrir en otro), y nunca pide contraseña. Los tokens diarios tienen un límite
+(`mopsy config assistant.daily-tokens 2m`, o `unlimited`).
 
 ## Seguridad
 

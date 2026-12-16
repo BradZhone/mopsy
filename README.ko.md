@@ -257,8 +257,8 @@ mopsy ask                                       # 대화 모드: /do N은 제안
 mopsy ask "why is it slow?"                     # 질문 하나만; -c는 지난 대화를 이어 가고, --steps는 도구 호출을 보여 줘요
 ```
 
-키는 macOS 키체인에, Linux와 Windows에서는 소유자만 읽을 수 있는 파일에 저장돼요. 하루 토큰 사용량에는 상한이 있어요
-(`mopsy config assistant.daily-tokens 2m`, 또는 `unlimited`).
+키는 Mopsy가 직접, 소유자만 읽을 수 있는 파일에 이 컴퓨터용으로 암호화해 보관해요(복사해도 다른 컴퓨터에서는 열 수 없어요).
+비밀번호를 묻는 일도 없어요. 하루 토큰 사용량에는 상한이 있어요 (`mopsy config assistant.daily-tokens 2m`, 또는 `unlimited`).
 
 ## 안전
 

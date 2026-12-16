@@ -2,9 +2,6 @@ import Foundation
 import MopsyKit
 import MopsyMCP
 import MopsyPlugins
-#if canImport(Security)
-import Security
-#endif
 import MopsyCore
 
 /// The built-in assistant: the user's own model, given Mopsy's MCP tools plus a small memory. It acts as an agent
@@ -52,7 +49,7 @@ public final class Steward {
         usage = SharedList(url: usageURL)
         self.client = client ?? { s in
             guard let f = LLMFormat(rawValue: s.assistantFormat), !s.assistantModel.isEmpty else { return nil }
-            return LLMClient.live(format: f, baseURL: s.assistantBaseURL, model: s.assistantModel, apiKey: Keychain.apiKey ?? "")
+            return LLMClient.live(format: f, baseURL: s.assistantBaseURL, model: s.assistantModel, apiKey: KeyStore.apiKey ?? "")
         }
     }
 
@@ -287,68 +284,5 @@ public enum Redactor {
             out = re.stringByReplacingMatches(in: out, range: NSRange(out.startIndex..., in: out), withTemplate: template)
         }
         return out
-    }
-}
-
-/// The assistant's API key: the login Keychain on macOS, an owner-only file under ~/.config/mopsy on Linux and
-/// %APPDATA%\\Mopsy on Windows.
-public enum Keychain {
-    static let service = "io.github.bradzhone.mopsy.assistant"
-
-    /// `MOPSY_LLM_KEY` in the environment wins, so the CLI can run without a Keychain prompt.
-    public static var apiKey: String? {
-        if let env = ProcessInfo.processInfo.environment["MOPSY_LLM_KEY"], !env.isEmpty { return env }
-        #if canImport(Security)
-        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-                                kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
-        var item: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
-        #else
-        return (try? String(contentsOfFile: keyFile, encoding: .utf8)).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
-        #endif
-    }
-
-    #if !canImport(Security)
-    public static var keyFile: String {
-        #if os(Windows)
-        return Paths.supportDir.appendingPathComponent("assistant-key").path
-        #else
-        return (ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"] ?? NSHomeDirectory() + "/.config") + "/mopsy/assistant-key"
-        #endif
-    }
-    #endif
-
-    /// Saves (or with an empty key, deletes) the key.
-    @discardableResult
-    public static func setAPIKey(_ key: String) -> Bool {
-        #if canImport(Security)
-        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
-        SecItemDelete(base as CFDictionary)
-        guard !key.isEmpty else { return true }
-        var add = base
-        add[kSecValueData as String] = Data(key.utf8)
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
-        #else
-        guard !key.isEmpty else { try? FileManager.default.removeItem(atPath: keyFile); return true }
-        let dir = (keyFile as NSString).deletingLastPathComponent
-        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        guard FileManager.default.createFile(atPath: keyFile, contents: Data(key.utf8), attributes: [.posixPermissions: 0o600]) else { return false }
-        return true
-        #endif
-    }
-
-    /// Whether a key is saved. On macOS this asks for the item's attributes only: reading the secret itself can raise
-    /// a Keychain prompt (after every update of an ad-hoc signed app), which settings pages shouldn't trigger.
-    public static var hasKey: Bool {
-        if let env = ProcessInfo.processInfo.environment["MOPSY_LLM_KEY"], !env.isEmpty { return true }
-        #if canImport(Security)
-        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-                                kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
-        return SecItemCopyMatching(q as CFDictionary, nil) == errSecSuccess
-        #else
-        return apiKey != nil
-        #endif
     }
 }

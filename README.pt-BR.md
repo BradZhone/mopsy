@@ -264,8 +264,9 @@ mopsy ask                                       # uma conversa: /do N executa um
 mopsy ask "why is it slow?"                     # uma pergunta só; -c continua a última conversa, --steps mostra as chamadas de ferramentas
 ```
 
-A chave vai para o Acesso às Chaves do macOS ou, no Linux e no Windows, para um arquivo que só o dono pode ler. Os tokens por dia têm
-limite (`mopsy config assistant.daily-tokens 2m` ou `unlimited`).
+O Mopsy guarda a chave ele mesmo, num arquivo que só o dono pode ler, criptografada para este computador (uma cópia não
+abre em outro), e nunca pede senha. Os tokens por dia têm limite (`mopsy config assistant.daily-tokens 2m` ou
+`unlimited`).
 
 ## Segurança
 

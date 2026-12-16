@@ -64,7 +64,8 @@ public struct Settings: Codable, Equatable {
 
     /// Interface language: follow macOS, or force Chinese or English.
     public var language: Language = .system
-    /// The built-in assistant (off until the user connects a model). The API key lives in the Keychain, not here.
+    /// The built-in assistant (off until the user connects a model). The API key is not kept here: `KeyStore` keeps it
+    /// encrypted in a file of its own.
     public var assistantEnabled = false
     public var assistantFormat = "openai"
     public var assistantBaseURL = "https://api.openai.com/v1"
@@ -187,6 +188,8 @@ public enum Paths {
     static var override: URL? {
         ProcessInfo.processInfo.environment["MOPSY_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
     }
+    /// Whether `MOPSY_HOME` is in effect, so nothing outside it should be touched either.
+    public static var isOverridden: Bool { override != nil }
 
     public static var supportDir: URL {
         if let o = override { return o }

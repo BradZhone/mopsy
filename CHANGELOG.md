@@ -21,6 +21,11 @@ All notable user-visible changes are recorded here. Versions are also stored in 
 - The assistant answers sooner: it starts from a briefing of the machine collected in one go (skipping the slow
   container, disk, VM and service checks, which it asks for when they matter), so most questions need no tool round,
   and it streams the reply (OpenAI and Anthropic formats; gateways that don't stream still work).
+- **The assistant's API key no longer asks for your login password.** Mopsy keeps it itself, on every system, in an
+  owner-only file encrypted with a key derived from this computer's id, so a copy can't be opened on another computer.
+  On a Mac, enter the key once more after updating (Settings → AI, or `mopsy ask --set-key`); the old Keychain item
+  can be deleted in Keychain Access, Mopsy no longer uses it. On Linux and Windows the key saved before is encrypted
+  on first use, nothing to do (on Linux it moves from `~/.config/mopsy` to Mopsy's data folder).
 
 ## [1.5.1] - 2026-12-16
 

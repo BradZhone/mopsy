@@ -266,8 +266,9 @@ mopsy ask                                       # eine Unterhaltung: /do N führ
 mopsy ask "why is it slow?"                     # eine einzelne Frage; -c setzt die letzte Unterhaltung fort, --steps zeigt die Tool-Aufrufe
 ```
 
-Der Schlüssel landet im macOS-Schlüsselbund oder unter Linux und Windows in einer Datei, die nur der Besitzer lesen kann. Die
-Tokens pro Tag sind gedeckelt (`mopsy config assistant.daily-tokens 2m` oder `unlimited`).
+Mopsy verwahrt den Schlüssel selbst, in einer Datei, die nur der Besitzer lesen kann, verschlüsselt für diesen Computer
+(eine Kopie lässt sich auf einem anderen nicht öffnen), und fragt nie nach einem Passwort. Die Tokens pro Tag sind
+gedeckelt (`mopsy config assistant.daily-tokens 2m` oder `unlimited`).
 
 ## Sicherheit
 

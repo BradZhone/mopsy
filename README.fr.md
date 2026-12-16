@@ -271,8 +271,9 @@ mopsy ask                                       # une conversation : /do N exéc
 mopsy ask "why is it slow?"                     # une seule question ; -c reprend la dernière conversation, --steps affiche les appels d’outils
 ```
 
-La clé va dans le trousseau macOS, ou dans un fichier lisible par le seul propriétaire sous Linux et Windows. Les jetons par
-jour sont plafonnés (`mopsy config assistant.daily-tokens 2m`, ou `unlimited`).
+Mopsy garde la clé lui-même, dans un fichier lisible par le seul propriétaire et chiffré pour cet ordinateur (une copie ne
+peut pas être ouverte sur un autre), et ne demande jamais de mot de passe. Les jetons par jour sont plafonnés
+(`mopsy config assistant.daily-tokens 2m`, ou `unlimited`).
 
 ## Sécurité
 

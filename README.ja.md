@@ -263,8 +263,9 @@ mopsy ask                                       # 会話モード: /do N で提�
 mopsy ask "why is it slow?"                     # 1 回だけ質問。-c で前回の会話を続け、--steps でツール呼び出しを表示
 ```
 
-キーは macOS ではキーチェーンに、Linux と Windows では所有者だけが読めるファイルに保存されます。1 日あたりのトークン数には
-上限があります（`mopsy config assistant.daily-tokens 2m`、または `unlimited`）。
+キーは Mopsy 自身が、所有者だけが読めるファイルにこのコンピュータ用に暗号化して保存します（コピーしてもほかのコンピュータでは
+開けません）。パスワードを求められることはありません。1 日あたりのトークン数には上限があります
+（`mopsy config assistant.daily-tokens 2m`、または `unlimited`）。
 
 ## 安全性
 

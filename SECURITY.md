@@ -31,3 +31,7 @@ Please allow time for investigation before public disclosure. Do not include liv
 - Forceful termination must be separate from graceful termination and require explicit confirmation.
 - Settings and journals are user-owned files; environment variables are not persisted in the journal.
 - New integrations must not silently publish host data or send process metadata to an external service.
+
+## The assistant's API key
+
+Mopsy stores the key in `assistant-key` in its support folder (owner-only on macOS and Linux), sealed with AES-GCM under a key derived with HKDF-SHA256 from this machine's id (IOPlatformUUID on macOS, `/etc/machine-id` on Linux, MachineGuid on Windows) and a random salt. A copied file, a backup or a synced folder can't be decrypted on another machine, and nothing prompts for a password. It does not protect the key from a program running as the same user on the same machine: such a program can read the machine id and derive the same key. When no machine id can be read, a random secret in an owner-only `machine-secret` file next to it is used instead; then a copy of both files opens elsewhere. `MOPSY_LLM_KEY` in the environment overrides the file.

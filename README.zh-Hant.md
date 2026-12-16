@@ -239,8 +239,8 @@ mopsy ask                                       # 對話模式：/do N 執行一
 mopsy ask "why is it slow?"                     # 只問一個問題；-c 接續上一次對話，--steps 會顯示它呼叫了哪些工具
 ```
 
-金鑰存放在 macOS 鑰匙圈；在 Linux 和 Windows 上則存放在只有擁有者能讀取的檔案裡。每天的 token 用量有上限
-（`mopsy config assistant.daily-tokens 2m`，或 `unlimited`）。
+金鑰由 Mopsy 自己存放在只有擁有者能讀取的檔案裡，依這台電腦加密（複製到別台電腦上解不開），也從不要求輸入密碼。
+每天的 token 用量有上限（`mopsy config assistant.daily-tokens 2m`，或 `unlimited`）。
 
 ## 安全性
 

@@ -6,7 +6,8 @@ import PackageDescription
 // On Linux and Windows the CLI builds (with the MCP server, assistant, web panel and tray); the menu bar app is macOS-only.
 
 // Windows only: Direct2D and DirectWrite (C++ only: DirectWrite has no C interface), DWM and per-monitor DPI, behind a C header.
-// Only Windows builds it, so the Linux and Mac binaries link no C++.
+// Only Windows builds it, so the Mac binaries link no C++. (On Linux swift-crypto's BoringSSL is C++; the Swift runtime
+// already links libstdc++ there, so the binary needs no new library.)
 #if os(Windows)
 let windowsShim: [Target.Dependency] = ["CMopsyWin"]
 #else
@@ -30,7 +31,9 @@ var targets: [Target] = [
     // The MCP server agents talk to (`mopsy mcp`).
     .target(name: "MopsyMCP", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins"]),
     // The optional built-in assistant: the user's own OpenAI- or Anthropic-format model, using the MCP tools.
-    .target(name: "MopsySteward", dependencies: ["MopsyCore", "MopsyKit", "MopsyMCP", "MopsyPlugins"]),
+    // Its API key is sealed with AES-GCM: CryptoKit on Apple platforms, swift-crypto (the same API) on Linux and Windows.
+    .target(name: "MopsySteward", dependencies: ["MopsyCore", "MopsyKit", "MopsyMCP", "MopsyPlugins",
+                                                 .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux, .windows]))]),
     // `mopsy panel`: the panel as a local web page (Linux, remote machines).
     .target(name: "MopsyPanel", dependencies: ["MopsyCore", "MopsyKit"]),
     // A small D-Bus client in Swift, so the Linux binary stays static (no libdbus).
@@ -52,4 +55,10 @@ products.append(.executable(name: "MopsyApp", targets: ["MopsyApp"]))
 targets.append(.executableTarget(name: "MopsyApp", dependencies: ["MopsyCore", "MopsyKit", "MopsyPlugins", "MopsyMCP", "MopsySteward", "MopsyPanel"]))
 #endif
 
-let package = Package(name: "Mopsy", platforms: [.macOS(.v13)], products: products, targets: targets)
+// The only package dependency, built on Linux and Windows only (the Mac app and CLI use CryptoKit). 4.5.2 is the latest
+// release whose manifest Swift 6.1 can read: 5.x needs tools 6.2. It links statically (no DLL on Windows).
+let dependencies: [Package.Dependency] = [
+    .package(url: "https://github.com/apple/swift-crypto", exact: "4.5.2"),
+]
+
+let package = Package(name: "Mopsy", platforms: [.macOS(.v13)], products: products, dependencies: dependencies, targets: targets)

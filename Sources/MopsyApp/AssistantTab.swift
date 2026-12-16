@@ -8,7 +8,7 @@ import MopsyCore
 struct AssistantTab: View {
     @ObservedObject var model: AppModel
     @State private var key = ""
-    @State private var keySaved = Keychain.hasKey
+    @State private var keySaved = KeyStore.hasKey
     @State private var testResult: String?
     @State private var testing = false
     @State private var memories: [Steward.Memory] = []
@@ -129,13 +129,13 @@ struct AssistantTab: View {
                 }
                 TextField(tr("模型名", "Model"), text: $model.settings.assistantModel, prompt: Text("gpt-5-mini, claude-sonnet-4-5, qwen3:14b…"))
                 HStack {
-                    SecureField(keySaved ? tr("已保存在钥匙串里（输入新的会替换）", "Saved in the Keychain (type to replace)") : "API Key", text: $key)
+                    SecureField(keySaved ? tr("已加密保存在这台电脑上（输入新的会替换）", "Saved, encrypted for this computer (type to replace)") : "API Key", text: $key)
                     Button(tr("保存", "Save")) {
-                        keySaved = Keychain.setAPIKey(key) && !key.isEmpty
+                        keySaved = KeyStore.setAPIKey(key) && !key.isEmpty
                         key = ""
                     }.disabled(key.isEmpty)
                     if keySaved {
-                        Button(tr("删除", "Remove")) { Keychain.setAPIKey(""); keySaved = false }
+                        Button(tr("删除", "Remove")) { KeyStore.setAPIKey(""); keySaved = false }
                     }
                 }
                 HStack {
@@ -150,8 +150,8 @@ struct AssistantTab: View {
                     }.disabled(testing || model.settings.assistantModel.isEmpty)
                     if let testResult { Text(testResult).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2) }
                 }
-                Text(tr("本地的 Ollama、LM Studio 不需要 Key。Key 只存在钥匙串里，不写进设置文件和日志。",
-                        "Local Ollama and LM Studio need no key. The key is kept only in the Keychain, never in the settings file or logs."))
+                Text(tr("本地的 Ollama、LM Studio 不需要 Key。Key 加密后存在这台电脑上，换一台电脑就解不开；不写进设置文件和日志。",
+                        "Local Ollama and LM Studio need no key. The key is stored encrypted for this computer, so a copy can't be opened on another one, and never goes into the settings file or logs."))
                     .font(.system(size: 11)).foregroundStyle(.secondary)
             } header: { Text(tr("模型", "Model")) }
 
