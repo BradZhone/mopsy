@@ -13,6 +13,8 @@ struct AssistantTab: View {
     @State private var testing = false
     @State private var memories: [Steward.Memory] = []
     @State private var promptCopied = false
+    /// Show the key as plain text, so a pasted value can be checked before saving.
+    @State private var keyShown = false
 
     /// Endpoints people commonly use; picking one fills in the format and base URL.
     private let presets: [(String, String, String)] = [
@@ -129,7 +131,18 @@ struct AssistantTab: View {
                 }
                 TextField(tr("模型名", "Model"), text: $model.settings.assistantModel, prompt: Text("gpt-5-mini, claude-sonnet-4-5, qwen3:14b…"))
                 HStack {
-                    SecureField(keySaved ? tr("已加密保存在这台电脑上（输入新的会替换）", "Saved, encrypted for this computer (type to replace)") : "API Key", text: $key)
+                    let placeholder = keySaved ? tr("已加密保存在这台电脑上（输入新的会替换）", "Saved, encrypted for this computer (type to replace)") : "API Key"
+                    if keyShown {
+                        TextField(placeholder, text: $key).textFieldStyle(.plain)
+                    } else {
+                        SecureField(placeholder, text: $key)
+                    }
+                    Button(tr("粘贴", "Paste")) {
+                        let pasted = NSPasteboard.general.string(forType: .string) ?? ""
+                        let trimmed = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !trimmed.isEmpty { key = trimmed }
+                    }
+                    Button(keyShown ? tr("隐藏", "Hide") : tr("显示", "Show")) { keyShown.toggle() }
                     Button(tr("保存", "Save")) {
                         keySaved = KeyStore.setAPIKey(key) && !key.isEmpty
                         key = ""

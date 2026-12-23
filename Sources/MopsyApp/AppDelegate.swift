@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var ticks = 0
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        installMainMenu()
         // One menu bar icon is enough. Read-only `--snapshot` renders (used by the docs and checks) don't count.
         if let id = Bundle.main.bundleIdentifier {
             let others = NSRunningApplication.runningApplications(withBundleIdentifier: id).filter { $0 != .current }
@@ -63,6 +64,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             self.checkStatusItemVisible()
             if !self.model.settings.onboarded { self.showWelcome() } else if self.model.menuBarHidden { self.showPanelWindow() }
         }
+    }
+
+    /// A menu bar app has no main menu of its own, and without one ⌘V has no Paste command to reach the focused
+    /// text field (the assistant's API key field, for one). The menu bar item itself is untouched: this only
+    /// supplies the commands the system menu bar shows while one of the app's windows is frontmost.
+    private func installMainMenu() {
+        let main = NSMenu()
+
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let appMenu = NSMenu()
+        appItem.submenu = appMenu
+        appMenu.addItem(withTitle: tr("退出 Mopsy", "Quit Mopsy"),
+                        action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        let editTitle = tr("编辑", "Edit")
+        let editItem = NSMenuItem(title: editTitle, action: nil, keyEquivalent: "")
+        main.addItem(editItem)
+        let edit = NSMenu(title: editTitle)
+        editItem.submenu = edit
+        // nil target: each command goes to the focused responder, which is what makes them work in any text field.
+        edit.addItem(withTitle: tr("剪切", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: tr("复制", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: tr("粘贴", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: tr("全选", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+
+        NSApp.mainMenu = main
     }
 
     /// First launch only: pick a starting point. Closing the window counts as "skip".

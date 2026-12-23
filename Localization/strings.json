@@ -822,7 +822,7 @@
   },
   "%@ used today. A question with tool calls takes about 15–25k tokens; at the limit the assistant stops until tomorrow. Any value works from the command line: mopsy config assistant.daily-tokens 3m" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:164"
+      "Sources/MopsyApp/AssistantTab.swift:177"
     ],
     "en" : "%@ used today. A question with tool calls takes about 15–25k tokens; at the limit the assistant stops until tomorrow. Any value works from the command line: mopsy config assistant.daily-tokens 3m",
     "zh" : "今天已用 %@。一次带工具的提问大约用 1.5–2.5 万 token，到上限后当天停用，第二天恢复。命令行可以设成任意值：mopsy config assistant.daily-tokens 3m"
@@ -1203,7 +1203,7 @@
   },
   "; %@ to clean" : {
     "at" : [
-      "Sources/MopsyApp/AppDelegate.swift:144"
+      "Sources/MopsyApp/AppDelegate.swift:172"
     ],
     "en" : "; %@ to clean",
     "zh" : "；%@ 项可清理"
@@ -1266,7 +1266,7 @@
   },
   "AI agent permissions" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:65"
+      "Sources/MopsyApp/AssistantTab.swift:67"
     ],
     "en" : "AI agent permissions",
     "zh" : "AI agent 的权限"
@@ -1311,7 +1311,7 @@
   },
   "API format" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:120"
+      "Sources/MopsyApp/AssistantTab.swift:122"
     ],
     "en" : "API format",
     "zh" : "接口格式"
@@ -1478,7 +1478,7 @@
   },
   "Allowed without asking" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:48"
+      "Sources/MopsyApp/AssistantTab.swift:50"
     ],
     "en" : "Allowed without asking",
     "zh" : "AI agent 不用问你就能做的事"
@@ -1513,7 +1513,7 @@
   },
   "Also end leftovers, stop services" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:51"
+      "Sources/MopsyApp/AssistantTab.swift:53"
     ],
     "en" : "Also end leftovers, stop services",
     "zh" : "也能结束残留进程、停止服务"
@@ -1536,7 +1536,7 @@
   },
   "Anthropic format (/v1/messages)" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:122"
+      "Sources/MopsyApp/AssistantTab.swift:124"
     ],
     "en" : "Anthropic format (/v1/messages)",
     "zh" : "Anthropic 格式（/v1/messages）"
@@ -1550,7 +1550,7 @@
   },
   "Applies to agents connected over MCP and to the built-in assistant. Anything beyond it waits for your approval in the menu bar panel. Whatever you choose, an agent can never confirm for you: actions that may lose data, like force quitting or deleting files, always need your own click." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:53"
+      "Sources/MopsyApp/AssistantTab.swift:55"
     ],
     "en" : "Applies to agents connected over MCP and to the built-in assistant. Anything beyond it waits for your approval in the menu bar panel. Whatever you choose, an agent can never confirm for you: actions that may lose data, like force quitting or deleting files, always need your own click.",
     "zh" : "通过 MCP 接入的 agent 和内置管家都按这个来。超出的操作会出现在菜单栏面板里等你批准。不管怎么设，agent 都不能替你确认，强制结束、删除文件这类可能丢数据的操作永远要你自己点。"
@@ -1787,7 +1787,7 @@
   },
   "Before anything is sent, home folder paths, user names, tokens, keys and e-mail addresses are removed." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:169"
+      "Sources/MopsyApp/AssistantTab.swift:182"
     ],
     "en" : "Before anything is sent, home folder paths, user names, tokens, keys and e-mail addresses are removed.",
     "zh" : "发给模型的内容会先去掉主目录路径、用户名、token、密钥和邮箱。"
@@ -1815,7 +1815,7 @@
   },
   "Built-in assistant" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:111"
+      "Sources/MopsyApp/AssistantTab.swift:113"
     ],
     "en" : "Built-in assistant",
     "zh" : "内置助手"
@@ -2297,7 +2297,7 @@
   },
   "Connect AI agents (MCP)" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:104"
+      "Sources/MopsyApp/AssistantTab.swift:106"
     ],
     "en" : "Connect AI agents (MCP)",
     "zh" : "接入 AI agent（MCP）"
@@ -2370,15 +2370,16 @@
   },
   "Copied" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:73"
+      "Sources/MopsyApp/AssistantTab.swift:75"
     ],
     "en" : "Copied",
     "zh" : "已复制"
   },
   "Copy" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:73",
-      "Sources/MopsyApp/AssistantTab.swift:94"
+      "Sources/MopsyApp/AssistantTab.swift:75",
+      "Sources/MopsyApp/AssistantTab.swift:96",
+      "Sources/MopsyApp/AppDelegate.swift:89"
     ],
     "en" : "Copy",
     "zh" : "复制"
@@ -2462,9 +2463,16 @@
     "en" : "Critical",
     "zh" : "严重"
   },
+  "Cut" : {
+    "at" : [
+      "Sources/MopsyApp/AppDelegate.swift:88"
+    ],
+    "en" : "Cut",
+    "zh" : "剪切"
+  },
   "Daily token limit" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:159"
+      "Sources/MopsyApp/AssistantTab.swift:172"
     ],
     "en" : "Daily token limit",
     "zh" : "每天最多用"
@@ -2478,7 +2486,7 @@
   },
   "Delete" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:187",
+      "Sources/MopsyApp/AssistantTab.swift:200",
       "Sources/MopsyApp/Assistant.swift:132"
     ],
     "en" : "Delete",
@@ -2667,10 +2675,17 @@
   },
   "Easiest: send this to your AI" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:71"
+      "Sources/MopsyApp/AssistantTab.swift:73"
     ],
     "en" : "Easiest: send this to your AI",
     "zh" : "最省事：把这句话发给你的 AI"
+  },
+  "Edit" : {
+    "at" : [
+      "Sources/MopsyApp/AppDelegate.swift:82"
+    ],
+    "en" : "Edit",
+    "zh" : "编辑"
   },
   "End" : {
     "at" : [
@@ -2878,7 +2893,7 @@
   },
   "For example: “cg-index matters, never pause it” or “after 11 pm you may end test runs”." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:175"
+      "Sources/MopsyApp/AssistantTab.swift:188"
     ],
     "en" : "For example: “cg-index matters, never pause it” or “after 11 pm you may end test runs”.",
     "zh" : "比如：「cg-index 是重要任务，不要暂停」「晚上 11 点后可以结束测试进程」。"
@@ -3036,7 +3051,7 @@
   },
   "Heavy work means builds, tests, bundlers, containers and local models. It applies to Claude Code and Codex with Mopsy's hooks (mopsy mcp install adds them). Making room only does what agents are allowed above: pausing low-priority tasks and unloading idle models; ending leftovers needs “Also end leftovers”." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:61"
+      "Sources/MopsyApp/AssistantTab.swift:63"
     ],
     "en" : "Heavy work means builds, tests, bundlers, containers and local models. It applies to Claude Code and Codex with Mopsy's hooks (mopsy mcp install adds them). Making room only does what agents are allowed above: pausing low-priority tasks and unloading idle models; ending leftovers needs “Also end leftovers”.",
     "zh" : "重活指构建、测试、打包、容器、本地模型这类命令。Claude Code 和 Codex 装了 Mopsy 的 hook 才会经过这一步（mopsy mcp install 会装上）。腾内存只做上面允许 agent 做的事：暂停低优先级任务、卸载闲置模型；结束残留进程要先允许「也能结束残留进程」。"
@@ -3062,6 +3077,13 @@
     "en" : "Helpers left behind after an app restart",
     "zh" : "App 重启后残留的辅助进程"
   },
+  "Hide" : {
+    "at" : [
+      "Sources/MopsyApp/AssistantTab.swift:145"
+    ],
+    "en" : "Hide",
+    "zh" : "隐藏"
+  },
   "Hints only; nothing suggested for clean-up" : {
     "at" : [
       "desktop/Sources/PanelSections/Sections.swift:118"
@@ -3085,7 +3107,7 @@
   },
   "Hold it back, say why, tell it when there is room" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:58"
+      "Sources/MopsyApp/AssistantTab.swift:60"
     ],
     "en" : "Hold it back, say why, tell it when there is room",
     "zh" : "先拦下，说明原因，有空间了再通知它"
@@ -3339,7 +3361,7 @@
   },
   "It runs mopsy mcp install, which adds Mopsy to its own MCP settings (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, ZCode) and backs up the file first. Or run mopsy mcp install in a terminal yourself to set up every agent found on this Mac at once." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:81"
+      "Sources/MopsyApp/AssistantTab.swift:83"
     ],
     "en" : "It runs mopsy mcp install, which adds Mopsy to its own MCP settings (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, ZCode) and backs up the file first. Or run mopsy mcp install in a terminal yourself to set up every agent found on this Mac at once.",
     "zh" : "它会运行 mopsy mcp install，把 Mopsy 写进它自己的 MCP 设置（Claude Code、Codex、Cursor、Windsurf、Gemini CLI、ZCode），改之前会备份原文件。也可以在终端里自己运行 mopsy mcp install，一次接入这台 Mac 上找到的所有 agent。"
@@ -3542,7 +3564,7 @@
   },
   "Limits" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:171"
+      "Sources/MopsyApp/AssistantTab.swift:184"
     ],
     "en" : "Limits",
     "zh" : "限制"
@@ -3599,7 +3621,7 @@
   },
   "Local Ollama and LM Studio need no key. The key is stored encrypted for this computer, so a copy can't be opened on another one, and never goes into the settings file or logs." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:153"
+      "Sources/MopsyApp/AssistantTab.swift:166"
     ],
     "en" : "Local Ollama and LM Studio need no key. The key is stored encrypted for this computer, so a copy can't be opened on another one, and never goes into the settings file or logs.",
     "zh" : "本地的 Ollama、LM Studio 不需要 Key。Key 加密后存在这台电脑上，换一台电脑就解不开；不写进设置文件和日志。"
@@ -3657,7 +3679,7 @@
   },
   "M memory, S swap, C CPU. " : {
     "at" : [
-      "Sources/MopsyApp/AppDelegate.swift:141"
+      "Sources/MopsyApp/AppDelegate.swift:169"
     ],
     "en" : "M memory, S swap, C CPU. ",
     "zh" : "M 内存，S swap，C CPU。"
@@ -3692,7 +3714,7 @@
   },
   "Make room first, then let it run" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:59"
+      "Sources/MopsyApp/AssistantTab.swift:61"
     ],
     "en" : "Make room first, then let it run",
     "zh" : "先腾出内存再放行"
@@ -3754,7 +3776,7 @@
   },
   "Memory %@ / %@, pressure %@; swap %@ / %@" : {
     "at" : [
-      "Sources/MopsyApp/AppDelegate.swift:142"
+      "Sources/MopsyApp/AppDelegate.swift:170"
     ],
     "en" : "Memory %@ / %@, pressure %@; swap %@ / %@",
     "zh" : "内存 %@ / %@，压力%@；swap %@ / %@"
@@ -3895,8 +3917,8 @@
   },
   "Model" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:130",
-      "Sources/MopsyApp/AssistantTab.swift:156"
+      "Sources/MopsyApp/AssistantTab.swift:132",
+      "Sources/MopsyApp/AssistantTab.swift:169"
     ],
     "en" : "Model",
     "zh" : "模型名"
@@ -3924,15 +3946,15 @@
   },
   "Mopsy Assistant" : {
     "at" : [
-      "Sources/MopsyApp/AppDelegate.swift:232"
+      "Sources/MopsyApp/AppDelegate.swift:260"
     ],
     "en" : "Mopsy Assistant",
     "zh" : "Mopsy 助手"
   },
   "Mopsy Settings" : {
     "at" : [
-      "Sources/MopsyApp/AppDelegate.swift:145",
-      "Sources/MopsyApp/AppDelegate.swift:263"
+      "Sources/MopsyApp/AppDelegate.swift:173",
+      "Sources/MopsyApp/AppDelegate.swift:291"
     ],
     "en" : "Mopsy Settings",
     "zh" : "Mopsy 设置"
@@ -4438,7 +4460,7 @@
   },
   "Nothing remembered yet." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:181"
+      "Sources/MopsyApp/AssistantTab.swift:194"
     ],
     "en" : "Nothing remembered yet.",
     "zh" : "还没有记住任何东西。"
@@ -4579,7 +4601,7 @@
   },
   "Once connected, an agent can ask Mopsy whether there is memory for a big task, register what it runs, and request cleanups; its tasks and requests show up in the panel." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:100"
+      "Sources/MopsyApp/AssistantTab.swift:102"
     ],
     "en" : "Once connected, an agent can ask Mopsy whether there is memory for a big task, register what it runs, and request cleanups; its tasks and requests show up in the panel.",
     "zh" : "接入后，agent 可以在开始大任务前问 Mopsy 内存够不够、登记自己在跑什么，也能请求清理；它们登记的任务和请求会显示在面板里。"
@@ -4621,7 +4643,7 @@
   },
   "Only tell it" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:57"
+      "Sources/MopsyApp/AssistantTab.swift:59"
     ],
     "en" : "Only tell it",
     "zh" : "只提醒它"
@@ -4679,7 +4701,7 @@
   },
   "OpenAI format (/chat/completions)" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:121"
+      "Sources/MopsyApp/AssistantTab.swift:123"
     ],
     "en" : "OpenAI format (/chat/completions)",
     "zh" : "OpenAI 格式（/chat/completions）"
@@ -4816,6 +4838,14 @@
     "en" : "Parent exited; now running under launchd",
     "zh" : "父进程已退出，现在挂在 launchd 下"
   },
+  "Paste" : {
+    "at" : [
+      "Sources/MopsyApp/AssistantTab.swift:140",
+      "Sources/MopsyApp/AppDelegate.swift:90"
+    ],
+    "en" : "Paste",
+    "zh" : "粘贴"
+  },
   "Paste the API key and press Return (it isn't shown): " : {
     "at" : [
       "Sources/mopsy/AskCommand.swift:101"
@@ -4919,7 +4949,7 @@
   },
   "Presets" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:115"
+      "Sources/MopsyApp/AssistantTab.swift:117"
     ],
     "en" : "Presets",
     "zh" : "快速填写"
@@ -5014,7 +5044,8 @@
   "Quit Mopsy" : {
     "at" : [
       "Sources/MopsyWin/FlyoutContent.swift:112",
-      "Sources/MopsyApp/PanelView.swift:196"
+      "Sources/MopsyApp/PanelView.swift:196",
+      "Sources/MopsyApp/AppDelegate.swift:79"
     ],
     "en" : "Quit Mopsy",
     "zh" : "退出 Mopsy"
@@ -5115,7 +5146,7 @@
   "Remove" : {
     "at" : [
       "Sources/MopsyApp/SettingsView.swift:143",
-      "Sources/MopsyApp/AssistantTab.swift:138",
+      "Sources/MopsyApp/AssistantTab.swift:151",
       "Sources/MopsyApp/Servers.swift:250",
       "Sources/MopsyPanel/PanelStrings.swift:42"
     ],
@@ -5382,7 +5413,7 @@
   },
   "Save" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:133"
+      "Sources/MopsyApp/AssistantTab.swift:146"
     ],
     "en" : "Save",
     "zh" : "保存"
@@ -5396,7 +5427,7 @@
   },
   "Saved, encrypted for this computer (type to replace)" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:132"
+      "Sources/MopsyApp/AssistantTab.swift:134"
     ],
     "en" : "Saved, encrypted for this computer (type to replace)",
     "zh" : "已加密保存在这台电脑上（输入新的会替换）"
@@ -5445,6 +5476,13 @@
     ],
     "en" : "See what slows the computer down and clean up leftover processes safely",
     "zh" : "看清是什么让电脑变慢，安全清理残留进程"
+  },
+  "Select All" : {
+    "at" : [
+      "Sources/MopsyApp/AppDelegate.swift:91"
+    ],
+    "en" : "Select All",
+    "zh" : "全选"
   },
   "Send" : {
     "at" : [
@@ -5544,6 +5582,13 @@
     "en" : "Shadow mode: would have auto-cleaned %@ in the past 7 days",
     "zh" : "影子模式下，过去 7 天本来会自动清理 %@ 次"
   },
+  "Show" : {
+    "at" : [
+      "Sources/MopsyApp/AssistantTab.swift:145"
+    ],
+    "en" : "Show",
+    "zh" : "显示"
+  },
   "Show Settings File in Finder" : {
     "at" : [
       "Sources/MopsyApp/SettingsView.swift:300"
@@ -5602,7 +5647,7 @@
   },
   "Standing instructions" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:177"
+      "Sources/MopsyApp/AssistantTab.swift:190"
     ],
     "en" : "Standing instructions",
     "zh" : "给助手的长期说明"
@@ -5906,14 +5951,14 @@
   },
   "Test connection" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:142"
+      "Sources/MopsyApp/AssistantTab.swift:155"
     ],
     "en" : "Test connection",
     "zh" : "测试连接"
   },
   "Testing…" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:142"
+      "Sources/MopsyApp/AssistantTab.swift:155"
     ],
     "en" : "Testing…",
     "zh" : "测试中…"
@@ -5985,7 +6030,7 @@
   },
   "The assistant uses your own model. It looks at this Mac through the same tools as MCP agents and acts only within “AI agent permissions”; anything more waits for your approval in the menu bar. Nothing goes online until you set it up." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:108"
+      "Sources/MopsyApp/AssistantTab.swift:110"
     ],
     "en" : "The assistant uses your own model. It looks at this Mac through the same tools as MCP agents and acts only within “AI agent permissions”; anything more waits for your approval in the menu bar. Nothing goes online until you set it up.",
     "zh" : "助手用你自己的模型，通过和 MCP 一样的工具查看这台 Mac，并在「AI agent 的权限」允许的范围内动手；超出的操作会在菜单栏等你批准。不配置就不会联网。"
@@ -6294,7 +6339,7 @@
   },
   "This is a plain http address: the key and the conversation cross the network unencrypted. Use it only on a network you trust." : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:126"
+      "Sources/MopsyApp/AssistantTab.swift:128"
     ],
     "en" : "This is a plain http address: the key and the conversation cross the network unencrypted. Use it only on a network you trust.",
     "zh" : "这是 http 地址，Key 和对话会明文经过网络。只在可信的内网里这样用。"
@@ -6516,14 +6561,14 @@
   },
   "Turn on the assistant" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:107"
+      "Sources/MopsyApp/AssistantTab.swift:109"
     ],
     "en" : "Turn on the assistant",
     "zh" : "开启内置助手"
   },
   "Undoable: pause tasks, unload models" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:50"
+      "Sources/MopsyApp/AssistantTab.swift:52"
     ],
     "en" : "Undoable: pause tasks, unload models",
     "zh" : "可撤销的操作：暂停任务、卸载本地模型"
@@ -6719,7 +6764,7 @@
   },
   "View only" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:49"
+      "Sources/MopsyApp/AssistantTab.swift:51"
     ],
     "en" : "View only",
     "zh" : "只能查看"
@@ -6792,7 +6837,7 @@
   },
   "What the assistant remembers" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:193"
+      "Sources/MopsyApp/AssistantTab.swift:206"
     ],
     "en" : "What the assistant remembers",
     "zh" : "助手记住的事"
@@ -6827,7 +6872,7 @@
   },
   "When memory is nearly gone and an agent starts heavy work" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:56"
+      "Sources/MopsyApp/AssistantTab.swift:58"
     ],
     "en" : "When memory is nearly gone and an agent starts heavy work",
     "zh" : "内存快用完时，agent 要跑重活"
@@ -6841,7 +6886,7 @@
   },
   "When memory runs critically low, let the assistant handle it and notify me" : {
     "at" : [
-      "Sources/MopsyApp/AssistantTab.swift:167"
+      "Sources/MopsyApp/AssistantTab.swift:180"
     ],
     "en" : "When memory runs critically low, let the assistant handle it and notify me",
     "zh" : "内存严重不足时让助手自己处理，然后发通知告诉我"
@@ -7563,7 +7608,7 @@
       "Sources/MopsyApp/PanelView.swift:150",
       "Sources/MopsyApp/PanelView.swift:210",
       "Sources/MopsyApp/PanelView.swift:222",
-      "Sources/MopsyApp/AppDelegate.swift:144",
+      "Sources/MopsyApp/AppDelegate.swift:172",
       "Sources/MopsyApp/Notifier.swift:61",
       "Sources/mopsy/main.swift:261",
       "desktop/Sources/PanelSections/Sections.swift:235",
