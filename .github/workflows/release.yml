@@ -34,7 +34,7 @@ jobs:
           dist/mopsy --version
           tar -czf "dist/mopsy-$VERSION-linux-${{ matrix.arch }}.tar.gz" -C dist mopsy
           (cd dist && sha256sum "mopsy-$VERSION-linux-${{ matrix.arch }}.tar.gz" > "mopsy-$VERSION-linux-${{ matrix.arch }}.tar.gz.sha256")
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
           path: dist/mopsy-*-linux-*
@@ -67,7 +67,7 @@ jobs:
           MOPSY_LANG: zh
       - name: Package
         run: desktop/scripts/package.sh "${GITHUB_REF_NAME#v}" ${{ matrix.arch }} desktop/.build/release/mopsy-desktop dist
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.arch }}
           path: dist/mopsy-desktop*
@@ -99,7 +99,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           scripts/package-windows.sh "$VERSION" dist
           PATH=/c/Windows/System32:/c/Windows "dist/mopsy-$VERSION-windows-x86_64/mopsy.exe" --version
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-x86_64
           path: dist/mopsy-*-windows-*.zip*
