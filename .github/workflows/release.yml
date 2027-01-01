@@ -141,7 +141,7 @@ jobs:
           bash scripts/install-release.sh --uninstall --apps "$T/Applications" --prefix "$T/bin" --no-launch
           test ! -e "$T/Applications/Mopsy.app"
       - name: Fetch the Linux (CLI and desktop) and Windows builds
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist/cli
           merge-multiple: true
